@@ -20,6 +20,7 @@ import type { FigleafDyeSnapshot, FigleafPartDecal, FigleafArtSwitch, FigleafRes
 import { EQUIPPED_ITEM_FRAGMENT } from '@/components/character/CharacterItem';
 import { ITEM_FRAGMENT } from '@/components/item/ItemIconWithPopup';
 import { itemFigureClass, itemNameClass } from '@/itemUtils';
+import { resolveWeaponPose, weaponIsStowed } from './gearPreviewWeaponPose';
 import './GearPreview.scss';
 
 const ASSETS = 'https://assets.warol.net/live';
@@ -751,19 +752,19 @@ const stowedSlotNodes = [
   'Stow_Shield', 'Stow_Shield', 'Stow_Shield', 'Stow_Shield', 'Stow_BackR',
 ];
 
-const heldBoneFor = (model: HeldModelEntry, equipSlot: EquipSlot) => {
+const heldBoneFor = (model: HeldModelEntry, equipSlot: EquipSlot, rangedDrawn: boolean) => {
   const slotIndex = equipSlot === EquipSlot.MainHand ? 0
     : equipSlot === EquipSlot.OffHand ? 1
       : equipSlot === EquipSlot.RangedWeapon ? 2 : -1;
   if (slotIndex < 0) return undefined;
-  const stowed = equipSlot === EquipSlot.RangedWeapon;
+  const stowed = weaponIsStowed(equipSlot, rangedDrawn);
   const mappedNode = heldBones[stowed ? model.skeletonStowed : model.skeletonHeld];
   if (mappedNode) return mappedNode;
   return (stowed ? stowedSlotNodes : heldSlotNodes)[(model.shield ? 5 : 0) + slotIndex]
     ?? (stowed ? 'Stow_BackR' : 'Attach_Mainhand');
 };
 
-const HeldItemModel = ({ npc, model, equipSlot }: { npc: Object3D; model: HeldModelEntry; equipSlot: EquipSlot }) => {
+const HeldItemModel = ({ npc, model, equipSlot, rangedDrawn }: { npc: Object3D; model: HeldModelEntry; equipSlot: EquipSlot; rangedDrawn: boolean }) => {
   const { scene } = useGLTF(`${ASSETS}/art/equipment/${model.nifName.toLowerCase()}.glb`);
   const piece = useMemo(() => {
     const copy = clone(scene);
@@ -779,29 +780,30 @@ const HeldItemModel = ({ npc, model, equipSlot }: { npc: Object3D; model: HeldMo
     return zUpRoot;
   }, [scene]);
   useEffect(() => {
-    const boneName = heldBoneFor(model, equipSlot);
+    const boneName = heldBoneFor(model, equipSlot, rangedDrawn);
     if (!boneName) return;
     const bone = npc.getObjectByName(boneName);
     if (!bone) return;
     bone.add(piece);
     return () => { bone.remove(piece); };
-  }, [equipSlot, model, npc, piece]);
+  }, [equipSlot, model, npc, piece, rangedDrawn]);
   return null;
 };
 
-const HeldWeapons = ({ npc, items, heldModels }: { npc: Object3D; items: WornModel[]; heldModels: HeldModelIndex }) => <>
+const HeldWeapons = ({ npc, items, heldModels, rangedDrawn }: { npc: Object3D; items: WornModel[]; heldModels: HeldModelIndex; rangedDrawn: boolean }) => <>
   {items.filter(({ equipSlot }) => heldSlots.includes(equipSlot)).map((item) => {
     const model = heldModels.models[item.modelId];
     if (!model) return null;
-    return <Suspense key={`${item.equipSlot}:${item.modelId}`} fallback={null}><HeldItemModel npc={npc} model={model} equipSlot={item.equipSlot} /></Suspense>;
+    return <Suspense key={`${item.equipSlot}:${item.modelId}`} fallback={null}><HeldItemModel npc={npc} model={model} equipSlot={item.equipSlot} rangedDrawn={rangedDrawn} /></Suspense>;
   })}
 </>;
 
-const CharacterModel = ({ modelId, items, figures, heldModels, body, career, facialParts, motion, speed, animate, onMotionError, appearanceData, dyeData, figleafStrings, bodyIdentity, hairDyes, beardDyes, skinDyes, equipmentDyes, skinColors, defaultSkinColors }: {
+const CharacterModel = ({ modelId, items, figures, heldModels, rangedDrawn, body, career, facialParts, motion, speed, animate, onMotionError, appearanceData, dyeData, figleafStrings, bodyIdentity, hairDyes, beardDyes, skinDyes, equipmentDyes, skinColors, defaultSkinColors }: {
   modelId: number;
   items: WornModel[];
   figures: FiguresIndex;
   heldModels: HeldModelIndex;
+  rangedDrawn: boolean;
   body: string;
   career: string;
   facialParts: string[];
@@ -832,7 +834,7 @@ const CharacterModel = ({ modelId, items, figures, heldModels, body, career, fac
   return <>
     <primitive object={npc} />
     <WornItems npc={npc} items={items} figures={figures} body={body} career={career} facialParts={facialParts} appearanceData={appearanceData} dyeData={dyeData} figleafStrings={figleafStrings} bodyIdentity={bodyIdentity} hairDyes={hairDyes} beardDyes={beardDyes} skinDyes={skinDyes} equipmentDyes={equipmentDyes} skinColors={skinColors} defaultSkinColors={defaultSkinColors} />
-    <HeldWeapons npc={npc} items={items} heldModels={heldModels} />
+    <HeldWeapons npc={npc} items={items} heldModels={heldModels} rangedDrawn={rangedDrawn} />
     {motion == null ? fallbackMotion : <MotionErrorBoundary key={motion} fallback={fallbackMotion} onError={onMotionError}><Suspense fallback={fallbackMotion}><CharacterMotion mixer={mixer} motion={motion} animate={animate} /></Suspense></MotionErrorBoundary>}
   </>;
 };
@@ -1061,13 +1063,13 @@ export const GearPreview = ({ id }: { id: number }) => {
     ?? (isGenericDressingRoom ? undefined : characterForLook?.items.find((entry) => entry.equipSlot === slot)?.item);
   const mainHandKind = equippedForStance(EquipSlot.MainHand)?.modelId == null ? 0 : heldModels?.models[equippedForStance(EquipSlot.MainHand)!.modelId!]?.animMatrixId ?? 0;
   const offHandKind = equippedForStance(EquipSlot.OffHand)?.modelId == null ? 0 : heldModels?.models[equippedForStance(EquipSlot.OffHand)!.modelId!]?.animMatrixId ?? 0;
-  const hasWeaponInHands = mainHandKind !== 0 || offHandKind !== 0;
-  const autoStance = getWeaponStance(animMatrixCsv, mainHandKind, offHandKind);
+  const rangedItem = equippedForStance(EquipSlot.RangedWeapon);
+  const rangedKind = rangedItem?.modelId == null ? 0 : heldModels?.models[rangedItem.modelId]?.animMatrixId ?? 0;
   const stanceOptions = Object.keys(animSet?.lists ?? {});
-  // Wartool maps an empty/empty hand matrix to wield 1 (unarmed). Never retain
-  // a stale weapon stance from the URL or a previous equipment selection.
-  const preferredStance = hasWeaponInHands ? selectedStance || autoStance || 'un' : 'un';
-  const stance = stanceOptions.includes(preferredStance) ? preferredStance : stanceOptions.includes('un') ? 'un' : stanceOptions[0] ?? 'un';
+  const { stance, rangedDrawn, hasWeapon: hasWeaponInHands } = resolveWeaponPose(
+    mainHandKind, offHandKind, rangedKind, selectedStance, stanceOptions,
+    (main, off) => getWeaponStance(animMatrixCsv, main, off),
+  );
   const animationOptions = Object.entries(animSet?.lists[stance] ?? {}).filter(([, file]) => file != null);
   const readyAnimation = animationOptions.find(([name]) => name.toLowerCase() === 'cor_ready')
     ?? animationOptions.find(([name]) => /(?:^|[_-])ready$/i.test(name));
@@ -1836,7 +1838,7 @@ export const GearPreview = ({ id }: { id: number }) => {
               {slots.filter(({ equipSlot }) => paperDollLeftSlots.includes(equipSlot)).map(({ equipSlot, item }) => renderGearSlot(equipSlot, item))}
             </div>
             <div className="gear-preview__center">
-              {modelId && body ? <div className="gear-preview__stage" style={{ background: backdrops[backdrop] ?? backdrops.dark }}><div className="gear-preview__scene-viewport"><Canvas camera={{ fov: 30 }} gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => setCanvas(gl.domElement)}><hemisphereLight args={['#ffffff', '#666666', 2.2]} /><directionalLight position={[5, 10, 7]} intensity={2.4} /><directionalLight position={[-5, 4, -6]} intensity={1.1} /><Suspense fallback={null}><Bounds fit clip observe margin={1.08}><CharacterModel modelId={Number(modelId)} items={worn} figures={figures} heldModels={heldModels} body={body} career={previewCareer} facialParts={facialParts} motion={motionAsset.motion} speed={speed} animate={animate} appearanceData={completeAppearanceData} dyeData={completeDyeData} figleafStrings={completeFigleafStrings} bodyIdentity={bodyIdentity} hairDyes={selectedHairDyes} beardDyes={selectedBeardDyes} skinDyes={selectedSkinDyes} equipmentDyes={equipmentDyes} skinColors={skinColorsByPart} defaultSkinColors={defaultSkinColorsByPart} onMotionError={() => setMotionWarning('That animation asset could not be rendered; the character is showing its default pose instead.')} /><FitAttachedCharacter fitRef={fitRef} /></Bounds></Suspense><OrbitControls makeDefault autoRotate={rotate} autoRotateSpeed={1.2} /></Canvas></div><div className="gear-preview__hint">{rotate ? 'Auto-rotate on · ' : ''}Drag to rotate · scroll to zoom · zoom is limited</div></div> : <div className="notification is-warning is-light">No character body model is available for this race and body.</div>}
+              {modelId && body ? <div className="gear-preview__stage" style={{ background: backdrops[backdrop] ?? backdrops.dark }}><div className="gear-preview__scene-viewport"><Canvas camera={{ fov: 30 }} gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => setCanvas(gl.domElement)}><hemisphereLight args={['#ffffff', '#666666', 2.2]} /><directionalLight position={[5, 10, 7]} intensity={2.4} /><directionalLight position={[-5, 4, -6]} intensity={1.1} /><Suspense fallback={null}><Bounds fit clip observe margin={1.08}><CharacterModel modelId={Number(modelId)} items={worn} figures={figures} heldModels={heldModels} rangedDrawn={rangedDrawn} body={body} career={previewCareer} facialParts={facialParts} motion={motionAsset.motion} speed={speed} animate={animate} appearanceData={completeAppearanceData} dyeData={completeDyeData} figleafStrings={completeFigleafStrings} bodyIdentity={bodyIdentity} hairDyes={selectedHairDyes} beardDyes={selectedBeardDyes} skinDyes={selectedSkinDyes} equipmentDyes={equipmentDyes} skinColors={skinColorsByPart} defaultSkinColors={defaultSkinColorsByPart} onMotionError={() => setMotionWarning('That animation asset could not be rendered; the character is showing its default pose instead.')} /><FitAttachedCharacter fitRef={fitRef} /></Bounds></Suspense><OrbitControls makeDefault autoRotate={rotate} autoRotateSpeed={1.2} /></Canvas></div><div className="gear-preview__hint">{rotate ? 'Auto-rotate on · ' : ''}Drag to rotate · scroll to zoom · zoom is limited</div></div> : <div className="notification is-warning is-light">No character body model is available for this race and body.</div>}
               <div className="gear-preview__slots gear-preview__slots--bottom" aria-label="Pocket and weapon slots">
                 {slots.filter(({ equipSlot }) => paperDollBottomSlots.includes(equipSlot)).map(({ equipSlot, item }) => renderGearSlot(equipSlot, item))}
               </div>
