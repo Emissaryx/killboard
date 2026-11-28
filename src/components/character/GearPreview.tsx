@@ -21,6 +21,7 @@ import { EQUIPPED_ITEM_FRAGMENT } from '@/components/character/CharacterItem';
 import { ITEM_FRAGMENT } from '@/components/item/ItemIconWithPopup';
 import { itemFigureClass, itemNameClass } from '@/itemUtils';
 import { resolveWeaponPose, weaponIsStowed } from './gearPreviewWeaponPose';
+import { GearPreviewLighting, GearPreviewRenderContext, gearPreviewRenderMode, useGearPreviewRenderMode } from './GearPreviewLighting';
 import './GearPreview.scss';
 
 const ASSETS = 'https://assets.warol.net/live';
@@ -480,6 +481,7 @@ const WornPart = ({ npc, part, body, layer, skins, onLocations, appearanceData, 
   /** Figleaf parts that contribute atlas decals but have no standalone geometry. */
   decalParts?: string[];
 }) => {
+  const renderMode = useGearPreviewRenderMode();
   const { scene } = useGLTF(`${ASSETS}/art/figures/${part}/${body}.glb`);
   const manualDyesKey = manualDyes ? `${manualDyes.diffuse.join(',')}|${manualDyes.specular.join(',')}` : '';
   const stableManualDyes = useMemo(() => manualDyes ? {
@@ -556,13 +558,13 @@ const WornPart = ({ npc, part, body, layer, skins, onLocations, appearanceData, 
         return copy;
       };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tintMaterial) : tintMaterial(mesh.material);
-      withWarCharacterMaterials(mesh);
+      if (renderMode !== 'studio-pbr') withWarCharacterMaterials(mesh);
       const skeleton = new Skeleton(mesh.skeleton.bones.map((bone) => bones.get(bone.name) ?? bone), mesh.skeleton.boneInverses);
       mesh.bind(skeleton, mesh.bindMatrix);
       found.push(mesh);
     });
     return found;
-  }, [defaultSkinColor, dyedAtlases, layer, npc, part, scene, skinColor, skins]);
+  }, [defaultSkinColor, dyedAtlases, layer, npc, part, renderMode, scene, skinColor, skins]);
   const locations = useMemo(() => [...new Set(meshes.flatMap((mesh) => typeof mesh.userData.war_mesh_id === 'number' ? [mesh.userData.war_mesh_id] : []))], [meshes]);
   useEffect(() => {
     npc.add(...meshes);
@@ -765,6 +767,7 @@ const heldBoneFor = (model: HeldModelEntry, equipSlot: EquipSlot, rangedDrawn: b
 };
 
 const HeldItemModel = ({ npc, model, equipSlot, rangedDrawn }: { npc: Object3D; model: HeldModelEntry; equipSlot: EquipSlot; rangedDrawn: boolean }) => {
+  const renderMode = useGearPreviewRenderMode();
   const { scene } = useGLTF(`${ASSETS}/art/equipment/${model.nifName.toLowerCase()}.glb`);
   const piece = useMemo(() => {
     const copy = clone(scene);
@@ -774,11 +777,11 @@ const HeldItemModel = ({ npc, model, equipSlot, rangedDrawn }: { npc: Object3D; 
     // shields sideways and misaligns weapon grips.
     const zUpRoot = copy.getObjectByName('Root') ?? copy;
     zUpRoot.quaternion.identity();
-    withWarCharacterMaterials(zUpRoot);
+    if (renderMode !== 'studio-pbr') withWarCharacterMaterials(zUpRoot);
     // Wartool parents this Root node itself, not the GLB scene wrapper, so wrapper transforms
     // cannot be applied a second time relative to the character's attach bone.
     return zUpRoot;
-  }, [scene]);
+  }, [renderMode, scene]);
   useEffect(() => {
     const boneName = heldBoneFor(model, equipSlot, rangedDrawn);
     if (!boneName) return;
@@ -840,6 +843,7 @@ const CharacterModel = ({ modelId, items, figures, heldModels, rangedDrawn, body
 };
 
 export const GearPreview = ({ id }: { id: number }) => {
+  const [renderMode] = useState(() => gearPreviewRenderMode(window.location.search));
   const navigate = useNavigate();
   useEffect(() => {
     const existing = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
@@ -1838,7 +1842,7 @@ export const GearPreview = ({ id }: { id: number }) => {
               {slots.filter(({ equipSlot }) => paperDollLeftSlots.includes(equipSlot)).map(({ equipSlot, item }) => renderGearSlot(equipSlot, item))}
             </div>
             <div className="gear-preview__center">
-              {modelId && body ? <div className="gear-preview__stage" style={{ background: backdrops[backdrop] ?? backdrops.dark }}><div className="gear-preview__scene-viewport"><Canvas camera={{ fov: 30 }} gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => setCanvas(gl.domElement)}><hemisphereLight args={['#ffffff', '#666666', 2.2]} /><directionalLight position={[5, 10, 7]} intensity={2.4} /><directionalLight position={[-5, 4, -6]} intensity={1.1} /><Suspense fallback={null}><Bounds fit clip observe margin={1.08}><CharacterModel modelId={Number(modelId)} items={worn} figures={figures} heldModels={heldModels} rangedDrawn={rangedDrawn} body={body} career={previewCareer} facialParts={facialParts} motion={motionAsset.motion} speed={speed} animate={animate} appearanceData={completeAppearanceData} dyeData={completeDyeData} figleafStrings={completeFigleafStrings} bodyIdentity={bodyIdentity} hairDyes={selectedHairDyes} beardDyes={selectedBeardDyes} skinDyes={selectedSkinDyes} equipmentDyes={equipmentDyes} skinColors={skinColorsByPart} defaultSkinColors={defaultSkinColorsByPart} onMotionError={() => setMotionWarning('That animation asset could not be rendered; the character is showing its default pose instead.')} /><FitAttachedCharacter fitRef={fitRef} /></Bounds></Suspense><OrbitControls makeDefault autoRotate={rotate} autoRotateSpeed={1.2} /></Canvas></div><div className="gear-preview__hint">{rotate ? 'Auto-rotate on · ' : ''}Drag to rotate · scroll to zoom · zoom is limited</div></div> : <div className="notification is-warning is-light">No character body model is available for this race and body.</div>}
+              {modelId && body ? <div className="gear-preview__stage" style={{ background: backdrops[backdrop] ?? backdrops.dark }}><div className="gear-preview__scene-viewport"><Canvas camera={{ fov: 30 }} gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => setCanvas(gl.domElement)}><GearPreviewRenderContext.Provider value={renderMode}><GearPreviewLighting mode={renderMode} /><Suspense fallback={null}><Bounds fit clip observe margin={1.08}><CharacterModel modelId={Number(modelId)} items={worn} figures={figures} heldModels={heldModels} rangedDrawn={rangedDrawn} body={body} career={previewCareer} facialParts={facialParts} motion={motionAsset.motion} speed={speed} animate={animate} appearanceData={completeAppearanceData} dyeData={completeDyeData} figleafStrings={completeFigleafStrings} bodyIdentity={bodyIdentity} hairDyes={selectedHairDyes} beardDyes={selectedBeardDyes} skinDyes={selectedSkinDyes} equipmentDyes={equipmentDyes} skinColors={skinColorsByPart} defaultSkinColors={defaultSkinColorsByPart} onMotionError={() => setMotionWarning('That animation asset could not be rendered; the character is showing its default pose instead.')} /><FitAttachedCharacter fitRef={fitRef} /></Bounds></Suspense><OrbitControls makeDefault autoRotate={rotate} autoRotateSpeed={1.2} /></GearPreviewRenderContext.Provider></Canvas></div><div className="gear-preview__hint">{rotate ? 'Auto-rotate on · ' : ''}Drag to rotate · scroll to zoom · zoom is limited</div></div> : <div className="notification is-warning is-light">No character body model is available for this race and body.</div>}
               <div className="gear-preview__slots gear-preview__slots--bottom" aria-label="Pocket and weapon slots">
                 {slots.filter(({ equipSlot }) => paperDollBottomSlots.includes(equipSlot)).map(({ equipSlot, item }) => renderGearSlot(equipSlot, item))}
               </div>
