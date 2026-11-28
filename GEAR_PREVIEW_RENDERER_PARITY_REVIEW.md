@@ -43,3 +43,19 @@ The diagnostic independently inventories raw glTF extras, roots, joints, materia
 ## Status
 
 Source compatibility review complete for the first slice. Full engine substitution not implemented or visually verified. The reference archive's original source is available, but its pending configuration queue and intentionally excluded binaries mean there is no self-contained reference asset package yet. No new workload rows marked complete. Do not merge main, deploy, or overwrite the active Codex worktree. Selectively take the diagnostic and this decision note from the independent review branch.
+
+
+## First native lighting/PBR experiment (review branch)
+
+Implementation commits ad648e57, c8d2015f and fd0d6ec5 add and wire GearPreviewLighting.tsx into the historical review branch. They use existing Three/R3F and game assets. No private source files, new assets or dependencies were added. The active Codex branch is untouched; transplant the small changes onto current GearPreview.tsx, retaining all newer coverage/appearance work.
+
+Three modes, selected once at page mount with the URL query parameter before the share hash:
+- No gpRenderer parameter (or invalid value): unchanged legacy lighting and Wartool material conversion.
+- ?gpRenderer=studio: neutral studio lighting, generated PMREM environment, ACES and sRGB; retain existing game material conversion.
+- ?gpRenderer=studio-pbr: same studio lighting, retain loaded GLB PBR materials on worn and held pieces instead of converting them to Phong. Existing skin/dye atlases remain in place. Native specular handling depends on actual GLB material type; do not claim parity if a material lacks the expected map. This is a diagnostic mode only.
+
+The local background and camera code are unchanged. The environment texture and renderer state are restored when the experiment unmounts. Ground/contact shadows and bias calibration are deliberately not introduced until the actual model scale and receiver geometry are established. The original ScryTome engine, its worker dye pipeline and exported hair-state meshes are not integrated by this patch.
+
+Local verification: compile the transplanted patch with npx tsc --noEmit, then load three sequential screenshots of the same KotBS configuration with animation disabled, changing only gpRenderer before the hash. Compare front/rear, skin, beard, hair, metal, normal/specular response and alpha cutouts. Check dye changes, weapon stow, repeated navigation and teardown; no WebGL errors, network failures or leaked contexts. Do not change the default renderer until the user approves the result. This review environment lacks the project dependencies and Windows WebGL runtime, so compilation and real rendered verification remain pending. The review branch is based on older code; do not replace the active file wholesale or merge this branch wholesale.
+
+Prefer existing authorised DevAPI, Wartool and original client data for every asset and identity mapping. The private archive is a technical reference, not a production runtime source.
