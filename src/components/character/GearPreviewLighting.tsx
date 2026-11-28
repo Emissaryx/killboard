@@ -1,9 +1,11 @@
 import { useThree } from '@react-three/fiber';
-import { useLayoutEffect } from 'react';
+import { createContext, useContext, useLayoutEffect } from 'react';
 import { ACESFilmicToneMapping, PMREMGenerator, SRGBColorSpace } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export type GearPreviewRenderMode = 'legacy' | 'studio' | 'studio-pbr';
+export const GearPreviewRenderContext = createContext<GearPreviewRenderMode>('legacy');
+export const useGearPreviewRenderMode = () => useContext(GearPreviewRenderContext);
 
 // Local diagnostic only. Do not persist into character identity, shares or imports.
 export function gearPreviewRenderMode(search: string): GearPreviewRenderMode {
