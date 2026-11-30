@@ -63,6 +63,10 @@ Inspected front/rear evidence: `%TEMP%\gear-preview-wartool-6009-bare-before-{fr
 
 This register records durable fixes and currently open regressions. A status is complete only when its named test and rendered evidence pass. See the workload for acceptance scope and `.codex/recovery/GEAR_PREVIEW_RECOVERY_CHECKPOINT.md` for current recovery state.
 
+### Owner-reported Slayer Hair 1 appearance remains unacceptable — 2026-11-30 — open
+
+After PR #1128 was merged and deployed, the owner reported “hair 1 is still messed up” and supplied a new current-looking Slayer image. The merged fallback implementation keeps an unavailable Hair 1 option from leaving the character bald, but the owner does not accept the resulting appearance. A production browser pass immediately before this report selected `dw_base_hair_sl_01` / Hair 13 (CONV) after clearing equipment; this differs from the earlier local regression test, which reported Hair 2 as the fallback. Treat that selection mismatch and the owner rejection as current evidence. The exact source/selection cause is not established. Do not count the Slayer Hair 1 visual case as resolved, and do not reopen the earlier owner-approved Hair 2 Mohawk test or tattoo/color checks. Resume with a narrowly scoped check of the selected Hair option, source FigurePart/model/body mapping and rendered Hair 1 fallback in the deployed WarTool viewer; capture fresh evidence only for this newly reported case.
+
 ## Verified fixes
 
 | Defect | Root cause and correction | Regression evidence |
