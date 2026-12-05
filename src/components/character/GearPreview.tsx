@@ -72,6 +72,8 @@ import {
   prepareCharacterRender,
   prepareEquipmentAppearance,
 } from './wartool/characterPreparation';
+import { paperDollPlatform } from './paperDollPlatform';
+import { mergeFigurePartSnapshots } from './wartool/sourceData';
 import {
   mapImportedAppearanceTraits,
   profileGenderIndex,
@@ -1226,10 +1228,8 @@ const hasArmorPreviewModel = (
       (pants && figures.parts[pants]?.includes(body))),
   );
 };
-// Contact line on the first full-width seam of the painted stone platform.
-const paperDollPlatformGround = 0.86;
 const backdrops: Record<string, string> = {
-  dark: 'url("/gear-preview/ui/paperdoll-backdrop.png") center bottom / 100% 100% no-repeat, #191817',
+  dark: paperDollPlatform.background,
   // Wartool NpcViewer uses its theme `action.hover` surface. The supplied
   // Wartool viewer reference renders that surface as RGB 47/47/47.
   grey: '#2f2f2f',
@@ -2617,7 +2617,10 @@ export const GearPreview = ({ id }: { id: number }) => {
     if (!itemAppearanceData || !itemSwitchesData) return localAppearanceData;
     return {
       ...localAppearanceData,
-      parts: { ...localAppearanceData.parts, ...itemAppearanceData.parts },
+      parts: mergeFigurePartSnapshots(
+        localAppearanceData.parts,
+        itemAppearanceData.parts,
+      ),
       switches: {
         ...localAppearanceData.switches,
         ...itemSwitchesData.switches,
@@ -7009,7 +7012,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                           onTrophyPointsChange={setTrophyPoints}
                           fitRef={fitRef}
                           fitKey={`${id}:${previewCareer}:${lookGender}:${cameraFitVersion}`}
-                          platformGround={paperDollPlatformGround}
+                          platformGround={paperDollPlatform.ground}
                           platformVisible={backdrop === 'dark'}
                           modelPreloadRef={modelPreloadRef}
                         />
