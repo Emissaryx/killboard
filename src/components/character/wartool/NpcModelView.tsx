@@ -21,6 +21,9 @@ export const NpcModelView = ({
   onTrophyPointsChange,
   fitRef,
   fitKey,
+  platformGround,
+  platformVisible,
+  fitOnGeometryReady,
   onAppearancePartError,
   modelPreloadRef,
 }: {
@@ -30,6 +33,9 @@ export const NpcModelView = ({
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
   fitRef?: MutableRefObject<(() => void) | null>;
   fitKey?: string;
+  platformGround?: number;
+  platformVisible?: boolean;
+  fitOnGeometryReady?: boolean;
   onAppearancePartError?: (part: string, body: string) => void;
   modelPreloadRef?: MutableRefObject<
     ((urls: readonly string[]) => Promise<void>) | null
@@ -66,6 +72,9 @@ export const NpcModelView = ({
           onTrophyPointsChange={onTrophyPointsChange}
           fitRef={fitRef}
           fitKey={fitKey}
+          platformGround={platformGround}
+          platformVisible={platformVisible}
+          fitOnGeometryReady={fitOnGeometryReady}
           onAppearancePartError={onAppearancePartError}
           modelPreloadRef={modelPreloadRef}
           npcIndex={snapshot.renderer.npcIndex}
