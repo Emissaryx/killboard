@@ -31,6 +31,8 @@ export type HeldItem = {
   slot?: number;
   /** The node it is put away on when a motion event stows it */
   stowBone?: string;
+  /** Weapons outside the active stance start at their stowed attachment. */
+  initiallyStowed?: boolean;
 };
 
 /** An item an NPC wears: its object CSV id, the dyes it is dyed with, and its equip slot */
@@ -94,7 +96,11 @@ export const hasFigurePart = (
 ) => Object.hasOwn(index.parts, part) && index.parts[part].includes(body);
 
 /** The figure part a worn item model shows on an NPC rigged to `skeleton`, if one is published */
-const itemPart = (index: FiguresIndex, modelId: number, careerId?: string) => {
+export const itemPart = (
+  index: FiguresIndex,
+  modelId: number,
+  careerId?: string,
+) => {
   const item = index.items[modelId];
   return (
     (careerId == null ? undefined : item?.careers?.[careerId]) ?? item?.part
