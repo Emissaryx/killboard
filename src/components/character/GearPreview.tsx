@@ -69,15 +69,19 @@ import {
 } from './wartool/NpcModelView';
 import {
   type PreparedCharacterRender,
+  heldItemsForPreparation,
   prepareCharacterRender,
   prepareEquipmentAppearance,
 } from './wartool/characterPreparation';
 import { paperDollPlatform } from './paperDollPlatform';
 import { mergeFigurePartSnapshots } from './wartool/sourceData';
 import {
+  findAppearanceFeature,
+  findCharacterArt,
   mapImportedAppearanceTraits,
   profileGenderIndex,
   profileRaceIndex,
+  resolveProfileModelBody,
 } from './gearPreviewProfileAppearance';
 import {
   type TrophyPlacement,
@@ -90,14 +94,22 @@ import {
 import type { TrophyIndex } from './wartool/trophies';
 import type { PublishedHairVariantIndex } from './wartool/figureStates';
 import {
-  appearanceSlotByEquipSlot,
   equipmentUrl,
-  figureBody,
   figurePartUrl,
   itemPart,
   wornPart,
 } from './wartool/npcAssets';
 import './GearPreview.scss';
+
+import {
+  readCharacterSourceJson,
+  readCharacterSourceText,
+} from './wartool/characterSourceRequests';
+
+import {
+  effectiveEquipmentAppearance,
+  prepareEquipmentSlot,
+} from './wartool/equipmentPreparation';
 
 const ASSETS = 'https://assets.warol.net/live';
 // Manual palette changes were visually verified on an unarmoured representative character.
@@ -1269,81 +1281,39 @@ const backdrops: Record<string, string> = {
     'url("/gear-preview/backdrops/witch-elf-masteries-2.png") center / cover no-repeat, #131a15',
 };
 
-const useAssetJson = <T,>(path: string) => {
+const usePublicJson = <T,>(url: string) => {
   const [value, setValue] = useState<T>();
   const [error, setError] = useState<string>();
   useEffect(() => {
-    let active = true;
-    if (!path)
-      return () => {
-        active = false;
-      };
-    fetch(`${ASSETS}/${path}`)
-      .then((response) => {
-        if (!response.ok)
-          throw new Error(`Asset request failed (${response.status})`);
-        return response.json() as Promise<T>;
-      })
+    if (!url) return;
+    const controller = new AbortController();
+    readCharacterSourceJson<T>(url, controller.signal)
       .then((json) => {
-        if (active) setValue(json);
+        if (!controller.signal.aborted) setValue(json);
       })
       .catch((reason: unknown) => {
-        if (active) setError(String(reason));
+        if (!controller.signal.aborted) setError(String(reason));
       });
-    return () => {
-      active = false;
-    };
-  }, [path]);
+    return () => controller.abort();
+  }, [url]);
   return { value, error };
 };
 
-const usePublicJson = <T,>(path: string) => {
-  const [value, setValue] = useState<T>();
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    let active = true;
-    if (!path)
-      return () => {
-        active = false;
-      };
-    fetch(path)
-      .then((response) => {
-        if (!response.ok)
-          throw new Error(`Request failed (${response.status})`);
-        return response.json() as Promise<T>;
-      })
-      .then((json) => {
-        if (active) setValue(json);
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(String(reason));
-      });
-    return () => {
-      active = false;
-    };
-  }, [path]);
-  return { value, error };
-};
+const useAssetJson = <T,>(path: string) =>
+  usePublicJson<T>(path ? `${ASSETS}/${path}` : '');
 
 const useAssetText = (path: string) => {
   const [value, setValue] = useState<string>();
   useEffect(() => {
-    let active = true;
-    fetch(`${ASSETS}/${path}`)
-      .then((response) => {
-        if (!response.ok)
-          throw new Error(`Asset request failed (${response.status})`);
-        return response.text();
-      })
+    const controller = new AbortController();
+    readCharacterSourceText(`${ASSETS}/${path}`, controller.signal)
       .then((text) => {
-        if (active) setValue(text);
+        if (!controller.signal.aborted) setValue(text);
       })
       .catch(() => {
-        if (active) setValue(undefined);
+        if (!controller.signal.aborted) setValue(undefined);
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [path]);
   return value;
 };
@@ -2071,14 +2041,12 @@ export const GearPreview = ({ id }: { id: number }) => {
     lookBodies.find(
       ([, value]) => value.gender === lookGender || value.gender === 0,
     )?.[0] ?? lookBodies[0]?.[0];
-  const importedModelSkeleton =
-    importedProfile?.modelId == null
-      ? undefined
-      : npcIndex?.[String(importedProfile.modelId)]?.skeleton;
-  const importedModelBody =
-    importedModelSkeleton && figures
-      ? figureBody(figures, importedModelSkeleton)
-      : undefined;
+  const { skeleton: importedModelSkeleton, body: importedModelBody } =
+    resolveProfileModelBody(
+      figures,
+      npcIndex,
+      importedProfile?.modelId ?? undefined,
+    );
   const importedModelBodyIdentity = importedModelBody
     ? figures?.bodies[importedModelBody]
     : undefined;
@@ -2087,10 +2055,10 @@ export const GearPreview = ({ id }: { id: number }) => {
     lookRace,
     lookGender,
   );
-  const careerArt = appearanceCatalog?.arts.find(
-    (art) =>
-      art.career === previewCareer &&
-      (art.gender === 0 || art.gender === lookGender),
+  const careerArt = findCharacterArt(
+    appearanceCatalog?.arts,
+    previewCareer,
+    lookGender,
   );
   const careerLookBody = careerBodyByGender[previewCareer]?.[lookGender];
   const lookBody =
@@ -2099,21 +2067,23 @@ export const GearPreview = ({ id }: { id: number }) => {
       : careerLookBody && figures?.parts.base_body_01?.includes(careerLookBody)
         ? careerLookBody
         : (careerArt?.body ?? generalLookBody);
-  const appearanceArt = appearanceCatalog?.arts.find(
-    (art) =>
-      art.career === previewCareer &&
-      art.body === lookBody?.toLowerCase() &&
-      (art.gender === 0 || art.gender === lookGender) &&
-      (previewCareer !== Career.Slayer || art.name.includes('_slayer_')),
-  );
+  const appearanceArt =
+    lookBody == null
+      ? undefined
+      : findCharacterArt(
+          appearanceCatalog?.arts,
+          previewCareer,
+          lookGender,
+          lookBody,
+          (art) =>
+            previewCareer !== Career.Slayer || art.name.includes('_slayer_'),
+        );
   const creatorFeatures =
     creatorFeatureCatalog?.careers[previewCareer]?.genders[
       String(lookGender)
     ] ?? [];
   const creatorFeature = (label: string) =>
-    creatorFeatures.find(
-      (feature) => feature.label.toLowerCase() === label.toLowerCase(),
-    );
+    findAppearanceFeature(creatorFeatures, label);
   useEffect(() => {
     const character = characterForLook;
     if (
@@ -2686,11 +2656,14 @@ export const GearPreview = ({ id }: { id: number }) => {
           : undefined;
         const equipped = overrides[slot] ?? profileItem?.item;
         if (!equipped || equipped.id === '0') return [];
-        const visual = Object.hasOwn(appearanceOverrides, slot)
-          ? (appearanceOverrides[slot] ?? equipped)
-          : importedAppearancesCleared
-            ? equipped
-            : (profileItem?.alternateAppearance ?? equipped);
+        const alternate = effectiveEquipmentAppearance(
+          Object.hasOwn(appearanceOverrides, slot)
+            ? (appearanceOverrides[slot] ?? null)
+            : undefined,
+          profileItem?.alternateAppearance,
+          importedAppearancesCleared,
+        );
+        const visual = alternate ?? equipped;
         const profileDyes =
           profileItem?.item.id === equipped.id ? profileItem : undefined;
         const manual = manualDyeSelections[slot];
@@ -5601,47 +5574,28 @@ export const GearPreview = ({ id }: { id: number }) => {
     : importedAppearancesCleared
       ? undefined
       : selectedSlotProfileItem?.alternateAppearance;
-  const worn = slots.flatMap(({ equipSlot, item }) => {
-    const visualItem = appearanceOverrides[equipSlot] ?? item;
-    return item.id === '0' ||
-      visualItem.modelId == null ||
-      !visibleSlots.has(equipSlot) ||
-      hidden.includes(equipSlot)
-      ? []
-      : [
-          {
-            modelId: visualItem.modelId,
-            slot: appearanceSlotByEquipSlot[equipSlot] ?? 99,
-            equipSlot,
-          },
-        ];
-  });
-  const wartoolHeldItems = worn.flatMap((item) => {
-    if (!heldSlots.includes(item.equipSlot)) return [];
-    const model = heldModels?.models[item.modelId];
-    if (!model) return [];
-    const slot =
-      item.equipSlot === EquipSlot.MainHand
-        ? 0
-        : item.equipSlot === EquipSlot.OffHand
-          ? 1
-          : 2;
-    // Keep a stable hand target while the source motion is playing. The client changes
-    // attachment at its draw/holster event, so stance changes must not pre-stow this Root.
-    const bone = heldBoneFor(model, item.equipSlot, rangedDrawn, false);
-    const stowBone = heldBoneFor(model, item.equipSlot, rangedDrawn, true);
-    return bone && stowBone
-      ? [
-          {
-            model: model.nifName,
-            bone,
-            stowBone,
-            slot,
-            initiallyStowed: weaponIsStowed(item.equipSlot, rangedDrawn),
-          },
-        ]
-      : [];
-  });
+  const wartoolHeldItems = heldItemsForPreparation(
+    slots.flatMap(({ equipSlot, item }) => {
+      const visualItem = appearanceOverrides[equipSlot] ?? item;
+      return item.id === '0' ||
+        visualItem.modelId == null ||
+        !visibleSlots.has(equipSlot) ||
+        hidden.includes(equipSlot)
+        ? []
+        : [
+            {
+              slot: equipSlot,
+              itemId: item.id,
+              modelId: item.modelId,
+              alternateAppearanceModelId: visualItem.modelId,
+              visible: true,
+            },
+          ];
+    }),
+    heldModels?.models ?? {},
+    rangedDrawn,
+    (model, slot, drawn, stowed) => heldBoneFor(model, slot, drawn, stowed),
+  );
   const characterPreparation: PreparedCharacterRender | undefined =
     completeAppearanceData &&
     completeDyeData &&
@@ -5688,28 +5642,33 @@ export const GearPreview = ({ id }: { id: number }) => {
           },
           equipment: slots.map(({ equipSlot, item }) => {
             const profileItem = profileItemForSlot(equipSlot, item);
-            const appearanceItem = Object.hasOwn(appearanceOverrides, equipSlot)
-              ? appearanceOverrides[equipSlot]
-              : importedAppearancesCleared
-                ? undefined
-                : profileItem?.alternateAppearance;
-            const visualItem = appearanceOverrides[equipSlot] ?? item;
+            const alternate = effectiveEquipmentAppearance(
+              Object.hasOwn(appearanceOverrides, equipSlot)
+                ? (appearanceOverrides[equipSlot] ?? null)
+                : undefined,
+              profileItem?.alternateAppearance,
+              importedAppearancesCleared,
+            );
             const point = placedTrophies.get(equipSlot);
-            return {
-              slot: equipSlot,
-              itemId: item.id,
-              modelId: item.modelId,
-              alternateAppearanceId: appearanceItem?.id ?? null,
-              alternateAppearanceModelId: visualItem.modelId,
-              dyes: equipmentDyes[equipSlot],
-              visible:
-                item.id !== '0' &&
-                (visibleSlots.has(equipSlot) ||
-                  trophySlots.includes(equipSlot)) &&
-                !hidden.includes(equipSlot),
-              trophyLocation: point?.location ?? null,
-              trophyLocationIndex: point?.index ?? null,
-            };
+            return prepareEquipmentSlot(
+              equipSlot,
+              item,
+              alternate,
+              {
+                showHelm: !hidden.includes(EquipSlot.Helm),
+                showCloak: !hidden.includes(EquipSlot.Back),
+              },
+              {
+                visualItem: appearanceOverrides[equipSlot] ?? item,
+                dyes: equipmentDyes[equipSlot],
+                enabled:
+                  (visibleSlots.has(equipSlot) ||
+                    trophySlots.includes(equipSlot)) &&
+                  !hidden.includes(equipSlot),
+                trophyLocation: point?.location,
+                trophyLocationIndex: point?.index,
+              },
+            );
           }),
           heraldry,
           visibility: {
@@ -5842,7 +5801,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       : undefined;
     return (
       <div
-        className={`gear-preview__slot ${active ? 'is-selected' : ''} ${hidden.includes(equipSlot) ? 'is-gear-hidden' : ''} ${unavailable ? 'is-unavailable' : ''} ${muted ? 'is-appearance-muted' : ''}`}
+        className={`gear-preview__slot ${equipSlot === EquipSlot.Back ? 'gear-preview__slot--back' : ''} ${active ? 'is-selected' : ''} ${hidden.includes(equipSlot) ? 'is-gear-hidden' : ''} ${unavailable ? 'is-unavailable' : ''} ${muted ? 'is-appearance-muted' : ''}`}
         key={equipSlot}
         data-trophy-slot={canPosition ? equipSlot : undefined}
         onMouseEnter={
@@ -6021,6 +5980,21 @@ export const GearPreview = ({ id }: { id: number }) => {
               />
             </label>
           </Tippy>
+        )}
+        {equipSlot === EquipSlot.Back && heraldry != null && (
+          <label className="gear-preview__back-heraldry-toggle">
+            <input
+              type="checkbox"
+              aria-label="Show guild heraldry on Back"
+              title={
+                showHeraldry ? 'Hide guild heraldry' : 'Show guild heraldry'
+              }
+              checked={showHeraldry}
+              onChange={(event) =>
+                setHeraldryOverride(event.currentTarget.checked ? '1' : '0')
+              }
+            />
+          </label>
         )}
       </div>
     );
@@ -7021,6 +6995,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                           onTrophyPointsChange={setTrophyPoints}
                           fitRef={fitRef}
                           fitKey={`${id}:${previewCareer}:${lookGender}:${cameraFitVersion}`}
+                          fitOnGeometryReady
                           platformGround={paperDollPlatform.ground}
                           platformVisible={backdrop === 'dark'}
                           modelPreloadRef={modelPreloadRef}
@@ -7167,39 +7142,26 @@ export const GearPreview = ({ id }: { id: number }) => {
                     </button>
                   )}
                   <hr />
-                  {(visibleSlots.has(selectedSlot) ||
-                    trophySlots.includes(selectedSlot)) && (
-                    <button
-                      className="gear-preview__slot-action"
-                      type="button"
-                      onClick={() =>
-                        setHidden((current) =>
-                          current.includes(selectedSlot)
-                            ? current.filter((slot) => slot !== selectedSlot)
-                            : [...current, selectedSlot],
-                        )
-                      }
-                    >
-                      {hidden.includes(selectedSlot)
-                        ? 'Show item'
-                        : 'Hide item'}
-                    </button>
-                  )}
-                  {selectedSlot === EquipSlot.Back && heraldry != null && (
-                    <button
-                      className="gear-preview__slot-action"
-                      type="button"
-                      disabled={hidden.includes(EquipSlot.Back)}
-                      onClick={() => {
-                        setHeraldryOverride(showHeraldry ? '0' : '1');
-                        closeSlotPopover();
-                      }}
-                    >
-                      {showHeraldry
-                        ? 'Hide guild heraldry'
-                        : 'Show guild heraldry'}
-                    </button>
-                  )}
+                  {selectedSlot !== EquipSlot.Helm &&
+                    selectedSlot !== EquipSlot.Back &&
+                    (visibleSlots.has(selectedSlot) ||
+                      trophySlots.includes(selectedSlot)) && (
+                      <button
+                        className="gear-preview__slot-action"
+                        type="button"
+                        onClick={() =>
+                          setHidden((current) =>
+                            current.includes(selectedSlot)
+                              ? current.filter((slot) => slot !== selectedSlot)
+                              : [...current, selectedSlot],
+                          )
+                        }
+                      >
+                        {hidden.includes(selectedSlot)
+                          ? 'Show item'
+                          : 'Hide item'}
+                      </button>
+                    )}
                   <button
                     className="gear-preview__slot-action is-danger"
                     type="button"
