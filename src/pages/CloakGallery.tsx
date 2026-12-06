@@ -9,8 +9,12 @@ import {
 } from '@/components/global/WarhammerFormControls';
 import {
   Career,
+  type CloakGalleryDropSourcesQuery,
+  type CloakGalleryDropSourcesQueryVariables,
   type CloakGalleryPageQuery,
   type CloakGalleryPageQueryVariables,
+  type CloakGalleryQuestRewardsQuery,
+  type CloakGalleryQuestRewardsQueryVariables,
   type CloakGallerySourcesQuery,
   type CloakGallerySourcesQueryVariables,
   Gender,
@@ -21,6 +25,11 @@ import {
 import cloakGalleryReferenceScope from '@/data/cloakGalleryReferenceScope.json';
 import type { WarhammerOption } from '@/components/global/WarhammerFormControls';
 import { vendorCreatureWithRecordedLocation } from '@/components/item/vendorCreature';
+import {
+  type ItemAcquisitionSource,
+  itemAcquisitionCategoryLabels,
+  orderItemAcquisitionSources,
+} from '@/components/item/itemAcquisition';
 import { getCareerRealm } from '@/components/kill/careerRealm';
 import { careerIcon } from '@/utils';
 import { itemNameClass } from '@/itemUtils';
@@ -62,6 +71,11 @@ const CLOAK_SOURCES = gql`
             name
             raceRestriction
             careerRestriction
+            type {
+              isTome
+              isRvR
+              isPlayerKill
+            }
             starterCreatures {
               id
               name
@@ -78,6 +92,8 @@ const CLOAK_SOURCES = gql`
               realm
               item {
                 id
+                raceRestriction
+                careerRestriction
               }
             }
           }
@@ -94,6 +110,102 @@ const CLOAK_SOURCES = gql`
               }
             }
           }
+        }
+        dropsFromCreatures(first: 2) {
+          totalCount
+          nodes {
+            id
+            name
+            realm
+          }
+        }
+        dropsFromGameObjects(first: 2) {
+          totalCount
+          nodes {
+            id
+            name
+          }
+        }
+      }
+    }
+  }
+`;
+
+const CLOAK_QUESTS = gql`
+  query CloakGalleryQuestRewards($itemId: ID!, $first: Int!, $after: String) {
+    item(id: $itemId) {
+      id
+      rewardedFromQuests(first: $first, after: $after) {
+        nodes {
+          id
+          name
+          raceRestriction
+          careerRestriction
+          type {
+            isTome
+            isRvR
+            isPlayerKill
+          }
+          starterCreatures {
+            id
+            name
+            realm
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+`;
+
+const CLOAK_DROPS = gql`
+  query CloakGalleryDropSources(
+    $itemId: ID!
+    $first: Int!
+    $creatureAfter: String
+    $gameObjectAfter: String
+    $includeCreatures: Boolean!
+    $includeGameObjects: Boolean!
+  ) {
+    item(id: $itemId) {
+      id
+      dropsFromCreatures(first: $first, after: $creatureAfter)
+        @include(if: $includeCreatures) {
+        nodes {
+          id
+          name
+          title
+          realm
+          spawns {
+            zone {
+              id
+              name
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+      dropsFromGameObjects(first: $first, after: $gameObjectAfter)
+        @include(if: $includeGameObjects) {
+        nodes {
+          id
+          name
+          spawns {
+            zone {
+              id
+              name
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
         }
       }
     }
@@ -161,11 +273,45 @@ type CloakBody = keyof typeof cloakGalleryReferenceScope.bodies;
 type CloakSources = NonNullable<
   NonNullable<CloakGallerySourcesQuery['items']>['nodes']
 >[number];
+type CloakQuest = NonNullable<
+  NonNullable<
+    NonNullable<CloakGalleryQuestRewardsQuery['item']>['rewardedFromQuests']
+  >['nodes']
+>[number];
 type CloakVendor = {
   id: string;
   name: string;
   realm: Realm | null;
   spawns: Array<{ id: string }>;
+};
+const cloakQuestEligibility = (
+  quest: CloakQuest,
+  race: Race,
+  career: Career,
+  realm: Realm,
+) => {
+  if (
+    (quest.raceRestriction.length > 0 &&
+      !quest.raceRestriction.includes(race)) ||
+    (quest.careerRestriction.length > 0 &&
+      !quest.careerRestriction.includes(career))
+  )
+    return { eligible: false, unknownRealm: false };
+  const realms = new Set(
+    quest.starterCreatures
+      .map((creature) => creature.realm)
+      .filter((value): value is Realm => value != null),
+  );
+  const unknownRealm =
+    quest.starterCreatures.length === 0 ||
+    quest.starterCreatures.some((creature) => creature.realm == null);
+  const compatible =
+    realms.size > 1 || realms.has(Realm.Neutral) || realms.has(realm);
+  const knownOppositeOnly = realms.size === 1 && !compatible && !unknownRealm;
+  return {
+    eligible: !knownOppositeOnly,
+    unknownRealm: unknownRealm && !compatible,
+  };
 };
 type CloakGalleryCard = {
   key: string;
@@ -221,12 +367,10 @@ type CloakVendorListResult = {
 const CloakVendorDetails = ({
   itemId,
   previewVendors,
-  previewReady,
   selectedRealm,
 }: {
   itemId: string;
   previewVendors: CloakVendor[];
-  previewReady: boolean;
   selectedRealm: Realm;
 }) => {
   const client = useApolloClient();
@@ -249,7 +393,7 @@ const CloakVendorDetails = ({
           { itemId: string; first: number; after: string | null }
         >({
           query: CLOAK_VENDOR_LIST,
-          variables: { itemId, first: 50, after },
+          variables: { itemId, first: 10, after },
           fetchPolicy: 'network-only',
         });
         const page: CloakVendorListResult = response.data ?? {};
@@ -296,8 +440,7 @@ const CloakVendorDetails = ({
       vendorCreatureWithRecordedLocation(aliases)!,
     );
   }, [previewVendors, selectedRealm, vendorRecords]);
-  const vendorCount =
-    vendorRecords != null || previewReady ? shownVendors.length : null;
+  const vendorCount = vendorRecords == null ? null : shownVendors.length;
   return (
     <details
       className="cloak-gallery-page__vendors"
@@ -321,11 +464,354 @@ const CloakVendorDetails = ({
         {shownVendors.map((vendor) => (
           <li key={vendor.id}>
             <Link to={`/creature/${vendor.id}`}>{vendor.name}</Link>
-            {vendor.realm == null && <span> · Eligibility unknown</span>}
+            <span>
+              {' · '}
+              {vendor.realm == null
+                ? 'Eligibility unknown'
+                : vendor.realm === Realm.Neutral
+                  ? 'Neutral'
+                  : vendor.realm === Realm.Order
+                    ? 'Order'
+                    : 'Destruction'}
+            </span>
           </li>
         ))}
       </ul>
     </details>
+  );
+};
+
+const CloakQuestDetails = ({
+  itemId,
+  race,
+  career,
+  realm,
+}: {
+  itemId: string;
+  race: Race;
+  career: Career;
+  realm: Realm;
+}) => {
+  const client = useApolloClient();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [questRecords, setQuestRecords] = useState<CloakQuest[] | null>(null);
+  const loadQuests = async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const all: CloakQuest[] = [];
+      let after: string | null = null;
+      let hasNextPage = true;
+      while (hasNextPage) {
+        const result = await client.query<
+          CloakGalleryQuestRewardsQuery,
+          CloakGalleryQuestRewardsQueryVariables
+        >({
+          query: CLOAK_QUESTS,
+          variables: { itemId, first: 50, after },
+          fetchPolicy: 'network-only',
+        });
+        const page: CloakGalleryQuestRewardsQuery = result.data ?? {
+          item: null,
+        };
+        const connection = page.item?.rewardedFromQuests;
+        all.push(...(connection?.nodes ?? []));
+        hasNextPage = connection?.pageInfo.hasNextPage ?? false;
+        after = connection?.pageInfo.endCursor ?? null;
+        if (hasNextPage && !after) throw new Error('Missing quest cursor');
+      }
+      setQuestRecords(all);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const quests = (questRecords ?? []).flatMap((quest) => {
+    const eligibility = cloakQuestEligibility(quest, race, career, realm);
+    return eligibility.eligible ? [{ quest, eligibility }] : [];
+  });
+  const onToggle = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+    const isOpen = event.currentTarget.open;
+    setOpen(isOpen);
+    if (isOpen && questRecords == null && !loading) void loadQuests();
+  };
+  return (
+    <details
+      className="cloak-gallery-page__quest-details"
+      onToggle={onToggle}
+      open={open}
+    >
+      <summary>
+        {questRecords == null
+          ? 'View Quest Rewards'
+          : `View Quest Rewards (${quests.length})`}
+      </summary>
+      {loading && <p role="status">Loading eligible quest rewards…</p>}
+      {failed && (
+        <p role="alert">
+          Quest reward list unavailable.{' '}
+          <button type="button" onClick={() => void loadQuests()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {questRecords != null && quests.length === 0 && (
+        <p>No quest rewards listed for this body and realm.</p>
+      )}
+      <ul>
+        {quests.map(({ quest, eligibility }) => (
+          <li key={quest.id}>
+            <Link to={`/quest/${quest.id}`}>{quest.name}</Link>
+            {quest.type.isTome && <span> · Tome quest</span>}
+            {quest.type.isRvR && <span> · RvR quest</span>}
+            {quest.type.isPlayerKill && <span> · Player-kill quest</span>}
+            {eligibility.unknownRealm && <span> · Eligibility unknown</span>}
+            {quest.starterCreatures.length > 0 ? (
+              <div>
+                Questgiver:{' '}
+                {quest.starterCreatures.map((creature, index) => (
+                  <span key={creature.id}>
+                    {index > 0 ? ', ' : ''}
+                    <Link to={`/creature/${creature.id}`}>{creature.name}</Link>
+                    {creature.realm == null
+                      ? ' (Eligibility unknown)'
+                      : ` (${creature.realm === Realm.Order ? 'Order' : creature.realm === Realm.Destruction ? 'Destruction' : 'Neutral'})`}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div>Questgiver not listed · Eligibility unknown</div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+};
+
+type CloakCreatureDrop = NonNullable<
+  NonNullable<
+    NonNullable<CloakGalleryDropSourcesQuery['item']>['dropsFromCreatures']
+  >['nodes']
+>[number];
+type CloakGameObjectDrop = NonNullable<
+  NonNullable<
+    NonNullable<CloakGalleryDropSourcesQuery['item']>['dropsFromGameObjects']
+  >['nodes']
+>[number];
+
+const CloakDropDetails = ({
+  itemId,
+  selectedRealm,
+}: {
+  itemId: string;
+  selectedRealm: Realm;
+}) => {
+  const client = useApolloClient();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [creatureDrops, setCreatureDrops] = useState<
+    CloakCreatureDrop[] | null
+  >(null);
+  const [gameObjectDrops, setGameObjectDrops] = useState<
+    CloakGameObjectDrop[] | null
+  >(null);
+  const loadDrops = async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const creatures: CloakCreatureDrop[] = [];
+      const gameObjects: CloakGameObjectDrop[] = [];
+      let creatureAfter: string | null = null;
+      let gameObjectAfter: string | null = null;
+      let includeCreatures = true;
+      let includeGameObjects = true;
+      while (includeCreatures || includeGameObjects) {
+        const result = await client.query<
+          CloakGalleryDropSourcesQuery,
+          CloakGalleryDropSourcesQueryVariables
+        >({
+          query: CLOAK_DROPS,
+          variables: {
+            itemId,
+            first: 10,
+            creatureAfter,
+            gameObjectAfter,
+            includeCreatures,
+            includeGameObjects,
+          },
+          fetchPolicy: 'network-only',
+        });
+        const page: CloakGalleryDropSourcesQuery = result.data ?? {
+          item: null,
+        };
+        const creatureConnection = page.item?.dropsFromCreatures;
+        const gameObjectConnection = page.item?.dropsFromGameObjects;
+        creatures.push(...(creatureConnection?.nodes ?? []));
+        gameObjects.push(...(gameObjectConnection?.nodes ?? []));
+        includeCreatures = creatureConnection?.pageInfo.hasNextPage ?? false;
+        includeGameObjects =
+          gameObjectConnection?.pageInfo.hasNextPage ?? false;
+        creatureAfter = creatureConnection?.pageInfo.endCursor ?? null;
+        gameObjectAfter = gameObjectConnection?.pageInfo.endCursor ?? null;
+        if (
+          (includeCreatures && !creatureAfter) ||
+          (includeGameObjects && !gameObjectAfter)
+        )
+          throw new Error('Missing drop-source cursor');
+      }
+      setCreatureDrops(creatures);
+      setGameObjectDrops(gameObjects);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const eligibleCreatures = (creatureDrops ?? []).filter(
+    (creature) =>
+      creature.realm === selectedRealm ||
+      creature.realm === Realm.Neutral ||
+      creature.realm == null,
+  );
+  const dropCount = eligibleCreatures.length + (gameObjectDrops?.length ?? 0);
+  const onToggle = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+    const isOpen = event.currentTarget.open;
+    setOpen(isOpen);
+    if (isOpen && creatureDrops == null && gameObjectDrops == null && !loading)
+      void loadDrops();
+  };
+  return (
+    <details
+      className="cloak-gallery-page__drop-details"
+      onToggle={onToggle}
+      open={open}
+    >
+      <summary>
+        {creatureDrops == null || gameObjectDrops == null
+          ? 'View Drop Sources'
+          : `View Drop Sources (${dropCount})`}
+      </summary>
+      {loading && <p role="status">Loading eligible drop sources…</p>}
+      {failed && (
+        <p role="alert">
+          Drop-source list unavailable.{' '}
+          <button type="button" onClick={() => void loadDrops()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {creatureDrops != null && gameObjectDrops != null && dropCount === 0 && (
+        <p>No eligible drop sources listed.</p>
+      )}
+      <ul>
+        {eligibleCreatures.map((creature) => {
+          const zones = [
+            ...new Set(creature.spawns.map(({ zone }) => zone.name)),
+          ];
+          return (
+            <li key={`creature:${creature.id}`}>
+              <Link to={`/creature/${creature.id}`}>{creature.name}</Link>
+              {creature.realm == null && <span> · Eligibility unknown</span>}
+              <span>
+                {' · '}
+                Drop type unknown
+                {zones.length
+                  ? ` · ${zones.join(', ')}`
+                  : ' · Location unknown'}
+              </span>
+            </li>
+          );
+        })}
+        {(gameObjectDrops ?? []).map((gameObject) => {
+          const zones = [
+            ...new Set(gameObject.spawns.map(({ zone }) => zone.name)),
+          ];
+          return (
+            <li key={`gameobject:${gameObject.id}`}>
+              <Link to={`/gameobject/${gameObject.id}`}>{gameObject.name}</Link>
+              <span>
+                {' · '}Realm eligibility unknown · Drop type unknown
+                {zones.length
+                  ? ` · ${zones.join(', ')}`
+                  : ' · Location unknown'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+};
+
+const CloakAcquisitionSummary = ({
+  sources,
+}: {
+  sources: ItemAcquisitionSource[];
+}) => {
+  const verifiedRewards = sources.filter(
+    (source) => source.role === 'verified-reward',
+  );
+  const vendorOffers = sources.filter(
+    (source) => source.category === 'vendorOffer',
+  );
+  const unclassified = sources.filter(
+    (source) =>
+      source.role === 'unclassified' ||
+      (source.role === 'additional-offer' && source.category !== 'vendorOffer'),
+  );
+  const catalogue = sources.filter(
+    (source) => source.role === 'catalogue-classification',
+  );
+  const rows = [
+    {
+      label: 'API-confirmed rewards',
+      entries: verifiedRewards,
+    },
+    {
+      label: 'Vendor availability',
+      entries: vendorOffers,
+    },
+    {
+      label: 'Additional or unclassified API sources',
+      entries: unclassified,
+    },
+    {
+      label: 'Curated catalogue classification',
+      entries: catalogue,
+    },
+  ].filter((row) => row.entries.length > 0);
+  return (
+    <div className="cloak-gallery-page__acquisition-summary">
+      {rows.map((row) => (
+        <p key={row.label}>
+          <strong>{row.label}:</strong>{' '}
+          {row.entries.map((source, index) => (
+            <span
+              key={`${source.category}:${source.href ?? source.label}:${index}`}
+            >
+              {index > 0 ? ' · ' : ''}
+              <span className="cloak-gallery-page__acquisition-kind">
+                {itemAcquisitionCategoryLabels[source.category]}
+              </span>
+              {': '}
+              {source.href ? (
+                <Link to={source.href}>{source.label}</Link>
+              ) : (
+                source.label
+              )}
+              {source.qualifiers?.length ? (
+                <span> ({source.qualifiers.join(', ')})</span>
+              ) : null}
+            </span>
+          ))}
+        </p>
+      ))}
+    </div>
   );
 };
 
@@ -533,71 +1019,153 @@ const CloakGallery = () => {
     ].join(':');
     return `${appearanceKey}|${race}|${gender}`;
   };
-  const acquisitionByItem = (item: CloakItem) => {
+  const acquisitionSourcesByItem = (item: CloakItem) => {
     const sources = sourceById.get(item.id);
     const curatedOrigin = curatedBodyEntries.find(
       (entry) => entry.itemId === item.id,
     )?.origin;
-    const names = [
-      ...(curatedOrigin
-        ? [`Origin · ${formatCatalogueOrigin(curatedOrigin)}`]
+    const quests = (sources?.rewardedFromQuests?.nodes ?? []).flatMap(
+      (quest) => {
+        const eligibility = cloakQuestEligibility(
+          quest,
+          race,
+          sampleCareer,
+          selectedRealm,
+        );
+        return eligibility.eligible ? [{ quest, eligibility }] : [];
+      },
+    );
+    const chapters = (sources?.rewardedFromChapters?.nodes ?? []).filter(
+      (chapter) =>
+        chapter.rewards.some(
+          (reward) =>
+            reward.item.id === item.id &&
+            (reward.realm === selectedRealm ||
+              reward.realm === Realm.Neutral) &&
+            (!reward.item.raceRestriction.length ||
+              reward.item.raceRestriction.includes(race)) &&
+            (!reward.item.careerRestriction.length ||
+              reward.item.careerRestriction.includes(sampleCareer)),
+        ),
+    );
+    const hasReward = quests.length > 0 || chapters.length > 0;
+    const previewVendors = eligibleVendors(item, sources);
+    const records: ItemAcquisitionSource[] = [
+      ...quests.map(({ quest, eligibility }) => {
+        const labels = ['Quest reward'];
+        if (quest.type.isTome) labels.push('Tome quest');
+        if (quest.type.isRvR) labels.push('RvR quest');
+        if (quest.type.isPlayerKill) labels.push('Player-kill objective');
+        if (eligibility.unknownRealm) labels.push('Eligibility unknown');
+        return {
+          category: 'questReward' as const,
+          evidence: 'api' as const,
+          label: quest.name,
+          qualifiers: labels.slice(1),
+          role: 'verified-reward' as const,
+          href: `/quest/${quest.id}`,
+        };
+      }),
+      ...chapters.map((chapter) => ({
+        category: 'chapterInfluence' as const,
+        evidence: 'api' as const,
+        label: chapter.name ?? 'Chapter',
+        role: 'verified-reward' as const,
+      })),
+      ...((sources?.rewardedFromQuests?.totalCount ?? 0) > 0 &&
+      quests.length === 0
+        ? [
+            {
+              category: 'questReward' as const,
+              evidence: 'api' as const,
+              label:
+                'Quest reward relation recorded; body/realm eligibility needs the full list',
+              role: 'unclassified' as const,
+            },
+          ]
         : []),
-      ...(sources?.rewardedFromQuests?.nodes ?? [])
-        .filter((quest) => {
-          const raceMatches =
-            !quest.raceRestriction.length ||
-            quest.raceRestriction.includes(race);
-          const careerMatches =
-            !quest.careerRestriction.length ||
-            quest.careerRestriction.includes(sampleCareer);
-          const giverRealms = new Set(
-            quest.starterCreatures
-              .map((creature) => creature.realm)
-              .filter((realm): realm is Realm => realm != null),
-          );
-          const realmMatches =
-            !giverRealms.size ||
-            giverRealms.size > 1 ||
-            giverRealms.has(Realm.Neutral) ||
-            giverRealms.has(selectedRealm) ||
-            quest.starterCreatures.some((creature) => creature.realm == null);
-          return raceMatches && careerMatches && realmMatches;
-        })
-        .map((entry) => {
-          const realmUnknown = entry.starterCreatures.some(
-            (creature) => creature.realm == null,
-          );
-          return `Quest · ${entry.name}${realmUnknown ? ' · Eligibility unknown' : ''}`;
-        }),
-      ...(sources?.rewardedFromChapters?.nodes ?? [])
-        .filter((chapter) =>
-          chapter.rewards.some(
-            (reward) =>
-              reward.item.id === item.id &&
-              (reward.realm === selectedRealm ||
-                reward.realm === Realm.Neutral),
-          ),
-        )
-        .map((entry) => `Chapter · ${entry.name}`),
+      ...((sources?.rewardedFromChapters?.totalCount ?? 0) > 0 &&
+      chapters.length === 0
+        ? [
+            {
+              category: 'chapterInfluence' as const,
+              evidence: 'api' as const,
+              label:
+                'Chapter reward relation recorded; eligibility not confirmed in the preview',
+              role: 'unclassified' as const,
+            },
+          ]
+        : []),
+      ...((sources?.soldByVendors?.totalCount ?? 0) > 0
+        ? [
+            {
+              category: 'vendorOffer' as const,
+              evidence: 'api' as const,
+              label: previewVendors.some((vendor) => vendor.eligibilityUnknown)
+                ? 'Realm-filtered vendor list below; some seller realms are unknown'
+                : 'Realm-filtered vendor list below',
+              role: 'additional-offer' as const,
+            },
+          ]
+        : []),
+      ...((sources?.dropsFromCreatures?.totalCount ?? 0) > 0
+        ? [
+            {
+              category: 'creatureDropUnclassified' as const,
+              evidence: 'api' as const,
+              label: 'Creature drop; world or dungeon/boss type not exposed',
+              role: hasReward
+                ? ('additional-offer' as const)
+                : ('unclassified' as const),
+            },
+          ]
+        : []),
+      ...((sources?.dropsFromGameObjects?.totalCount ?? 0) > 0
+        ? [
+            {
+              category: 'gameObjectDropUnclassified' as const,
+              evidence: 'api' as const,
+              label: 'Game-object drop; acquisition context not exposed',
+              role: hasReward
+                ? ('additional-offer' as const)
+                : ('unclassified' as const),
+            },
+          ]
+        : []),
+      ...(curatedOrigin
+        ? [
+            {
+              category: 'catalogueOrigin' as const,
+              evidence: 'catalogue' as const,
+              label: formatCatalogueOrigin(curatedOrigin),
+              role: 'catalogue-classification' as const,
+            },
+          ]
+        : []),
     ];
-    return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+    const hasRecordedApiSource = records.some(
+      (source) => source.evidence === 'api',
+    );
+    if (!hasRecordedApiSource && sourceById.has(item.id))
+      records.push({
+        category: 'unknown',
+        evidence: 'api',
+        label:
+          'No matching source relationship is recorded in the current API fields',
+        role: 'unclassified',
+      });
+    return orderItemAcquisitionSources(records);
   };
   const originByItem = (item: CloakItem) => {
-    const sources = sourceById.get(item.id);
-    const origins = [
-      ...acquisitionByItem(item).filter((source) =>
-        source.startsWith('Origin ·'),
+    const records = acquisitionSourcesByItem(item);
+    return [
+      ...new Set(
+        records.map(
+          (record) =>
+            `${itemAcquisitionCategoryLabels[record.category]} · ${record.label}`,
+        ),
       ),
-      ...acquisitionByItem(item).filter((source) =>
-        source.startsWith('Chapter ·'),
-      ),
-      ...acquisitionByItem(item).filter((source) =>
-        source.startsWith('Quest ·'),
-      ),
-    ];
-    const vendors = eligibleVendors(item, sources);
-    if (vendors.length) origins.push('Vendors');
-    return [...new Set(origins)].sort((a, b) => a.localeCompare(b));
+    ].sort((a, b) => a.localeCompare(b));
   };
 
   const eligibleVendors = (
@@ -621,6 +1189,37 @@ const CloakGallery = () => {
       ...vendorCreatureWithRecordedLocation(aliases)!,
       eligibilityUnknown: aliases.every((creature) => creature.realm == null),
     }));
+  };
+  const renderAcquisitionDetails = (item: CloakItem) => {
+    const sources = sourceById.get(item.id);
+    if (!sources) return <p>Loading recorded acquisition sources…</p>;
+    const questCount = sources.rewardedFromQuests?.totalCount ?? 0;
+    const creatureDropCount = sources.dropsFromCreatures?.totalCount ?? 0;
+    const gameObjectDropCount = sources.dropsFromGameObjects?.totalCount ?? 0;
+    const vendorCount = sources.soldByVendors?.totalCount ?? 0;
+    return (
+      <>
+        <CloakAcquisitionSummary sources={acquisitionSourcesByItem(item)} />
+        {questCount > 0 && (
+          <CloakQuestDetails
+            itemId={item.id}
+            race={race}
+            career={sampleCareer}
+            realm={selectedRealm}
+          />
+        )}
+        {(creatureDropCount > 0 || gameObjectDropCount > 0) && (
+          <CloakDropDetails itemId={item.id} selectedRealm={selectedRealm} />
+        )}
+        {vendorCount > 0 && (
+          <CloakVendorDetails
+            itemId={item.id}
+            previewVendors={eligibleVendors(item, sources)}
+            selectedRealm={selectedRealm}
+          />
+        )}
+      </>
+    );
   };
 
   const catalogueItems = items.filter((item) => {
@@ -842,16 +1441,7 @@ const CloakGallery = () => {
             <div>
               <p className="has-text-grey">Featured cloak</p>
               <h2 className="title is-4">{featured.name}</h2>
-              <p>
-                {acquisitionByItem(featured).join(' · ') ||
-                  'Acquisition source not listed'}
-              </p>
-              <CloakVendorDetails
-                itemId={featured.id}
-                previewVendors={eligibleVendors(featured)}
-                previewReady={sourceById.has(featured.id)}
-                selectedRealm={selectedRealm}
-              />
+              {renderAcquisitionDetails(featured)}
               <Link
                 to={`/character/645193/gear-preview#gearpreview=animate=0&career=${sampleCareer}&gender=${genderIndex}&item_BACK=${featured.id}`}
               >
@@ -870,7 +1460,7 @@ const CloakGallery = () => {
         <div className="cloak-gallery-page__filter-row">
           <WarhammerSelect
             id="cloak-gallery-origin"
-            label="Origin"
+            label="Acquisition / origin"
             value={origin}
             options={originOptionsWithCounts}
             onChange={setOrigin}
@@ -960,16 +1550,7 @@ const CloakGallery = () => {
                           />
                         </button>
                         <h3 className={itemNameClass(item)}>{item.name}</h3>
-                        <p>
-                          {acquisitionByItem(item).join(' · ') ||
-                            'Acquisition source not listed'}
-                        </p>
-                        <CloakVendorDetails
-                          itemId={item.id}
-                          previewVendors={eligibleVendors(item)}
-                          previewReady={sourceById.has(item.id)}
-                          selectedRealm={selectedRealm}
-                        />
+                        {renderAcquisitionDetails(item)}
                         {card.identicalItems.length > 1 && (
                           <details className="cloak-gallery-page__other-sources">
                             <summary>
@@ -988,19 +1569,7 @@ const CloakGallery = () => {
                                       {sourceItem.name}
                                     </strong>
                                     {' · '}
-                                    {acquisitionByItem(sourceItem).join(
-                                      ' · ',
-                                    ) || 'Acquisition source not listed'}
-                                    <CloakVendorDetails
-                                      itemId={sourceItem.id}
-                                      previewVendors={eligibleVendors(
-                                        sourceItem,
-                                      )}
-                                      previewReady={sourceById.has(
-                                        sourceItem.id,
-                                      )}
-                                      selectedRealm={selectedRealm}
-                                    />
+                                    {renderAcquisitionDetails(sourceItem)}
                                   </li>
                                 ))}
                             </ul>

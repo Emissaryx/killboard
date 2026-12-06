@@ -194,7 +194,10 @@
 
 .cloak-gallery-page__grid article p,
 .cloak-gallery-page__dyeable,
-.cloak-gallery-page__other-sources {
+.cloak-gallery-page__other-sources,
+.cloak-gallery-page__quest-details,
+.cloak-gallery-page__drop-details,
+.cloak-gallery-page__acquisition-summary {
   margin: 0.15rem 0;
   color: var(--text-color-muted, #9ba6bd);
   font-size: 0.78rem;
@@ -202,6 +205,28 @@
 
 .cloak-gallery-page__other-sources summary {
   cursor: pointer;
+}
+
+.cloak-gallery-page__quest-details summary,
+.cloak-gallery-page__drop-details summary {
+  color: var(--link-color, #e7a32d);
+  cursor: pointer;
+}
+
+.cloak-gallery-page__quest-details ul,
+.cloak-gallery-page__drop-details ul {
+  max-height: 12rem;
+  margin: 0.3rem 0 0;
+  overflow: auto;
+  padding-left: 1.1rem;
+}
+
+.cloak-gallery-page__acquisition-summary strong {
+  color: var(--text-color, #e0e0e0);
+}
+
+.cloak-gallery-page__acquisition-kind {
+  color: var(--text-color, #e0e0e0);
 }
 
 .cloak-gallery-page__vendors {
