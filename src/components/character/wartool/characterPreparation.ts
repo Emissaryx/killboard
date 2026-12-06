@@ -31,6 +31,11 @@ import type {
 import { weaponIsStowed } from '../gearPreviewWeaponPose';
 import type { MiscHeldMotionRow } from '../gearPreviewHeldMotion';
 
+import {
+  isEquipmentVisible,
+  prepareEquipmentDyes,
+} from './equipmentPreparation';
+
 const careerAssetIds: Record<string, string> = {
   IRON_BREAKER: '1',
   SLAYER: '2',
@@ -128,10 +133,17 @@ const heldBone = (
 };
 
 /** Convert recorded held equipment using the same ObjectCsv bone defaults as Gear Preview. */
-export const heldItemsForPreparation = (
+export const heldItemsForPreparation = <TModel extends CharacterHeldModel>(
   equipment: readonly CharacterPreparationSlot[],
-  heldModels: Readonly<Record<string, CharacterHeldModel>>,
+  heldModels: Readonly<Record<string, TModel>>,
   rangedDrawn: boolean,
+  resolveBone: (
+    model: TModel,
+    slot: EquipSlot,
+    rangedDrawn: boolean,
+    stowed: boolean,
+  ) => string | undefined = (model, slot, _rangedDrawn, stowed) =>
+    heldBone(model, slot, stowed),
 ): HeldItem[] =>
   equipment.flatMap((item) => {
     if (
@@ -151,8 +163,8 @@ export const heldItemsForPreparation = (
         : item.slot === EquipSlot.OffHand
           ? 1
           : 2;
-    const bone = heldBone(model, item.slot, false);
-    const stowBone = heldBone(model, item.slot, true);
+    const bone = resolveBone(model, item.slot, rangedDrawn, false);
+    const stowBone = resolveBone(model, item.slot, rangedDrawn, true);
     return bone && stowBone
       ? [
           {
@@ -204,6 +216,20 @@ export type CharacterPreparationVisibility = Readonly<{
   showCloak: boolean;
   showCloakHeraldry: boolean;
 }>;
+
+/** Keep source trophy placement records, including slot 0, at the shared adapter boundary. */
+export const trophiesForPreparation = (
+  equipment: readonly CharacterPreparationSlot[],
+  visibility: CharacterPreparationVisibility,
+) =>
+  equipment.filter(
+    (item) =>
+      item.trophyLocation != null &&
+      item.visible &&
+      item.itemId !== '0' &&
+      (item.slot !== EquipSlot.Helm || visibility.showHelm) &&
+      (item.slot !== EquipSlot.Back || visibility.showCloak),
+  );
 
 export type CharacterPreparationInput = Readonly<{
   identity: CharacterPreparationIdentity;
@@ -290,11 +316,6 @@ const neutralDyes: PartDyes = {
   diffuse: [0, 0, 0, 0, 0, 0, 0, 0],
   specular: [0, 0, 0, 0, 0, 0, 0, 0],
 };
-const copyDyes = (dyes: PartDyes): PartDyes => ({
-  diffuse: [...dyes.diffuse],
-  specular: [...dyes.specular],
-});
-
 export type CharacterEquipmentAppearanceInput = Readonly<{
   identity: CharacterPreparationIdentity;
   equipment: readonly (CharacterPreparationSlot &
@@ -361,25 +382,20 @@ export const prepareEquipmentAppearance = (
       )
         continue;
       dyeableSlots.add(item.slot);
-      const primary =
-        input.dyeCatalog.get(item.manualPrimaryDyeId ?? NaN) ??
-        input.dyeCatalog.get(item.primaryDyeId ?? NaN) ??
-        input.dyeCatalog.get(item.basePrimaryDyeId ?? NaN);
-      const secondary =
-        input.dyeCatalog.get(item.manualSecondaryDyeId ?? NaN) ??
-        input.dyeCatalog.get(item.secondaryDyeId ?? NaN) ??
-        input.dyeCatalog.get(item.baseSecondaryDyeId ?? NaN);
-      if (primary || secondary)
-        dyesBySlot[item.slot] = copyDyes({
-          diffuse: [
-            ...(primary?.diffuse ?? neutralDyes.diffuse.slice(0, 4)),
-            ...(secondary?.diffuse ?? neutralDyes.diffuse.slice(4)),
-          ],
-          specular: [
-            ...(primary?.specular ?? neutralDyes.specular.slice(0, 4)),
-            ...(secondary?.specular ?? neutralDyes.specular.slice(4)),
-          ],
-        });
+      const dyes = prepareEquipmentDyes(
+        true,
+        [
+          input.dyeCatalog.get(item.manualPrimaryDyeId ?? NaN),
+          input.dyeCatalog.get(item.primaryDyeId ?? NaN),
+          input.dyeCatalog.get(item.basePrimaryDyeId ?? NaN),
+        ],
+        [
+          input.dyeCatalog.get(item.manualSecondaryDyeId ?? NaN),
+          input.dyeCatalog.get(item.secondaryDyeId ?? NaN),
+          input.dyeCatalog.get(item.baseSecondaryDyeId ?? NaN),
+        ],
+      );
+      if (dyes) dyesBySlot[item.slot] = dyes;
     }
   }
   return Object.freeze({
@@ -474,10 +490,7 @@ export const prepareCharacterRender = (
     ),
   );
   const isVisible = (item: CharacterPreparationSlot) =>
-    item.visible &&
-    item.itemId !== '0' &&
-    (item.slot !== EquipSlot.Helm || input.visibility.showHelm) &&
-    (item.slot !== EquipSlot.Back || input.visibility.showCloak);
+    isEquipmentVisible(item.slot, item.itemId, input.visibility, item.visible);
   const worn = input.equipment
     .filter(
       (item) =>
@@ -638,9 +651,7 @@ export const prepareCharacterRender = (
     }),
     attachments: Object.freeze({
       trophies: Object.freeze(
-        equipment.filter(
-          (item) => item.trophyLocation != null && isVisible(item),
-        ),
+        trophiesForPreparation(equipment, input.visibility),
       ),
       heraldry:
         input.heraldry?.enabled &&
