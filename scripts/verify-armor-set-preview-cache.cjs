@@ -1,8 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const catalogue = JSON.parse(
-  fs.readFileSync('src/data/armorSetCatalogue.json', 'utf8'),
-);
+const { ARMOR_SET_CAREERS: careers } = require('./armor-set-catalogue.cjs');
 const index = JSON.parse(
   fs.readFileSync('src/data/armorSetPreviewImages.json', 'utf8'),
 );
@@ -10,7 +8,6 @@ const gaps = JSON.parse(
   fs.readFileSync('public/armor-set-previews/catalogue-gaps.json', 'utf8'),
 );
 const root = 'public/armor-set-previews';
-const careers = Object.keys(catalogue.sets[0].itemIdsByCareer);
 const allPaths = [];
 const errors = [];
 for (const career of careers) {

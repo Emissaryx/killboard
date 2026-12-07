@@ -30,12 +30,7 @@ const priorManifest = fs.existsSync(manifestPath)
   ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   : undefined;
 
-const catalogue = JSON.parse(
-  fs.readFileSync(
-    path.join(process.cwd(), 'src', 'data', 'armorSetCatalogue.json'),
-    'utf8',
-  ),
-);
+const { loadArmorSetCatalogue } = require('./armor-set-catalogue.cjs');
 const previewSlots = [
   'BACK',
   'BELT',
@@ -85,16 +80,16 @@ const queryApi = async (query, variables) => {
   return payload.data;
 };
 
-const getCatalogueSourceIds = () => [
+const getCatalogueSourceIds = async () => [
   ...new Set(
-    catalogue.sets
-      .flatMap((row) => row.itemIdsByCareer[career] ?? [])
-      .filter((id) => id !== '0'),
+    (await loadArmorSetCatalogue()).sets.flatMap(
+      (row) => row.itemIdsByCareer[career] ?? [],
+    ),
   ),
 ];
 
 const getAuthoritativeSets = async () => {
-  const sourceIds = getCatalogueSourceIds();
+  const sourceIds = await getCatalogueSourceIds();
   const foundSets = new Map();
   const seedBySetId = new Map();
   const priorSetsById = new Map(

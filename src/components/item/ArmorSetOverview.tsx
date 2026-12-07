@@ -1,10 +1,11 @@
 import { gql } from '@apollo/client';
-import { useLazyQuery, useQuery } from '@apollo/client/react';
+import { skipToken, useLazyQuery, useQuery } from '@apollo/client/react';
 import { type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type {
-  ArmorSetPiecesQuery,
+  ArmorSetOverviewQuery,
+  ArmorSetOverviewQueryVariables,
   Career,
   FindArmorSetPreviewCharacterQuery,
 } from '@/__generated__/graphql';
@@ -14,19 +15,14 @@ import { WarhammerFilterPanel } from '@/components/global/WarhammerFormControls'
 import { ItemPopupTrigger } from '@/components/item/ItemPopupTrigger';
 import {
   type ArmorSetBonus,
-  type ArmorSetCatalogueRow,
-  type ArmorSetPiece,
   type ArmorSetStatLine,
   type ArmorSetSummary,
   type ArmorSetTableLayout,
   armorSetTableColumnWidths,
   armorSetTableLayout,
-  catalogueItemIds,
   isPercentStat,
-  missingSetMemberIds,
   summarizeArmorSets,
 } from '@/components/armorSets/armorSetSummary';
-import catalogue from '@/data/armorSetCatalogue.json';
 import armorSetPreviewImages from '@/data/armorSetPreviewImages.json';
 import { itemNameClass, statMultiplier } from '@/itemUtils';
 import { armourSetDisplayLabel } from '@/components/character/gearPreviewArmourSetLabel';
@@ -34,70 +30,63 @@ import { armorSetGearPreviewUrl } from '@/components/armorSets/armorSetPreview';
 import { playerAccessibleItemOffers } from '@/utils/publicItemCosts';
 import './ArmorSetOverview.scss';
 
-const ARMOR_SET_PIECES = gql`
-  fragment ArmorSetPiece on Item {
-    id
-    name
-    iconUrl
-    slot
-    rarity
-    armor
-    levelRequirement
-    renownRankRequirement
-    careerRestriction
-    stats {
-      stat
-      value
-      percentage
-    }
-    soldByVendors(first: 2) {
-      nodes {
-        price
-        requiredItems {
-          count
-          item {
-            id
-            name
-            iconUrl
-          }
-        }
-      }
-    }
-    itemSet {
+export const ARMOR_SET_OVERVIEW = gql`
+  query ArmorSetOverview($career: Career!) {
+    armorSets {
       id
-      name
-      level
-      items {
+      tier
+      itemSets(usableByCareer: $career) {
         id
-        careerRestriction
-      }
-      bonuses {
-        itemsRequired
-        bonus {
-          __typename
-          ... on ItemStat {
+        name
+        level
+        items {
+          id
+          name
+          iconUrl
+          slot
+          rarity
+          armor
+          levelRequirement
+          renownRankRequirement
+          careerRestriction
+          stats {
             stat
             value
             percentage
           }
-          ... on Ability {
-            description
+          soldByVendors(first: 2) {
+            nodes {
+              price
+              requiredItems {
+                count
+                item {
+                  id
+                  name
+                  iconUrl
+                }
+              }
+            }
           }
         }
-      }
-    }
-  }
-
-  query ArmorSetPieces($ids: [ID!]!, $first: Int!) {
-    items(where: { id: { in: $ids } }, first: $first) {
-      nodes {
-        ...ArmorSetPiece
+        bonuses {
+          itemsRequired
+          bonus {
+            __typename
+            ... on ItemStat {
+              stat
+              value
+              percentage
+            }
+            ... on Ability {
+              description
+            }
+          }
+        }
       }
     }
   }
 `;
 
-const SET_CATALOGUE = catalogue.sets as ArmorSetCatalogueRow[];
 // Keep the Gear Preview destination wired, but hidden until its public release is approved.
 const ARMOR_SET_GEAR_PREVIEW_PUBLIC_RELEASED = false;
 const ARMOR_SET_PREVIEW_IMAGES = armorSetPreviewImages as Partial<
@@ -114,55 +103,6 @@ const FIND_ARMOR_SET_PREVIEW_CHARACTER = gql`
     }
   }
 `;
-
-/** The API returns at most this many items per request. */
-const PAGE_SIZE = 50;
-
-const chunk = (ids: readonly string[], index: number): string[] =>
-  ids.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE);
-
-/** Loads a career's catalogue pieces in parallel pages, then any set members the catalogue lacks. */
-const useArmorSetPieces = (career: Career | undefined) => {
-  const ids = career ? catalogueItemIds(SET_CATALOGUE, career) : [];
-  const pageQuery = (index: number) => {
-    const pageIds = chunk(ids, index);
-    return {
-      variables: { ids: pageIds, first: pageIds.length },
-      skip: pageIds.length === 0,
-      errorPolicy: 'all' as const,
-    };
-  };
-  const pages = [
-    useQuery<ArmorSetPiecesQuery>(ARMOR_SET_PIECES, pageQuery(0)),
-    useQuery<ArmorSetPiecesQuery>(ARMOR_SET_PIECES, pageQuery(1)),
-    useQuery<ArmorSetPiecesQuery>(ARMOR_SET_PIECES, pageQuery(2)),
-    useQuery<ArmorSetPiecesQuery>(ARMOR_SET_PIECES, pageQuery(3)),
-    useQuery<ArmorSetPiecesQuery>(ARMOR_SET_PIECES, pageQuery(4)),
-  ];
-  const pagesLoading = pages.some((page) => page.loading);
-  const pageItems: ArmorSetPiece[] = pages.flatMap(
-    (page) => page.data?.items?.nodes ?? [],
-  );
-
-  const extraIds =
-    career && !pagesLoading
-      ? missingSetMemberIds(pageItems, career).slice(0, PAGE_SIZE)
-      : [];
-  const extras = useQuery<ArmorSetPiecesQuery>(ARMOR_SET_PIECES, {
-    variables: { ids: extraIds, first: extraIds.length },
-    skip: extraIds.length === 0,
-    errorPolicy: 'all',
-  });
-
-  return {
-    loading: pagesLoading || extras.loading,
-    // Some vendor offers need items the API can't resolve, which fails a
-    // whole request; keep the partial data and only report total failures.
-    error: [...pages, extras].find((query) => query.error && !query.data)
-      ?.error,
-    items: [...pageItems, ...(extras.data?.items?.nodes ?? [])],
-  };
-};
 
 /**
  * Fixed column widths, so every set table on the page lines up. With every
@@ -341,7 +281,6 @@ const ArmorSetTable = ({
   const { t } = useTranslation(['pages', 'enums']);
   const { statColumns, showRenown, showArmor, showOther, showCost } = layout;
   const columnWidths = armorSetTableColumnWidths(layout);
-  const missing = set.memberCount - set.pieces.length;
 
   return (
     <article className="armor-set" id={`set-${set.id}`}>
@@ -367,7 +306,7 @@ const ArmorSetTable = ({
                   rank: set.renownRankRequirement,
                 })}`}
               {' · '}
-              {t('pages:armorSets.pieceCount', { count: set.memberCount })}
+              {t('pages:armorSets.pieceCount', { count: set.pieces.length })}
             </span>
           </header>
           <div className="table-container">
@@ -580,11 +519,6 @@ const ArmorSetTable = ({
               ))}
             </ol>
           )}
-          {missing > 0 && (
-            <p className="armor-set-muted">
-              {t('pages:armorSets.missingPieces', { count: missing })}
-            </p>
-          )}
         </div>
       </div>
     </article>
@@ -599,7 +533,20 @@ export const ArmorSetOverview = ({
 }): ReactElement => {
   const { t } = useTranslation(['pages']);
   const navigate = useNavigate();
-  const { loading, error, items } = useArmorSetPieces(career);
+  const { loading, error, data } = useQuery<
+    ArmorSetOverviewQuery,
+    ArmorSetOverviewQueryVariables
+  >(
+    ARMOR_SET_OVERVIEW,
+    career
+      ? {
+          variables: { career },
+          // Some vendor offers need items the API can't resolve; keep the
+          // partial data and only report a failure when nothing loaded.
+          errorPolicy: 'all',
+        }
+      : skipToken,
+  );
   const [findPreviewCharacter, previewCharacterSearch] =
     useLazyQuery<FindArmorSetPreviewCharacterQuery>(
       FIND_ARMOR_SET_PREVIEW_CHARACTER,
@@ -614,7 +561,7 @@ export const ArmorSetOverview = ({
       document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [loading, hash]);
   const tiers =
-    career && !loading ? summarizeArmorSets(SET_CATALOGUE, items, career) : [];
+    career && data ? summarizeArmorSets(data.armorSets, career) : [];
   // One shared column layout keeps every set's table aligned on the page.
   const layout = armorSetTableLayout(tiers.flatMap(({ sets }) => sets));
   const previewSet = async (set: ArmorSetSummary) => {
@@ -648,7 +595,8 @@ export const ArmorSetOverview = ({
     );
   }
   if (loading) return <progress className="progress" />;
-  if (error) return <ErrorMessage name={error.name} message={error.message} />;
+  if (error && !data)
+    return <ErrorMessage name={error.name} message={error.message} />;
   if (tiers.length === 0) {
     return <p className="armor-set-muted">{t('pages:armorSets.noSets')}</p>;
   }
