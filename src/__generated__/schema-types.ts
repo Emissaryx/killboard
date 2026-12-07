@@ -124,6 +124,22 @@ export enum Archetype {
   Tank = 'TANK'
 }
 
+/** An armor set in the Old World Armory, with one item set for each career */
+export type ArmorSet = {
+  __typename?: 'ArmorSet';
+  id: Scalars['ID']['output'];
+  /** The item sets of this armor set, lowest level first */
+  itemSets: Array<ItemSet>;
+  /** Armory tier of the set (1-4) */
+  tier: Scalars['UnsignedByte']['output'];
+};
+
+
+/** An armor set in the Old World Armory, with one item set for each career */
+export type ArmorSetItemSetsArgs = {
+  usableByCareer?: InputMaybe<Career>;
+};
+
 /** Holds information about one attacker in a kill */
 export type Attacker = {
   __typename?: 'Attacker';
@@ -905,6 +921,35 @@ export type DateTimeOperationFilterInput = {
   nlte?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+/** How the values of a sample are spread, over the whole sample rather than a page of it */
+export type Distribution = {
+  __typename?: 'Distribution';
+  /** The sample counted in bins of a width, aligned to multiples of it, from the bin of the smallest value to the bin of the largest (empty bins between them included). At most 200 bins. */
+  histogram: Array<HistogramBin>;
+  /** Largest value; null if the sample is empty */
+  max?: Maybe<Scalars['Float']['output']>;
+  /** Mean of the values; null if the sample is empty */
+  mean?: Maybe<Scalars['Float']['output']>;
+  /** Smallest value; null if the sample is empty */
+  min?: Maybe<Scalars['Float']['output']>;
+  /** The value below which each fraction of the sample lies, interpolated linearly between the two closest values (as SQL's PERCENTILE_CONT). Empty if the sample is. */
+  percentiles: Array<Percentile>;
+  /** Number of values in the sample */
+  sampleCount: Scalars['Int']['output'];
+};
+
+
+/** How the values of a sample are spread, over the whole sample rather than a page of it */
+export type DistributionHistogramArgs = {
+  binWidth: Scalars['Float']['input'];
+};
+
+
+/** How the values of a sample are spread, over the whole sample rather than a page of it */
+export type DistributionPercentilesArgs = {
+  at?: Array<Scalars['Float']['input']>;
+};
+
 /** A connection to a list of items. */
 export type DropsFromCreaturesConnection = {
   __typename?: 'DropsFromCreaturesConnection';
@@ -1291,6 +1336,16 @@ export type HeraldryPattern = {
   shape: Scalars['Int']['output'];
 };
 
+export type HistogramBin = {
+  __typename?: 'HistogramBin';
+  /** Number of values in the bin */
+  count: Scalars['Int']['output'];
+  /** Smallest value in the bin */
+  from: Scalars['Float']['output'];
+  /** The bin's values are below this */
+  to: Scalars['Float']['output'];
+};
+
 /** A service a chapter's or war camp's map pin lists */
 export enum HubService {
   ApprenticeCareerTrainer = 'APPRENTICE_CAREER_TRAINER',
@@ -1489,6 +1544,31 @@ export type InstanceEncounterRunsEdge = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge. */
   node: InstanceEncounterRun;
+};
+
+/** How the recorded runs of an instance encounter over a period went, counted over all of them rather than a page of runs. A run is one attempt at the encounter, ending in a kill (completed) or a wipe. */
+export type InstanceEncounterSummary = {
+  __typename?: 'InstanceEncounterSummary';
+  /** Recorded runs in the period, completed or not */
+  attempts: Scalars['Int']['output'];
+  /** Recorded runs in the period that completed the encounter */
+  completed: Scalars['Int']['output'];
+  /** Deaths of all players in each summarised run */
+  deaths: Distribution;
+  /** Duration of the summarised runs, in seconds */
+  durationSeconds: Distribution;
+  /** The encounter */
+  encounter?: Maybe<InstanceEncounter>;
+  /** Id of the encounter within the instance */
+  encounterId: Scalars['ID']['output'];
+  /** Id of the instance */
+  instanceId: Scalars['ID']['output'];
+  /** Runs summarised: the completed ones, or every attempt when wipes are included */
+  runs: Scalars['Int']['output'];
+  /** Summarised runs without a recorded scoreboard, left out of deaths */
+  unknownDeaths: Scalars['Int']['output'];
+  /** Summarised runs without a recorded end, left out of durationSeconds */
+  unknownDurations: Scalars['Int']['output'];
 };
 
 export type InstanceFilterInput = {
@@ -1868,6 +1948,8 @@ export type ItemRarityOperationFilterInput = {
 
 export type ItemSet = SearchContent & {
   __typename?: 'ItemSet';
+  /** The Old World Armory armor set this item set belongs to, if any */
+  armorSet?: Maybe<ArmorSet>;
   bonuses: Array<ItemSetBonus>;
   id: Scalars['ID']['output'];
   items: Array<Item>;
@@ -2416,6 +2498,14 @@ export type PageInfo = {
   startCursor?: Maybe<Scalars['String']['output']>;
 };
 
+export type Percentile = {
+  __typename?: 'Percentile';
+  /** Fraction of the sample, from 0 to 1 */
+  at: Scalars['Float']['output'];
+  /** The value below which that fraction of the sample lies */
+  value: Scalars['Float']['output'];
+};
+
 export type PlayerFeudFilterInput = {
   player1Id: Scalars['ID']['input'];
   player2Id: Scalars['ID']['input'];
@@ -2519,6 +2609,10 @@ export type Query = {
   ability?: Maybe<AbilityInfo>;
   /** Number of characters participating in one or more kills, per hour. The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been processed, which happens shortly after they end. */
   activeCharactersSeries: Array<ActiveCharactersPoint>;
+  /** Get one Old World Armory armor set by Id */
+  armorSet?: Maybe<ArmorSet>;
+  /** The Old World Armory's armor sets, by tier */
+  armorSets: Array<ArmorSet>;
   /** Get one character */
   character?: Maybe<Character>;
   /** Query for CharacterRatings matching a filter */
@@ -2544,6 +2638,8 @@ export type Query = {
   instanceEncounterRun?: Maybe<InstanceEncounterRun>;
   /** Query for instance encounter runs matching a filter */
   instanceEncounterRuns?: Maybe<InstanceEncounterRunsConnection>;
+  /** How the runs of an instance's encounters that started in a period went: their counts, and how their durations and deaths are spread, over every recorded run rather than a page of them. One summary per encounter, in encounter order, including encounters without runs in the period. The period can be at most 366 days. */
+  instanceEncounterSummaries: Array<InstanceEncounterSummary>;
   /** Get information on an instance run */
   instanceRun?: Maybe<InstanceRun>;
   /** Query for instance runs matching a filter */
@@ -2559,6 +2655,10 @@ export type Query = {
   /** Query for kills matching a filter */
   kills?: Maybe<KillsConnection>;
   killsHeatmap: Array<KillsHeatmapPoint>;
+  /** Get one live event, if it is enabled */
+  liveEvent?: Maybe<LiveEvent>;
+  /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. */
+  liveEvents: Array<LiveEvent>;
   monthlyGuildKillLeaderboard: Array<KillGuildLeaderboardEntry>;
   monthlyKillLeaderboard: Array<KillLeaderboardEntry>;
   /** Get one guild */
@@ -2620,6 +2720,16 @@ export type QueryActiveCharactersSeriesArgs = {
   minLevel?: InputMaybe<Scalars['Byte']['input']>;
   realm?: InputMaybe<Realm>;
   to: Scalars['DateTime']['input'];
+};
+
+
+export type QueryArmorSetArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryArmorSetsArgs = {
+  tier?: InputMaybe<Scalars['UnsignedByte']['input']>;
 };
 
 
@@ -2713,6 +2823,15 @@ export type QueryInstanceEncounterRunsArgs = {
 };
 
 
+export type QueryInstanceEncounterSummariesArgs = {
+  encounterIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  from: Scalars['DateTime']['input'];
+  includeWipes?: Scalars['Boolean']['input'];
+  instanceId: Scalars['ID']['input'];
+  to: Scalars['DateTime']['input'];
+};
+
+
 export type QueryInstanceRunArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2721,6 +2840,7 @@ export type QueryInstanceRunArgs = {
 export type QueryInstanceRunsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
+  characterId?: InputMaybe<Scalars['ID']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<Array<InstanceRunSortInput>>;
@@ -2786,6 +2906,17 @@ export type QueryKillsHeatmapArgs = {
   victimGuildId?: InputMaybe<Scalars['ID']['input']>;
   victimId?: InputMaybe<Scalars['ID']['input']>;
   zoneId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryLiveEventArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryLiveEventsArgs = {
+  from: Scalars['DateTime']['input'];
+  to: Scalars['DateTime']['input'];
 };
 
 
@@ -3744,6 +3875,39 @@ export type SkirmishScoreboardEntrySortInput = {
   renownRank?: InputMaybe<SortEnumType>;
 };
 
+/** One character's skirmish scoreboard entries added up */
+export type SkirmishScoreboardTotals = {
+  __typename?: 'SkirmishScoreboardTotals';
+  /** Damage */
+  damage: Scalars['Long']['output'];
+  /** Damage received */
+  damageReceived: Scalars['Long']['output'];
+  /** Death blows */
+  deathBlows: Scalars['Long']['output'];
+  /** Deaths */
+  deaths: Scalars['Long']['output'];
+  /** Healing */
+  healing: Scalars['Long']['output'];
+  /** Healing of others */
+  healingOthers: Scalars['Long']['output'];
+  /** Healing received */
+  healingReceived: Scalars['Long']['output'];
+  /** Healing of self */
+  healingSelf: Scalars['Long']['output'];
+  /** Kills */
+  kills: Scalars['Long']['output'];
+  /** Damage prevented */
+  protection: Scalars['Long']['output'];
+  /** Protection of others */
+  protectionOthers: Scalars['Long']['output'];
+  /** Protection of self */
+  protectionSelf: Scalars['Long']['output'];
+  /** Resurrections */
+  resurrectionsDone: Scalars['Long']['output'];
+  /** Number of skirmishes the character has an entry in */
+  skirmishes: Scalars['Int']['output'];
+};
+
 export type SkirmishTopGuild = {
   __typename?: 'SkirmishTopGuild';
   /** Value */
@@ -3755,6 +3919,8 @@ export type SkirmishTopGuild = {
 /** A connection to a list of items. */
 export type SkirmishesConnection = {
   __typename?: 'SkirmishesConnection';
+  /** The scoreboard entries of the character given as `characterId`, added up across all matching skirmishes. Null without `characterId`. */
+  characterScoreboardTotals?: Maybe<SkirmishScoreboardTotals>;
   /** A list of edges. */
   edges?: Maybe<Array<SkirmishesEdge>>;
   /** A flattened list of the nodes. */
