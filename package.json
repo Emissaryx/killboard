@@ -2,6 +2,7 @@
   "name": "killboard",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@apollo/client": "^4.3.8",
