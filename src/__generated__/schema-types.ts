@@ -268,6 +268,15 @@ export enum Career {
   Zealot = 'ZEALOT'
 }
 
+/** A career and the number of matching kills it took part in */
+export type CareerKillCount = {
+  __typename?: 'CareerKillCount';
+  /** Career */
+  career: Career;
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+};
+
 export type CareerLineOperationFilterInput = {
   eq?: InputMaybe<Career>;
   in?: InputMaybe<Array<Career>>;
@@ -460,6 +469,15 @@ export type CharacterItem = {
   trophyLocation?: Maybe<Scalars['Int']['output']>;
   /** Which attachment point of the trophy location it hangs from; null off trophy slots */
   trophyLocationIndex?: Maybe<Scalars['Int']['output']>;
+};
+
+/** A character and the number of matching kills they took part in */
+export type CharacterKillCount = {
+  __typename?: 'CharacterKillCount';
+  /** Character information, null if the character no longer exists */
+  character?: Maybe<Character>;
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
 };
 
 /** Info about a quest objective */
@@ -1249,6 +1267,15 @@ export type GuildInfoSortInput = {
   level?: InputMaybe<SortEnumType>;
   memberCount?: InputMaybe<SortEnumType>;
   name?: InputMaybe<SortEnumType>;
+};
+
+/** A guild and the number of matching kills it took part in */
+export type GuildKillCount = {
+  __typename?: 'GuildKillCount';
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+  /** Guild information, null if the guild no longer exists */
+  guild?: Maybe<Guild>;
 };
 
 export type GuildMember = {
@@ -2274,12 +2301,62 @@ export type KillsConnection = {
   __typename?: 'KillsConnection';
   /** A list of edges. */
   edges?: Maybe<Array<KillsEdge>>;
+  /** The number of matching kills in each hour of the week, in UTC: 168 counts, where index `day * 24 + hour` holds day 0 (Sunday) to 6 (Saturday). Null unless the filter limits the kills to one killer or victim character or guild. */
+  hourOfWeekHistogram?: Maybe<Array<Scalars['Int']['output']>>;
   /** A flattened list of the nodes. */
   nodes?: Maybe<Array<Kill>>;
   /** Information to aid in pagination. */
   pageInfo: PageInfo;
+  /** The careers of the characters who took part in the most matching kills, with the killing blow or an assist. A kill counts once for each attacker, so two attackers of one career count it twice. Null unless the filter limits the kills to one killer or victim character or guild. */
+  topAttackerCareers?: Maybe<Array<CareerKillCount>>;
+  /** The characters who took part in the most matching kills, with the killing blow or an assist, counted once per kill. Null unless the filter limits the kills to one killer or victim character or guild. */
+  topAttackers?: Maybe<Array<CharacterKillCount>>;
+  /** The careers killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild. */
+  topVictimCareers?: Maybe<Array<CareerKillCount>>;
+  /** The guilds of the characters killed most often among the matching kills, leaving out victims without a guild. Null unless the filter limits the kills to one killer or victim character or guild. */
+  topVictimGuilds?: Maybe<Array<GuildKillCount>>;
+  /** The characters killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild. */
+  topVictims?: Maybe<Array<CharacterKillCount>>;
+  /** The zones with the most matching kills. Null unless the filter limits the kills to one killer or victim character or guild. */
+  topZones?: Maybe<Array<ZoneKillCount>>;
   /** Identifies the total count of items in the connection. */
   totalCount: Scalars['Int']['output'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopAttackerCareersArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopAttackersArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopVictimCareersArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopVictimGuildsArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopVictimsArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopZonesArgs = {
+  first?: Scalars['Int']['input'];
 };
 
 /** An edge in a connection. */
@@ -4576,6 +4653,17 @@ export type ZoneArea = {
   name?: Maybe<Scalars['String']['output']>;
   /** Zone information */
   zone: Zone;
+};
+
+/** A zone and the number of matching kills in it */
+export type ZoneKillCount = {
+  __typename?: 'ZoneKillCount';
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+  /** Zone information */
+  zone?: Maybe<Zone>;
+  /** Zone Id */
+  zoneId: Scalars['ID']['output'];
 };
 
 /** A zone transition on a zone's map; its name is the text the map shows */
