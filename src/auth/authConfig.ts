@@ -5,7 +5,7 @@ export const AUTH_ISSUER = 'https://oauth.returnofreckoning.com';
 export const AUTHORIZE_ENDPOINT = `${AUTH_ISSUER}/oauth/authorize`;
 export const TOKEN_ENDPOINT = `${AUTH_ISSUER}/oauth/token`;
 
-export const AUTH_CLIENT_ID = '01a25208-c6d8-7102-946e-368568f06f9f';
+export const AUTH_CLIENT_ID = '01a25241-a821-72a7-9099-534e6e8ada23';
 
 // game_accounts:read lets the API list the characters of the user's accounts.
 export const AUTH_SCOPE = 'openid game_accounts:read';
