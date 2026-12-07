@@ -7,8 +7,9 @@ export const TOKEN_ENDPOINT = `${AUTH_ISSUER}/oauth/token`;
 
 export const AUTH_CLIENT_ID = '01a25241-a821-72a7-9099-534e6e8ada23';
 
-// game_accounts:read lets the API list the characters of the user's accounts.
-export const AUTH_SCOPE = 'openid game_accounts:read';
+// game_accounts:read lets the API list the characters of the user's accounts;
+// character_data:read what only their owner sees (money, items, quests…).
+export const AUTH_SCOPE = 'openid game_accounts:read character_data:read';
 
 export const AUTH_CALLBACK_PATH = '/auth/callback';
 

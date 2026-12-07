@@ -41,7 +41,9 @@ import { StorylineActivity } from '@/pages/StorylineActivity';
 import { InstanceStatistics } from '@/pages/InstanceStatistics';
 import { Instance } from '@/pages/Instance';
 import { Events } from '@/pages/Events';
+import { MyCharacter } from '@/pages/MyCharacter';
 import { MyCharacters } from '@/pages/MyCharacters';
+import { MyItems } from '@/pages/MyItems';
 import { AuthCallback } from '@/pages/AuthCallback';
 import { MainNav } from '@/components/global/MainNav';
 import { RedirectKeepingSearch } from '@/components/global/RedirectKeepingSearch';
@@ -86,6 +88,23 @@ const App = () => {
         <Route path="/zone-comparison" element={<ZoneComparison />} />
         <Route path="/activity" element={<Activity />} />
         <Route path="/my-characters" element={<MyCharacters />} />
+        <Route path="/my-characters/items" element={<MyItems />} />
+        <Route
+          path="/my-characters/:id"
+          element={<MyCharacter tab="items" />}
+        />
+        <Route
+          path="/my-characters/:id/quests"
+          element={<MyCharacter tab="quests" />}
+        />
+        <Route
+          path="/my-characters/:id/influence"
+          element={<MyCharacter tab="influence" />}
+        />
+        <Route
+          path="/my-characters/:id/tome"
+          element={<MyCharacter tab="tome" />}
+        />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/character/:id" element={<Character tab="armory" />} />
         <Route

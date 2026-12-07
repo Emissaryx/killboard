@@ -57,7 +57,11 @@ const twoAccounts = () =>
 const names = () =>
   screen
     .getAllByRole('link')
-    .filter((link) => link.getAttribute('href')?.startsWith('/character/'))
+    .filter(
+      (link) =>
+        link.getAttribute('href')?.startsWith('/my-characters/') &&
+        link.getAttribute('href') !== '/my-characters/items',
+    )
     .map((link) => link.textContent);
 
 const renderPage = (
@@ -96,7 +100,7 @@ describe('My Characters', () => {
     ]);
 
     const link = await screen.findByRole('link', { name: 'Grimgor' });
-    expect(link).toHaveAttribute('href', '/character/1');
+    expect(link).toHaveAttribute('href', '/my-characters/1');
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();

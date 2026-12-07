@@ -371,6 +371,9 @@ export type Chapter = SearchContent & {
   name?: Maybe<Scalars['String']['output']>;
   /** Rewards for reaching the chapter's influence tiers. At each tier the player picks one of the rewards their career can use */
   rewards: Array<ChapterInfluenceReward>;
+  tier1Influence: Scalars['UnsignedInt']['output'];
+  tier2Influence: Scalars['UnsignedInt']['output'];
+  tier3Influence: Scalars['UnsignedInt']['output'];
 };
 
 
@@ -472,6 +475,16 @@ export type CharacterFilterInput = {
   renownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
 };
 
+/** A character's influence in one chapter, and which of its rewards it has claimed */
+export type CharacterInfluence = {
+  __typename?: 'CharacterInfluence';
+  chapter?: Maybe<Chapter>;
+  influence: Scalars['UnsignedInt']['output'];
+  tier1Claimed: Scalars['Boolean']['output'];
+  tier2Claimed: Scalars['Boolean']['output'];
+  tier3Claimed: Scalars['Boolean']['output'];
+};
+
 export type CharacterItem = {
   __typename?: 'CharacterItem';
   /** Item whose look the equipped item takes instead of its own (its model), as the character is drawn; null when it shows its own */
@@ -498,6 +511,22 @@ export type CharacterKillCount = {
   character?: Maybe<Character>;
   /** Number of matching kills */
   count: Scalars['Int']['output'];
+};
+
+/** A quest a character is on or has handed in */
+export type CharacterQuest = {
+  __typename?: 'CharacterQuest';
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  done: Scalars['Boolean']['output'];
+  objectives: Array<CharacterQuestObjective>;
+  quest?: Maybe<Quest>;
+};
+
+/** An objective of a character's quest, with how far the character has got */
+export type CharacterQuestObjective = {
+  __typename?: 'CharacterQuestObjective';
+  count: Scalars['Int']['output'];
+  objective: QuestObjective;
 };
 
 /** Info about a quest objective */
@@ -1986,6 +2015,17 @@ export type ItemFilterInput = {
   uniqueEquipped?: InputMaybe<BooleanOperationFilterInput>;
 };
 
+/** Where a character keeps an item */
+export enum ItemLocation {
+  Backpack = 'BACKPACK',
+  Bank = 'BANK',
+  Crafting = 'CRAFTING',
+  Currency = 'CURRENCY',
+  Equipped = 'EQUIPPED',
+  Overflow = 'OVERFLOW',
+  Quest = 'QUEST'
+}
+
 export enum ItemRarity {
   Common = 'COMMON',
   Mythic = 'MYTHIC',
@@ -2589,6 +2629,55 @@ export type Objective = {
   zoneControlPercentDestruction: Scalars['Int']['output'];
   /** Percent of zone control the objective grants Order */
   zoneControlPercentOrder: Scalars['Int']['output'];
+};
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacter = {
+  __typename?: 'OwnedCharacter';
+  backpackSlots: Scalars['Int']['output'];
+  bankSlots: Scalars['Int']['output'];
+  character: Character;
+  influences: Array<CharacterInfluence>;
+  items: Array<OwnedItem>;
+  lastLoggedIn?: Maybe<Scalars['DateTime']['output']>;
+  money: Scalars['UnsignedInt']['output'];
+  online: Scalars['Boolean']['output'];
+  playedTime: Scalars['UnsignedInt']['output'];
+  quests: Array<CharacterQuest>;
+  renown: Scalars['UnsignedInt']['output'];
+  renownForRank?: Maybe<Scalars['UnsignedInt']['output']>;
+  restXp: Scalars['UnsignedInt']['output'];
+  tomeUnlocks: Array<TomeOfKnowledgeEntry>;
+  xp: Scalars['UnsignedInt']['output'];
+  xpForLevel?: Maybe<Scalars['UnsignedInt']['output']>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterItemsArgs = {
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterQuestsArgs = {
+  done?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** An item one of the signed-in user's characters has, and where it is */
+export type OwnedItem = {
+  __typename?: 'OwnedItem';
+  bank?: Maybe<Scalars['String']['output']>;
+  bound: Scalars['Boolean']['output'];
+  character: Character;
+  count: Scalars['Int']['output'];
+  equipSlot?: Maybe<EquipSlot>;
+  item: Item;
+  location: ItemLocation;
+  primaryDye?: Maybe<Dye>;
+  secondaryDye?: Maybe<Dye>;
+  slot: Scalars['Int']['output'];
+  talismans: Array<Item>;
 };
 
 /** Information about pagination in a connection. */
@@ -4549,10 +4638,24 @@ export type Victim = {
 /** The signed-in user */
 export type Viewer = {
   __typename?: 'Viewer';
+  character?: Maybe<OwnedCharacter>;
   /** The characters of the user's game accounts on this server, by name */
   characters: Array<Character>;
   /** The user's game accounts on this server, in the order their account lists them, each with its characters by name */
   gameAccounts: Array<GameAccount>;
+  items: Array<OwnedItem>;
+};
+
+
+/** The signed-in user */
+export type ViewerCharacterArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The signed-in user */
+export type ViewerItemsArgs = {
+  search?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Activities in a War Journal entry */

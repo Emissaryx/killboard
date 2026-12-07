@@ -54,7 +54,9 @@ describe('signing in', () => {
     );
     expect(url.searchParams.get('client_id')).toBe(AUTH_CLIENT_ID);
     expect(url.searchParams.get('response_type')).toBe('code');
-    expect(url.searchParams.get('scope')).toBe('openid game_accounts:read');
+    expect(url.searchParams.get('scope')).toBe(
+      'openid game_accounts:read character_data:read',
+    );
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     expect(url.searchParams.get('redirect_uri')).toBe(redirectUri());
     expect(url.searchParams.get('state')).toMatch(/^[\w-]{43}$/);

@@ -1,6 +1,7 @@
 # API fields the killboard uses before the production API serves them
-# (WarEmu MR !690 / !691, me.gameAccounts). Delete each definition once
-# production has it: codegen fails on a type that is defined twice.
+# (WarEmu MR !690 / !691, me.gameAccounts; !693 / !694, me.character and
+# me.items). Delete each definition once production has it: codegen fails on
+# a type that is defined twice.
 
 """
 One of the signed-in user's game accounts
@@ -21,4 +22,96 @@ extend type Viewer {
   The user's game accounts on this server, in the order their account lists them, each with its characters by name
   """
   gameAccounts: [GameAccount!]!
+}
+
+"""
+Where a character keeps an item
+"""
+enum ItemLocation {
+  EQUIPPED
+  BACKPACK
+  CRAFTING
+  CURRENCY
+  QUEST
+  BANK
+  OVERFLOW
+}
+
+"""
+An item one of the signed-in user's characters has, and where it is
+"""
+type OwnedItem {
+  character: Character!
+  location: ItemLocation!
+  bank: String
+  slot: Int!
+  equipSlot: EquipSlot
+  count: Int!
+  bound: Boolean!
+  item: Item!
+  talismans: [Item!]!
+  primaryDye: Dye
+  secondaryDye: Dye
+}
+
+"""
+A character's influence in one chapter, and which of its rewards it has claimed
+"""
+type CharacterInfluence {
+  chapter: Chapter
+  influence: UnsignedInt!
+  tier1Claimed: Boolean!
+  tier2Claimed: Boolean!
+  tier3Claimed: Boolean!
+}
+
+"""
+An objective of a character's quest, with how far the character has got
+"""
+type CharacterQuestObjective {
+  objective: QuestObjective!
+  count: Int!
+}
+
+"""
+A quest a character is on or has handed in
+"""
+type CharacterQuest {
+  quest: Quest
+  done: Boolean!
+  completedAt: DateTime
+  objectives: [CharacterQuestObjective!]!
+}
+
+"""
+One of the signed-in user's characters, with what only its owner may see
+"""
+type OwnedCharacter {
+  character: Character!
+  money: UnsignedInt!
+  playedTime: UnsignedInt!
+  xp: UnsignedInt!
+  xpForLevel: UnsignedInt
+  restXp: UnsignedInt!
+  renown: UnsignedInt!
+  renownForRank: UnsignedInt
+  backpackSlots: Int!
+  bankSlots: Int!
+  lastLoggedIn: DateTime
+  online: Boolean!
+  influences: [CharacterInfluence!]!
+  tomeUnlocks: [TomeOfKnowledgeEntry!]!
+  quests(done: Boolean): [CharacterQuest!]!
+  items(search: String): [OwnedItem!]!
+}
+
+extend type Viewer {
+  character(id: ID!): OwnedCharacter
+  items(search: String): [OwnedItem!]!
+}
+
+extend type Chapter {
+  tier1Influence: UnsignedInt!
+  tier2Influence: UnsignedInt!
+  tier3Influence: UnsignedInt!
 }

@@ -1,14 +1,14 @@
-import { CombinedGraphQLErrors, gql } from '@apollo/client';
-import { useApolloClient, useQuery } from '@apollo/client/react';
-import { type ReactElement, useEffect } from 'react';
+import { gql } from '@apollo/client';
+import { useApolloClient } from '@apollo/client/react';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import type { GetMyCharactersQuery } from '@/__generated__/graphql';
-import { refreshSession } from '@/auth/auth';
-import { useAuth } from '@/auth/useAuth';
+import { isAuthError, useSignedInQuery } from '@/auth/useSignedInQuery';
 import { CareerIcon } from '@/components/CareerIcon';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { WarhammerPanel } from '@/components/global/WarhammerPanel';
+import { SignInPanel } from '@/components/me/SignInPanel';
 import '@/components/global/WarhammerProfileStyles.scss';
 
 export const MY_CHARACTERS = gql`
@@ -55,7 +55,9 @@ const CharacterTable = ({
             <td>
               <span className="icon-text">
                 <CareerIcon career={character.career} />
-                <Link to={`/character/${character.id}`}>{character.name}</Link>
+                <Link to={`/my-characters/${character.id}`}>
+                  {character.name}
+                </Link>
               </span>
             </td>
             <td className="has-text-right">{character.level}</td>
@@ -67,48 +69,14 @@ const CharacterTable = ({
   );
 };
 
-const errorCode = (error: unknown): unknown =>
-  CombinedGraphQLErrors.is(error)
-    ? error.errors[0]?.extensions?.code
-    : undefined;
-
 export const MyCharacters = (): ReactElement => {
   const { t } = useTranslation(['pages', 'common']);
   const client = useApolloClient();
-  const { session, signIn, signOut } = useAuth();
   const [search] = useSearchParams();
   const view: View = search.get('view') === 'all' ? 'all' : 'accounts';
 
-  const { data, loading, error } = useQuery<GetMyCharactersQuery>(
-    MY_CHARACTERS,
-    {
-      skip: session == null,
-      context: { auth: true },
-      // Never show one user's characters to the next one signing in here.
-      fetchPolicy: 'network-only',
-    },
-  );
-
-  const code = errorCode(error);
-
-  // The account service no longer accepts the token: sign in again.
-  useEffect(() => {
-    if (code === 'AUTH_NOT_AUTHENTICATED' || code === 'AUTH_NOT_AUTHORIZED') {
-      signOut();
-    }
-  }, [code, signOut]);
-
-  // Show the signed-out view as soon as the token runs out.
-  useEffect(() => {
-    if (session == null) {
-      return undefined;
-    }
-    const timer = setTimeout(
-      refreshSession,
-      Math.max(0, session.expiresAt - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [session]);
+  const { session, signIn, signOut, data, loading, error, code } =
+    useSignedInQuery<GetMyCharactersQuery>(MY_CHARACTERS);
 
   const handleSignOut = () => {
     signOut();
@@ -118,14 +86,7 @@ export const MyCharacters = (): ReactElement => {
 
   if (session == null) {
     return (
-      <div className="container is-max-widescreen mt-4">
-        <WarhammerPanel heading={t('pages:myCharacters.title')}>
-          <p className="mb-4">{t('pages:myCharacters.signInPrompt')}</p>
-          <button type="button" className="button" onClick={signIn}>
-            {t('pages:myCharacters.signIn')}
-          </button>
-        </WarhammerPanel>
-      </div>
+      <SignInPanel heading={t('pages:myCharacters.title')} onSignIn={signIn} />
     );
   }
 
@@ -140,9 +101,14 @@ export const MyCharacters = (): ReactElement => {
       <WarhammerPanel
         heading={t('pages:myCharacters.title')}
         headingContent={
-          <button type="button" className="button" onClick={handleSignOut}>
-            {t('pages:myCharacters.signOut')}
-          </button>
+          <div className="buttons">
+            <Link className="button" to="/my-characters/items">
+              {t('pages:myCharacters.findItems')}
+            </Link>
+            <button type="button" className="button" onClick={handleSignOut}>
+              {t('pages:myCharacters.signOut')}
+            </button>
+          </div>
         }
       >
         {loading && <progress className="progress" />}
@@ -153,8 +119,7 @@ export const MyCharacters = (): ReactElement => {
         )}
         {error != null &&
           code !== 'GAME_ACCOUNTS_UNAVAILABLE' &&
-          code !== 'AUTH_NOT_AUTHENTICATED' &&
-          code !== 'AUTH_NOT_AUTHORIZED' && (
+          !isAuthError(code) && (
             <ErrorMessage name={error.name} message={error.message} />
           )}
         {accounts.length > 1 && (

@@ -912,6 +912,7 @@
     "signInPrompt": "Sign in with your Return of Reckoning account to see your characters.",
     "signIn": "Sign in",
     "signOut": "Sign out",
+    "findItems": "Find items",
     "noCharacters": "No characters on your accounts yet.",
     "accountsUnavailable": "Your accounts can't be read right now. Try again shortly.",
     "name": "Name",
@@ -924,6 +925,79 @@
     },
     "unnamedAccount": "Account {{number}}",
     "noCharactersOnAccount": "No characters on this account yet."
+  },
+  "myCharacter": {
+    "title": "Character",
+    "publicProfile": "Public profile",
+    "notYours": "This character isn't on your accounts.",
+    "level": "Level {{level}}",
+    "restXp": "Rested: {{restXp}}",
+    "renownRank": "Renown Rank {{renownRank}}",
+    "money": "Money",
+    "playedTime": "Time played",
+    "playedTimeValue": "{{hours}} h {{minutes}} min",
+    "slots": "Slots",
+    "slotsValue": "Backpack {{backpack}}, bank {{bank}}",
+    "lastLoggedIn": "Last logged in",
+    "online": "Online now",
+    "never": "Never",
+    "sections": "Character sections",
+    "tab": {
+      "items": "Items",
+      "quests": "Quests",
+      "influence": "Influence",
+      "tome": "Tome of Knowledge"
+    },
+    "quests": {
+      "active_one": "{{count}} active quest",
+      "active_other": "{{count}} active quests",
+      "done_one": "{{count}} completed quest",
+      "done_other": "{{count}} completed quests",
+      "noneActive": "No active quests.",
+      "noneDone": "No completed quests yet.",
+      "quest": "Quest",
+      "objectives": "Objectives",
+      "completedAt": "Completed",
+      "progress": "({{count}}/{{needed}})"
+    },
+    "influence": {
+      "none": "No influence gained yet.",
+      "chapter": "Chapter",
+      "influence": "Influence",
+      "tier": "Tier {{tier}}",
+      "claimed": "Claimed",
+      "ready": "Ready to claim",
+      "locked": "—"
+    },
+    "tome": {
+      "none": "No Tome of Knowledge unlocks yet.",
+      "count_one": "{{count}} unlock",
+      "count_other": "{{count}} unlocks",
+      "entry": "Entry",
+      "description": "Description"
+    }
+  },
+  "myItems": {
+    "title": "Find items",
+    "search": "Search",
+    "searchPlaceholder": "Item name",
+    "prompt": "Search the items of all your characters: equipped, carried and banked.",
+    "noMatches": "None of your characters has an item matching “{{search}}”.",
+    "noItems": "This character has no items.",
+    "icon": "Icon",
+    "item": "Item",
+    "count": "Count",
+    "character": "Character",
+    "where": "Where",
+    "location": {
+      "equipped": "Equipped",
+      "backpack": "Backpack",
+      "crafting": "Crafting bag",
+      "currency": "Currency bag",
+      "quest": "Quest bag",
+      "bank": "Bank",
+      "overflow": "Overflow"
+    }
   },
   "authCallback": {
     "title": "Sign in",
