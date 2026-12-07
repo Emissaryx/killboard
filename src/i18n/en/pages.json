@@ -906,5 +906,24 @@
       "ELEMENTAL_RESISTANCE": "Ele",
       "CORPOREAL_RESISTANCE": "Cor"
     }
+  },
+  "myCharacters": {
+    "title": "My Characters",
+    "signInPrompt": "Sign in with your Return of Reckoning account to see your characters.",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "noCharacters": "No characters on your accounts yet.",
+    "accountsUnavailable": "Your accounts can't be read right now. Try again shortly.",
+    "name": "Name",
+    "level": "Level",
+    "renownRank": "Renown Rank"
+  },
+  "authCallback": {
+    "title": "Sign in",
+    "signingIn": "Signing in",
+    "denied": "Sign-in was cancelled.",
+    "expired": "This sign-in has expired. Start it again.",
+    "failed": "Signing in didn't work. Try again shortly.",
+    "tryAgain": "Sign in again"
   }
 }

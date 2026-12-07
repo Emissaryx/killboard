@@ -123,6 +123,9 @@ export const MainNav = (): ReactElement => {
             </div>
           </details>
         </li>
+        <li className={clsx({ 'is-active': pathname === '/my-characters' })}>
+          <Link to="/my-characters">{t('pages:myCharacters.title')}</Link>
+        </li>
       </div>
     </div>
   );

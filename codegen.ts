@@ -1,7 +1,11 @@
 import { CodegenConfig } from '@graphql-codegen/cli';
 
 const config: CodegenConfig = {
-  schema: 'https://production-api.waremu.com/graphql',
+  schema: [
+    'https://production-api.waremu.com/graphql',
+    // Fields not yet served by production; see the file.
+    'schema/pending-api.graphql',
+  ],
   // this assumes that all your source files are in a top-level `src/` directory - you might need to adjust this to your file structure
   documents: ['src/**/*.{ts,tsx}', '!src/__generated__/**'],
   generates: {

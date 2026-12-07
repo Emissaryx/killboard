@@ -41,6 +41,8 @@ import { StorylineActivity } from '@/pages/StorylineActivity';
 import { InstanceStatistics } from '@/pages/InstanceStatistics';
 import { Instance } from '@/pages/Instance';
 import { Events } from '@/pages/Events';
+import { MyCharacters } from '@/pages/MyCharacters';
+import { AuthCallback } from '@/pages/AuthCallback';
 import { MainNav } from '@/components/global/MainNav';
 import { RedirectKeepingSearch } from '@/components/global/RedirectKeepingSearch';
 const GearPreviewPage = React.lazy(() =>
@@ -83,6 +85,8 @@ const App = () => {
         <Route path="/kills" element={<Kills />} />
         <Route path="/zone-comparison" element={<ZoneComparison />} />
         <Route path="/activity" element={<Activity />} />
+        <Route path="/my-characters" element={<MyCharacters />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/character/:id" element={<Character tab="armory" />} />
         <Route
           path="/character/:id/kills"
