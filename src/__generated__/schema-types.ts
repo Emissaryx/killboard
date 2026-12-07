@@ -116,6 +116,16 @@ export type ActiveCharactersPoint = {
   total: Scalars['Int']['output'];
 };
 
+/** Defines when a policy shall be executed. */
+export enum ApplyPolicy {
+  /** After the resolver was executed. */
+  AfterResolver = 'AFTER_RESOLVER',
+  /** Before the resolver was executed. */
+  BeforeResolver = 'BEFORE_RESOLVER',
+  /** The policy is applied in the validation step before the execution. */
+  Validation = 'VALIDATION'
+}
+
 /** Player Archetypes */
 export enum Archetype {
   Healer = 'HEALER',
@@ -348,9 +358,22 @@ export type CareerMaskOperationFilterInput = {
 export type Chapter = SearchContent & {
   __typename?: 'Chapter';
   id: Scalars['ID']['output'];
+  /** The signed-in user's characters with influence in the chapter, by name. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myCharacters?: Maybe<Array<CharacterInfluence>>;
   name?: Maybe<Scalars['String']['output']>;
   /** Rewards for reaching the chapter's influence tiers. At each tier the player picks one of the rewards their career can use */
   rewards: Array<ChapterInfluenceReward>;
+  /** Influence the chapter's first reward takes */
+  tier1Influence: Scalars['UnsignedInt']['output'];
+  /** Influence the chapter's second reward takes */
+  tier2Influence: Scalars['UnsignedInt']['output'];
+  /** Influence the chapter's third reward takes */
+  tier3Influence: Scalars['UnsignedInt']['output'];
+};
+
+
+export type ChapterMyCharactersArgs = {
+  where?: InputMaybe<CharacterInfluenceFilterInput>;
 };
 
 
@@ -452,6 +475,40 @@ export type CharacterFilterInput = {
   renownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
 };
 
+/** A character's influence in one chapter, and which of its rewards it has claimed */
+export type CharacterInfluence = {
+  __typename?: 'CharacterInfluence';
+  /** The chapter; null if it is no longer in the world data */
+  chapter?: Maybe<Chapter>;
+  character: Character;
+  /** Influence gained in the chapter */
+  influence: Scalars['UnsignedInt']['output'];
+  /** Whether the character has claimed the chapter's first reward */
+  tier1Claimed: Scalars['Boolean']['output'];
+  /** Whether the character has claimed the chapter's second reward */
+  tier2Claimed: Scalars['Boolean']['output'];
+  /** Whether the character has claimed the chapter's third reward */
+  tier3Claimed: Scalars['Boolean']['output'];
+};
+
+/** Filters of a character's influence in chapters */
+export type CharacterInfluenceFilterInput = {
+  and?: InputMaybe<Array<CharacterInfluenceFilterInput>>;
+  /** Id of the chapter */
+  chapterId?: InputMaybe<IdOperationFilterInput>;
+  /** The character */
+  character?: InputMaybe<CharacterFilterInput>;
+  /** Influence gained in the chapter */
+  influence?: InputMaybe<UnsignedIntOperationFilterInput>;
+  or?: InputMaybe<Array<CharacterInfluenceFilterInput>>;
+  /** Whether the first reward is claimed */
+  tier1Claimed?: InputMaybe<BooleanOperationFilterInput>;
+  /** Whether the second reward is claimed */
+  tier2Claimed?: InputMaybe<BooleanOperationFilterInput>;
+  /** Whether the third reward is claimed */
+  tier3Claimed?: InputMaybe<BooleanOperationFilterInput>;
+};
+
 export type CharacterItem = {
   __typename?: 'CharacterItem';
   /** Item whose look the equipped item takes instead of its own (its model), as the character is drawn; null when it shows its own */
@@ -478,6 +535,42 @@ export type CharacterKillCount = {
   character?: Maybe<Character>;
   /** Number of matching kills */
   count: Scalars['Int']['output'];
+};
+
+/** A quest a character is on or has handed in */
+export type CharacterQuest = {
+  __typename?: 'CharacterQuest';
+  character: Character;
+  /** When the character handed the quest in; null if it hasn't, or if that wasn't recorded */
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** Whether the character has handed the quest in */
+  done: Scalars['Boolean']['output'];
+  /** The quest's objectives in order, each with how far the character has got */
+  objectives: Array<CharacterQuestObjective>;
+  /** The quest; null if it is no longer in the world data */
+  quest?: Maybe<Quest>;
+};
+
+/** Filters of a character's quests */
+export type CharacterQuestFilterInput = {
+  and?: InputMaybe<Array<CharacterQuestFilterInput>>;
+  /** The character */
+  character?: InputMaybe<CharacterFilterInput>;
+  /** When the character handed the quest in */
+  completedAt?: InputMaybe<DateTimeOperationFilterInput>;
+  /** Whether the character has handed the quest in */
+  done?: InputMaybe<BooleanOperationFilterInput>;
+  or?: InputMaybe<Array<CharacterQuestFilterInput>>;
+  /** Id of the quest */
+  questId?: InputMaybe<IdOperationFilterInput>;
+};
+
+/** An objective of a character's quest, with how far the character has got */
+export type CharacterQuestObjective = {
+  __typename?: 'CharacterQuestObjective';
+  /** Times the character has done it so far (the objective's count is how many it takes) */
+  count: Scalars['Int']['output'];
+  objective: QuestObjective;
 };
 
 /** Info about a quest objective */
@@ -1117,6 +1210,15 @@ export type FloatOperationFilterInput = {
   nin?: InputMaybe<Array<InputMaybe<Scalars['Float']['input']>>>;
   nlt?: InputMaybe<Scalars['Float']['input']>;
   nlte?: InputMaybe<Scalars['Float']['input']>;
+};
+
+/** One of the signed-in user's game accounts */
+export type GameAccount = {
+  __typename?: 'GameAccount';
+  /** The account's characters, by name */
+  characters: Array<Character>;
+  /** The name the user signs in to the game with, when their account gives it */
+  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type GameObject = SearchContent & {
@@ -1803,6 +1905,8 @@ export type Item = SearchContent & {
   levelRequirement: Scalars['UnsignedByte']['output'];
   /** Model ID */
   modelId?: Maybe<Scalars['UnsignedShort']['output']>;
+  /** Where the signed-in user's characters have the item: equipped, carried or banked, by character. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myItems?: Maybe<Array<OwnedItem>>;
   /** Name */
   name: Scalars['String']['output'];
   raceRestriction: Array<Race>;
@@ -1849,6 +1953,11 @@ export type ItemDropsFromGameObjectsArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type ItemMyItemsArgs = {
+  where?: InputMaybe<OwnedItemFilterInput>;
 };
 
 
@@ -1955,6 +2064,24 @@ export type ItemFilterInput = {
   type?: InputMaybe<ItemTypeOperationFilterInput>;
   /** Unique equipped */
   uniqueEquipped?: InputMaybe<BooleanOperationFilterInput>;
+};
+
+/** Where a character keeps an item */
+export enum ItemLocation {
+  Backpack = 'BACKPACK',
+  Bank = 'BANK',
+  Crafting = 'CRAFTING',
+  Currency = 'CURRENCY',
+  Equipped = 'EQUIPPED',
+  Overflow = 'OVERFLOW',
+  Quest = 'QUEST'
+}
+
+export type ItemLocationOperationFilterInput = {
+  eq?: InputMaybe<ItemLocation>;
+  in?: InputMaybe<Array<ItemLocation>>;
+  neq?: InputMaybe<ItemLocation>;
+  nin?: InputMaybe<Array<ItemLocation>>;
 };
 
 export enum ItemRarity {
@@ -2562,6 +2689,111 @@ export type Objective = {
   zoneControlPercentOrder: Scalars['Int']['output'];
 };
 
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacter = {
+  __typename?: 'OwnedCharacter';
+  /** Slots in the backpack, those bought included */
+  backpackSlots: Scalars['Int']['output'];
+  /** Slots in the bank, those bought included */
+  bankSlots: Scalars['Int']['output'];
+  /** The character as anyone may see it */
+  character: Character;
+  /** Influence gained in each chapter the character has any, by chapter */
+  influences: Array<CharacterInfluence>;
+  /** The character's items, equipped, carried and banked, by name */
+  items: Array<OwnedItem>;
+  /** When the character last entered the world; null if it never has */
+  lastLoggedIn?: Maybe<Scalars['DateTime']['output']>;
+  /** Money carried, in brass: 100 brass is a silver, 100 silver a gold */
+  money: Scalars['UnsignedInt']['output'];
+  /** Whether the character is in the world now */
+  online: Scalars['Boolean']['output'];
+  /** Time played, in seconds */
+  playedTime: Scalars['UnsignedInt']['output'];
+  /** The character's quests: those it is on by quest, then those it handed in, latest first */
+  quests: Array<CharacterQuest>;
+  /** Renown gained towards the next renown rank */
+  renown: Scalars['UnsignedInt']['output'];
+  /** Renown the current renown rank takes to the next; null at the last rank */
+  renownForRank?: Maybe<Scalars['UnsignedInt']['output']>;
+  /** Rested experience: experience the character gains doubled, up to this much */
+  restXp: Scalars['UnsignedInt']['output'];
+  /** Tome of Knowledge entries the character has unlocked, by id */
+  tomeUnlocks: Array<TomeOfKnowledgeEntry>;
+  /** Experience gained towards the next level */
+  xp: Scalars['UnsignedInt']['output'];
+  /** Experience the current level takes to the next; null at the last level */
+  xpForLevel?: Maybe<Scalars['UnsignedInt']['output']>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterInfluencesArgs = {
+  where?: InputMaybe<CharacterInfluenceFilterInput>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterItemsArgs = {
+  where?: InputMaybe<OwnedItemFilterInput>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterQuestsArgs = {
+  where?: InputMaybe<CharacterQuestFilterInput>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterTomeUnlocksArgs = {
+  where?: InputMaybe<TomeOfKnowledgeEntryFilterInput>;
+};
+
+/** An item one of the signed-in user's characters has, and where it is */
+export type OwnedItem = {
+  __typename?: 'OwnedItem';
+  /** For an item in one of the character's extra banks, that bank's name; null otherwise */
+  bank?: Maybe<Scalars['String']['output']>;
+  /** Whether it is bound to the character */
+  bound: Scalars['Boolean']['output'];
+  /** The character that has it */
+  character: Character;
+  /** How many there are in the stack */
+  count: Scalars['Int']['output'];
+  /** The slot it is equipped in; null when it isn't equipped */
+  equipSlot?: Maybe<EquipSlot>;
+  item: Item;
+  /** Where the character keeps it */
+  location: ItemLocation;
+  /** Primary dye applied to it; null when undyed */
+  primaryDye?: Maybe<Dye>;
+  /** Secondary dye applied to it; null when undyed */
+  secondaryDye?: Maybe<Dye>;
+  /** Its slot there, from 0 (for an equipped item, its equipment slot) */
+  slot: Scalars['Int']['output'];
+  /** Talismans slotted in it */
+  talismans: Array<Item>;
+};
+
+/** Filters of the items the signed-in user's characters have */
+export type OwnedItemFilterInput = {
+  and?: InputMaybe<Array<OwnedItemFilterInput>>;
+  /** The extra bank it is in; null when it isn't in one */
+  bank?: InputMaybe<StringOperationFilterInput>;
+  /** Whether it is bound to the character */
+  bound?: InputMaybe<BooleanOperationFilterInput>;
+  /** The character that has it */
+  character?: InputMaybe<CharacterFilterInput>;
+  /** How many there are in the stack */
+  count?: InputMaybe<IntOperationFilterInput>;
+  /** The item */
+  item?: InputMaybe<ItemFilterInput>;
+  /** Where the character keeps it */
+  location?: InputMaybe<ItemLocationOperationFilterInput>;
+  or?: InputMaybe<Array<OwnedItemFilterInput>>;
+};
+
 /** Information about pagination in a connection. */
 export type PageInfo = {
   __typename?: 'PageInfo';
@@ -2736,6 +2968,8 @@ export type Query = {
   liveEvent?: Maybe<LiveEvent>;
   /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. */
   liveEvents: Array<LiveEvent>;
+  /** The signed-in user. Needs a WarAccounts access token with the game_accounts:read scope (Authorization: Bearer). */
+  me: Viewer;
   monthlyGuildKillLeaderboard: Array<KillGuildLeaderboardEntry>;
   monthlyKillLeaderboard: Array<KillLeaderboardEntry>;
   /** Get one guild */
@@ -3167,6 +3401,8 @@ export type Quest = SearchContent & {
   minLevel: Scalars['UnsignedByte']['output'];
   /** Minimum renown */
   minRenown: Scalars['UnsignedByte']['output'];
+  /** The signed-in user's characters that are on the quest or have handed it in, by name. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myCharacters?: Maybe<Array<CharacterQuest>>;
   /** Name */
   name: Scalars['String']['output'];
   /** Objectives */
@@ -3187,6 +3423,12 @@ export type Quest = SearchContent & {
   type: QuestTypeFlagsFlags;
   /** XP Reward */
   xp: Scalars['UnsignedInt']['output'];
+};
+
+
+/** Info about a quest */
+export type QuestMyCharactersArgs = {
+  where?: InputMaybe<CharacterQuestFilterInput>;
 };
 
 export type QuestFilterInput = {
@@ -4302,9 +4544,16 @@ export type TomeOfKnowledgeEntry = SearchContent & {
   __typename?: 'TomeOfKnowledgeEntry';
   description: Scalars['String']['output'];
   id: Scalars['ID']['output'];
+  /** The signed-in user's characters that have unlocked it, by name. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myCharacters?: Maybe<Array<Character>>;
   name: Scalars['String']['output'];
   realm: Realm;
   xp: Scalars['UnsignedInt']['output'];
+};
+
+
+export type TomeOfKnowledgeEntryMyCharactersArgs = {
+  where?: InputMaybe<CharacterFilterInput>;
 };
 
 export type TomeOfKnowledgeEntryFilterInput = {
@@ -4513,6 +4762,31 @@ export type Victim = {
   level: Scalars['UnsignedByte']['output'];
   /** Renown rank at the time of the kill */
   renownRank: Scalars['UnsignedByte']['output'];
+};
+
+/** The signed-in user */
+export type Viewer = {
+  __typename?: 'Viewer';
+  /** One of the user's characters, with what only its owner may see; null if it isn't theirs. Needs the character_data:read scope too. */
+  character?: Maybe<OwnedCharacter>;
+  /** The characters of all the user's game accounts on this server, in one list by name */
+  characters: Array<Character>;
+  /** The user's game accounts on this server, in the order their account lists them, each with its characters by name */
+  gameAccounts: Array<GameAccount>;
+  /** The items of all the user's characters, equipped, carried and banked, by name. Needs the character_data:read scope too. */
+  items: Array<OwnedItem>;
+};
+
+
+/** The signed-in user */
+export type ViewerCharacterArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The signed-in user */
+export type ViewerItemsArgs = {
+  where?: InputMaybe<OwnedItemFilterInput>;
 };
 
 /** Activities in a War Journal entry */

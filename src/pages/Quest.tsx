@@ -6,6 +6,7 @@ import Tippy from '@tippyjs/react';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { GoldPrice } from '@/components/GoldPrice';
 import { ItemPopupTrigger } from '@/components/item/ItemPopupTrigger';
+import { MyQuestCharacters } from '@/components/me/MyQuestCharacters';
 import { QuestGiverLocation } from '@/components/quest/QuestGiverLocation';
 import { WarIcon } from '@/components/WarIcon';
 import type { ReactElement } from 'react';
@@ -364,6 +365,7 @@ export const Quest = (): ReactElement => {
               <QuestGiverLocation key={creature.id} creature={creature} />
             ))}
           </div>
+          <MyQuestCharacters questId={quest.id} />
         </div>
       </div>
     </div>
