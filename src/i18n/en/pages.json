@@ -974,7 +974,8 @@
       "count_one": "{{count}} unlock",
       "count_other": "{{count}} unlocks",
       "entry": "Entry",
-      "description": "Description"
+      "description": "Description",
+      "alsoUnlockedBy": "Your other characters"
     }
   },
   "myItems": {
@@ -998,6 +999,13 @@
       "bank": "Bank",
       "overflow": "Overflow"
     }
+  },
+  "myLookups": {
+    "yourCharacters": "Your characters",
+    "noQuest": "None of your characters has this quest.",
+    "noItem": "None of your characters has this item.",
+    "completed": "Completed",
+    "completedAt": "Completed {{date}}"
   },
   "authCallback": {
     "title": "Sign in",

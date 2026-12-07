@@ -7,6 +7,7 @@ import { itemNameClass, statMultiplier } from '../itemUtils';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { isPercentage } from '../utils';
 import { ItemQuests } from '@/components/item/ItemQuests';
+import { MyItemHolders } from '@/components/me/MyItemHolders';
 import { ItemVendorsPurchase } from '@/components/item/ItemVendorsPurchase';
 import { ItemVendorsSell } from '@/components/item/ItemVendorsSell';
 import { ItemPopupTrigger } from '@/components/item/ItemPopupTrigger';
@@ -491,6 +492,7 @@ export const Item = ({
           </article>
         </div>
       </div>
+      {id != null && <MyItemHolders itemId={id} />}
       <div className="tabs">
         {activeTabs.includes('vendors') && (
           <li className={activeTab === 'vendors' ? 'is-active' : ''}>

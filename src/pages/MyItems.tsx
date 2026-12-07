@@ -15,7 +15,7 @@ import {
 export const MY_ITEMS = gql`
   query GetMyItems($search: String!) {
     me {
-      items(search: $search) {
+      items(where: { item: { name: { contains: $search } } }) {
         ...OwnedItemEntry
       }
     }
