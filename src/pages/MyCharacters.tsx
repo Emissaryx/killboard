@@ -55,9 +55,7 @@ const CharacterTable = ({
             <td>
               <span className="icon-text">
                 <CareerIcon career={character.career} />
-                <Link to={`/my-characters/${character.id}`}>
-                  {character.name}
-                </Link>
+                <Link to={`/profile/${character.id}`}>{character.name}</Link>
               </span>
             </td>
             <td className="has-text-right">{character.level}</td>
@@ -102,7 +100,7 @@ export const MyCharacters = (): ReactElement => {
         heading={t('pages:myCharacters.title')}
         headingContent={
           <div className="buttons">
-            <Link className="button" to="/my-characters/items">
+            <Link className="button" to="/profile/items">
               {t('pages:myCharacters.findItems')}
             </Link>
             <button type="button" className="button" onClick={handleSignOut}>

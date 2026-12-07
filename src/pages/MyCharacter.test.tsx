@@ -119,13 +119,10 @@ const renderPage = (
     <MockedProvider mocks={mocks}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/my-characters/items" element={<MyItems />} />
+          <Route path="/profile/items" element={<MyItems />} />
+          <Route path="/profile/:id" element={<MyCharacter tab={tab} />} />
           <Route
-            path="/my-characters/:id"
-            element={<MyCharacter tab={tab} />}
-          />
-          <Route
-            path="/my-characters/:id/:section"
+            path="/profile/:id/:section"
             element={<MyCharacter tab={tab} />}
           />
         </Routes>
@@ -140,7 +137,7 @@ describe('My Character', () => {
   });
 
   it('asks to sign in', () => {
-    renderPage([], '/my-characters/7');
+    renderPage([], '/profile/7');
 
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
@@ -169,7 +166,7 @@ describe('My Character', () => {
           },
         },
       ],
-      '/my-characters/7',
+      '/profile/7',
     );
 
     expect(await screen.findByText('Online now')).toBeInTheDocument();
@@ -190,7 +187,7 @@ describe('My Character', () => {
 
   it("says so for a character that isn't the user's", async () => {
     signIn();
-    renderPage([sheet(null)], '/my-characters/7');
+    renderPage([sheet(null)], '/profile/7');
 
     expect(
       await screen.findByText("This character isn't on your accounts."),
@@ -243,7 +240,7 @@ describe('My Character', () => {
           },
         },
       ],
-      '/my-characters/7/quests',
+      '/profile/7/quests',
       'quests',
     );
 
@@ -292,7 +289,7 @@ describe('My Character', () => {
           },
         },
       ],
-      '/my-characters/7/influence',
+      '/profile/7/influence',
       'influence',
     );
 
@@ -318,7 +315,7 @@ describe('My Character', () => {
           },
         },
       ],
-      '/my-characters/7',
+      '/profile/7',
     );
 
     expect(
@@ -335,7 +332,7 @@ describe('Find items', () => {
 
   it('asks for a search first', () => {
     signIn();
-    renderPage([], '/my-characters/items');
+    renderPage([], '/profile/items');
 
     expect(
       screen.getByText(
@@ -363,7 +360,7 @@ describe('Find items', () => {
           },
         },
       ],
-      '/my-characters/items?search=sword',
+      '/profile/items?search=sword',
     );
 
     const alt = await screen.findByRole('link', { name: 'Alt' });
@@ -371,7 +368,7 @@ describe('Find items', () => {
     expect(within(row).getByText('Bank')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Grimgor' })).toHaveAttribute(
       'href',
-      '/my-characters/7',
+      '/profile/7',
     );
   });
 });

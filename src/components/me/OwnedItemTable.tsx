@@ -80,7 +80,7 @@ export const OwnedItemTable = ({
               <td className="is-vcentered has-text-right">{entry.count}</td>
               {showCharacter && (
                 <td className="is-vcentered">
-                  <Link to={`/my-characters/${entry.character.id}`}>
+                  <Link to={`/profile/${entry.character.id}`}>
                     {entry.character.name}
                   </Link>
                 </td>

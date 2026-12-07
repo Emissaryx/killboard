@@ -59,14 +59,14 @@ const names = () =>
     .getAllByRole('link')
     .filter(
       (link) =>
-        link.getAttribute('href')?.startsWith('/my-characters/') &&
-        link.getAttribute('href') !== '/my-characters/items',
+        link.getAttribute('href')?.startsWith('/profile/') &&
+        link.getAttribute('href') !== '/profile/items',
     )
     .map((link) => link.textContent);
 
 const renderPage = (
   mocks: ComponentProps<typeof MockedProvider>['mocks'] = [],
-  path = '/my-characters',
+  path = '/profile',
 ) =>
   render(
     <MockedProvider mocks={mocks}>
@@ -100,7 +100,7 @@ describe('My Characters', () => {
     ]);
 
     const link = await screen.findByRole('link', { name: 'Grimgor' });
-    expect(link).toHaveAttribute('href', '/my-characters/1');
+    expect(link).toHaveAttribute('href', '/profile/1');
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('My Characters', () => {
 
   it('lists every character in one list by name', async () => {
     signIn();
-    renderPage([twoAccounts()], '/my-characters?view=all');
+    renderPage([twoAccounts()], '/profile?view=all');
 
     await screen.findByRole('link', { name: 'Abe' });
     expect(screen.queryByRole('heading', { name: 'Main' })).toBeNull();

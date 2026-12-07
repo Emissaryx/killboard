@@ -61,7 +61,7 @@ export const MyQuestCharacters = ({
             <li key={entry.character.id} className="mb-2">
               <span className="icon-text">
                 <CareerIcon career={entry.character.career} />
-                <Link to={`/my-characters/${entry.character.id}/quests`}>
+                <Link to={`/profile/${entry.character.id}/quests`}>
                   {entry.character.name}
                 </Link>
               </span>

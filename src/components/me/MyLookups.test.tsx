@@ -111,7 +111,7 @@ describe("the user's characters on public things", () => {
 
     expect(
       await screen.findByRole('link', { name: 'Grimgor' }),
-    ).toHaveAttribute('href', '/my-characters/7');
+    ).toHaveAttribute('href', '/profile/7');
     expect(screen.getByText('Bank')).toBeInTheDocument();
   });
 
@@ -202,7 +202,7 @@ describe("the user's characters on public things", () => {
 
     expect(await screen.findByRole('link', { name: 'Alt' })).toHaveAttribute(
       'href',
-      '/my-characters/8/tome',
+      '/profile/8/tome',
     );
     expect(screen.queryByRole('link', { name: 'Grimgor' })).toBeNull();
   });

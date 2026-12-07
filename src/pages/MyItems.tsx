@@ -57,10 +57,10 @@ export const MyItems = (): ReactElement => {
       <nav className="breadcrumb" aria-label="breadcrumbs">
         <ul>
           <li>
-            <Link to="/my-characters">{t('myCharacters.title')}</Link>
+            <Link to="/profile">{t('myCharacters.title')}</Link>
           </li>
           <li className="is-active">
-            <Link to="/my-characters/items">{t('myItems.title')}</Link>
+            <Link to="/profile/items">{t('myItems.title')}</Link>
           </li>
         </ul>
       </nav>

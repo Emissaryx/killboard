@@ -67,7 +67,7 @@ export const MyCharacterTome = ({ id }: { id: string }): ReactElement => {
                   .map((character, index) => (
                     <Fragment key={character.id}>
                       {index > 0 && ', '}
-                      <Link to={`/my-characters/${character.id}/tome`}>
+                      <Link to={`/profile/${character.id}/tome`}>
                         {character.name}
                       </Link>
                     </Fragment>

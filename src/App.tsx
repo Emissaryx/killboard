@@ -87,24 +87,18 @@ const App = () => {
         <Route path="/kills" element={<Kills />} />
         <Route path="/zone-comparison" element={<ZoneComparison />} />
         <Route path="/activity" element={<Activity />} />
-        <Route path="/my-characters" element={<MyCharacters />} />
-        <Route path="/my-characters/items" element={<MyItems />} />
+        <Route path="/profile" element={<MyCharacters />} />
+        <Route path="/profile/items" element={<MyItems />} />
+        <Route path="/profile/:id" element={<MyCharacter tab="items" />} />
         <Route
-          path="/my-characters/:id"
-          element={<MyCharacter tab="items" />}
-        />
-        <Route
-          path="/my-characters/:id/quests"
+          path="/profile/:id/quests"
           element={<MyCharacter tab="quests" />}
         />
         <Route
-          path="/my-characters/:id/influence"
+          path="/profile/:id/influence"
           element={<MyCharacter tab="influence" />}
         />
-        <Route
-          path="/my-characters/:id/tome"
-          element={<MyCharacter tab="tome" />}
-        />
+        <Route path="/profile/:id/tome" element={<MyCharacter tab="tome" />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/character/:id" element={<Character tab="armory" />} />
         <Route

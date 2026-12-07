@@ -20,7 +20,9 @@ export const MainNav = (): ReactElement => {
     pathname.startsWith('/quest') ||
     pathname.startsWith('/storylines') ||
     pathname.startsWith('/zone/') ||
-    pathname === '/zones';
+    pathname === '/zones' ||
+    pathname === '/profile' ||
+    pathname.startsWith('/profile/');
   useEffect(() => {
     const details = databaseRef.current;
     if (details == null) {
@@ -120,17 +122,9 @@ export const MainNav = (): ReactElement => {
               <Link to="/quests">{t('pages:home.showQuests')}</Link>
               <Link to="/storylines">{t('pages:home.showStorylines')}</Link>
               <Link to="/zones">{t('pages:home.showZones')}</Link>
+              <Link to="/profile">{t('pages:myCharacters.title')}</Link>
             </div>
           </details>
-        </li>
-        <li
-          className={clsx({
-            'is-active':
-              pathname === '/my-characters' ||
-              pathname.startsWith('/my-characters/'),
-          })}
-        >
-          <Link to="/my-characters">{t('pages:myCharacters.title')}</Link>
         </li>
       </div>
     </div>

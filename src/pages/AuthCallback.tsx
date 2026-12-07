@@ -47,7 +47,7 @@ export const AuthCallback = (): ReactElement => {
         <button
           type="button"
           className="button"
-          onClick={() => void beginSignIn('/my-characters')}
+          onClick={() => void beginSignIn('/profile')}
         >
           {t('authCallback.tryAgain')}
         </button>

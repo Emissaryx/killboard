@@ -102,10 +102,10 @@ export const MyCharacter = ({ tab }: { tab: MyCharacterTab }): ReactElement => {
       <nav className="breadcrumb" aria-label="breadcrumbs">
         <ul>
           <li>
-            <Link to="/my-characters">{t('myCharacters.title')}</Link>
+            <Link to="/profile">{t('myCharacters.title')}</Link>
           </li>
           <li className="is-active">
-            <Link to={`/my-characters/${id}`}>{character?.name ?? id}</Link>
+            <Link to={`/profile/${id}`}>{character?.name ?? id}</Link>
           </li>
         </ul>
       </nav>
@@ -191,8 +191,8 @@ export const MyCharacter = ({ tab }: { tab: MyCharacterTab }): ReactElement => {
                   <Link
                     to={
                       option === 'items'
-                        ? `/my-characters/${id}`
-                        : `/my-characters/${id}/${option}`
+                        ? `/profile/${id}`
+                        : `/profile/${id}/${option}`
                     }
                     aria-current={option === tab ? 'page' : undefined}
                   >
