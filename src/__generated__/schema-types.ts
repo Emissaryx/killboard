@@ -7,15 +7,25 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** The `Byte` scalar type represents a signed 8-bit integer. */
   Byte: { input: any; output: any; }
+  /** The `DateTime` scalar type represents a date and time with time zone offset information. */
   DateTime: { input: any; output: any; }
+  /** The `Duration` scalar type represents a duration of time. */
   Duration: { input: any; output: any; }
+  /** The `Long` scalar type represents a signed 64-bit integer. */
   Long: { input: any; output: any; }
+  /** The `Short` scalar type represents a signed 16-bit integer. */
   Short: { input: any; output: any; }
+  /** The `URL` scalar type represents a Uniform Resource Locator (URL) as defined by RFC 3986. */
   URL: { input: any; output: any; }
+  /** The `UnsignedByte` scalar type represents an unsigned 8-bit integer. */
   UnsignedByte: { input: any; output: any; }
+  /** The `UnsignedInt` scalar type represents an unsigned 32-bit integer. */
   UnsignedInt: { input: any; output: any; }
+  /** The `UnsignedLong` scalar type represents an unsigned 64-bit integer. */
   UnsignedLong: { input: any; output: any; }
+  /** The `UnsignedShort` scalar type represents an unsigned 16-bit integer. */
   UnsignedShort: { input: any; output: any; }
 };
 
@@ -369,6 +379,8 @@ export type Chapter = SearchContent & {
   tier2Influence: Scalars['UnsignedInt']['output'];
   /** Influence the chapter's third reward takes */
   tier3Influence: Scalars['UnsignedInt']['output'];
+  /** War Journal entries the chapter's influence is earned in */
+  warJournalEntries: Array<WarJournalEntry>;
 };
 
 

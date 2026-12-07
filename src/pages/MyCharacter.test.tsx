@@ -280,6 +280,16 @@ describe('My Character', () => {
                         tier1Influence: 100,
                         tier2Influence: 300,
                         tier3Influence: 600,
+                        warJournalEntries: [
+                          {
+                            __typename: 'WarJournalEntry',
+                            id: '40',
+                            storyline: {
+                              __typename: 'WarJournalStoryline',
+                              id: '4',
+                            },
+                          },
+                        ],
                       },
                     },
                   ],
@@ -293,7 +303,8 @@ describe('My Character', () => {
       'influence',
     );
 
-    const chapter = await screen.findByText('Chapter 1');
+    const chapter = await screen.findByRole('link', { name: 'Chapter 1' });
+    expect(chapter).toHaveAttribute('href', '/storylines/4/40');
     const row = chapter.closest('tr')!;
     expect(within(row).getByText('Claimed')).toBeInTheDocument();
     expect(within(row).getByText('Ready to claim')).toBeInTheDocument();
