@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@apollo/client": "^4.3.8",
+    "@apollo/client": "^4.3.9",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@react-three/drei": "^10.7.9",
