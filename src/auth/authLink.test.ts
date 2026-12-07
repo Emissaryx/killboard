@@ -1,13 +1,11 @@
-import { ApolloClient, ApolloLink, InMemoryCache, gql } from '@apollo/client';
+import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
+import { parse } from 'graphql';
 import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { createAuthLink } from './authLink';
 
-const QUERY = gql`
-  query Test {
-    __typename
-  }
-`;
+// parse, not gql: codegen would otherwise generate types for this query.
+const QUERY = parse('query Test { __typename }');
 
 const sentHeaders = async (
   token: string | null,
