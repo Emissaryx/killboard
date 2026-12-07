@@ -1,10 +1,16 @@
 import { gql } from '@apollo/client';
-import { useQuery } from '@apollo/client/react';
+import { skipToken, useQuery } from '@apollo/client/react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, type SetURLSearchParams } from 'react-router';
 import { Stat } from '@/__generated__/graphql';
-import type { Career, EquipSlot, ItemRarity } from '@/__generated__/graphql';
+import type {
+  Career,
+  EquipSlot,
+  EquipmentSetDiscoveryQuery,
+  EquipmentSetDiscoveryQueryVariables,
+  ItemRarity,
+} from '@/__generated__/graphql';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import {
   WarhammerFilterPanel,
@@ -17,21 +23,22 @@ import {
   type EquipmentStatsItem,
   aggregateEquipmentStats,
 } from './equipmentStats';
-import catalogue from '@/data/armorSetCatalogue.json';
+import { armorSetsForCareer } from '@/components/armorSets/armorSetSummary';
 import './EquipmentSets.scss';
 
 const SET_DISCOVERY = gql`
-  query EquipmentSetDiscovery($ids: [ID!]!, $first: Int!) {
-    items(where: { id: { in: $ids } }, first: $first) {
-      nodes {
+  query EquipmentSetDiscovery($career: Career!) {
+    armorSets {
+      id
+      tier
+      itemSets(usableByCareer: $career) {
         id
         name
-        careerRestriction
-        levelRequirement
-        renownRankRequirement
-        itemSet {
+        items {
           id
-          name
+          careerRestriction
+          levelRequirement
+          renownRankRequirement
         }
       }
     }
@@ -58,10 +65,6 @@ const SET_DETAIL_FIELDS = gql`
     itemSet {
       id
       name
-      items {
-        id
-        careerRestriction
-      }
       bonuses {
         itemsRequired
         bonus {
@@ -91,61 +94,6 @@ const SET_DETAILS = gql`
   ${SET_DETAIL_FIELDS}
 `;
 
-const SET_EXTRA_DETAILS = gql`
-  query EquipmentSetExtraDetails($ids: [ID!]!, $first: Int!) {
-    items(where: { id: { in: $ids } }, first: $first) {
-      nodes {
-        id
-        name
-        iconUrl
-        armor
-        slot
-        rarity
-        careerRestriction
-        raceRestriction
-        levelRequirement
-        renownRankRequirement
-        stats {
-          stat
-          value
-          percentage
-        }
-        itemSet {
-          id
-          name
-          bonuses {
-            itemsRequired
-            bonus {
-              __typename
-              ... on ItemStat {
-                stat
-                value
-                percentage
-              }
-              ... on Ability {
-                description
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-`;
-
-type SetCatalogueRow = {
-  id: number;
-  tier: number;
-  itemIdsByCareer: Partial<Record<Career, string[]>>;
-};
-type DiscoveryItem = {
-  id: string;
-  name: string;
-  careerRestriction: Career[];
-  levelRequirement: number;
-  renownRankRequirement: number;
-  itemSet?: { id: string; name: string } | null;
-};
 type SetBonus = {
   itemsRequired: number;
   bonus:
@@ -166,19 +114,18 @@ type SetItem = Omit<EquipmentStatsItem, 'itemSet'> & {
   itemSet?: {
     id: string;
     name: string;
-    items?: { id: string; careerRestriction: Career[] }[];
     bonuses: SetBonus[];
   } | null;
 };
 type ItemsResult<T> = { items?: { nodes?: T[] | null } | null };
 type Candidate = {
-  catalog: SetCatalogueRow;
+  /** The armor set catalogue id, used in the setA/setB URL parameters. */
+  id: string;
+  tier: number;
+  /** The item set id. */
   apiId: string;
   name: string;
-  expectedIds: string[];
-  missingIds: string[];
-  incompatibleIds: string[];
-  conflictingSetIds: string[];
+  pieceIds: string[];
   levelRequirement: number;
   renownRankRequirement: number;
 };
@@ -263,169 +210,56 @@ export const EquipmentSets = ({
   setSearch: SetURLSearchParams;
 }): ReactElement => {
   const { t } = useTranslation(['common', 'enums', 'pages']);
-  const setCatalogue = catalogue.sets as SetCatalogueRow[];
-  const careerIds = career
-    ? [
-        ...new Set(
-          setCatalogue.flatMap((set) => set.itemIdsByCareer[career] ?? []),
-        ),
-      ]
-    : [];
-  const discoveryChunks = [
-    careerIds.slice(0, 50),
-    careerIds.slice(50, 100),
-    careerIds.slice(100, 150),
-    careerIds.slice(150, 200),
-    careerIds.slice(200, 250),
-  ];
-  const discoveryFirst = useQuery<ItemsResult<DiscoveryItem>>(SET_DISCOVERY, {
-    variables: { ids: discoveryChunks[0], first: discoveryChunks[0].length },
-    skip: !career || discoveryChunks[0].length === 0,
-  });
-  const discoverySecond = useQuery<ItemsResult<DiscoveryItem>>(SET_DISCOVERY, {
-    variables: { ids: discoveryChunks[1], first: discoveryChunks[1].length },
-    skip: !career || discoveryChunks[1].length === 0,
-  });
-  const discoveryThird = useQuery<ItemsResult<DiscoveryItem>>(SET_DISCOVERY, {
-    variables: { ids: discoveryChunks[2], first: discoveryChunks[2].length },
-    skip: !career || discoveryChunks[2].length === 0,
-  });
-  const discoveryFourth = useQuery<ItemsResult<DiscoveryItem>>(SET_DISCOVERY, {
-    variables: { ids: discoveryChunks[3], first: discoveryChunks[3].length },
-    skip: !career || discoveryChunks[3].length === 0,
-  });
-  const discoveryFifth = useQuery<ItemsResult<DiscoveryItem>>(SET_DISCOVERY, {
-    variables: { ids: discoveryChunks[4], first: discoveryChunks[4].length },
-    skip: !career || discoveryChunks[4].length === 0,
-  });
-  const discoveryQueries = [
-    discoveryFirst,
-    discoverySecond,
-    discoveryThird,
-    discoveryFourth,
-    discoveryFifth,
-  ];
-  const loading = discoveryQueries.some((query) => query.loading);
-  const error = discoveryQueries.find((query) => query.error)?.error;
-  const discovered = discoveryQueries.flatMap(
-    (query) => query.data?.items?.nodes ?? [],
-  );
-  const byId = new Map(discovered.map((item) => [item.id, item]));
-  const unmatchedCatalogueSets = new Set<number>();
+  const discovery = useQuery<
+    EquipmentSetDiscoveryQuery,
+    EquipmentSetDiscoveryQueryVariables
+  >(SET_DISCOVERY, career ? { variables: { career } } : skipToken);
+  const { loading, error } = discovery;
   const candidates: Candidate[] = (
-    career
-      ? setCatalogue.flatMap((set) => {
-          const expectedIds = set.itemIdsByCareer[career] ?? [];
-          if (expectedIds.length === 0) return [];
-          const resolved = expectedIds
-            .map((id) => byId.get(id))
-            .filter((item): item is DiscoveryItem =>
-              Boolean(
-                item?.itemSet &&
-                compatibleWithCareer(item.careerRestriction, career),
-              ),
-            );
-          const apiIds = [...new Set(resolved.map((item) => item.itemSet!.id))];
-          if (apiIds.length === 0) {
-            unmatchedCatalogueSets.add(set.id);
-            return [];
-          }
-          const apiId = apiIds[0];
-          const missingIds = expectedIds.filter(
-            (id) => byId.get(id)?.itemSet?.id !== apiId,
-          );
-          const incompatibleIds = expectedIds.filter((id) => {
-            const item = byId.get(id);
-            return Boolean(
-              item?.itemSet &&
-              item.itemSet.id === apiId &&
-              !compatibleWithCareer(item.careerRestriction, career),
-            );
-          });
-          return [
-            {
-              catalog: set,
-              apiId,
-              name: compactSetName(
-                resolved.find((item) => item.itemSet?.id === apiId)?.itemSet
-                  ?.name ?? `Set ${set.id}`,
-              ),
-              expectedIds,
-              missingIds,
-              incompatibleIds,
-              conflictingSetIds: apiIds.slice(1),
-              levelRequirement: Math.max(
-                ...resolved.map((item) => item.levelRequirement),
-              ),
-              renownRankRequirement: Math.max(
-                ...resolved.map((item) => item.renownRankRequirement),
-              ),
-            },
-          ];
-        })
+    career && discovery.data
+      ? armorSetsForCareer(discovery.data.armorSets, career)
       : []
-  ).toSorted(
-    (left, right) =>
-      left.levelRequirement - right.levelRequirement ||
-      left.renownRankRequirement - right.renownRankRequirement ||
-      left.catalog.tier - right.catalog.tier ||
-      left.name.localeCompare(right.name),
-  );
+  )
+    .filter(({ items }) => items.length > 0)
+    .filter(
+      // An item set listed under two armor sets is offered once.
+      ({ armorSetId }, index, all) =>
+        all.findIndex((entry) => entry.armorSetId === armorSetId) === index,
+    )
+    .map(({ armorSetId, tier, itemSet, items }) => ({
+      id: armorSetId,
+      tier,
+      apiId: itemSet.id,
+      name: compactSetName(itemSet.name),
+      pieceIds: items.map((item) => item.id),
+      levelRequirement: Math.max(...items.map((item) => item.levelRequirement)),
+      renownRankRequirement: Math.max(
+        ...items.map((item) => item.renownRankRequirement),
+      ),
+    }))
+    .toSorted(
+      (left, right) =>
+        left.levelRequirement - right.levelRequirement ||
+        left.renownRankRequirement - right.renownRankRequirement ||
+        left.tier - right.tier ||
+        left.name.localeCompare(right.name),
+    );
 
   const firstId = search.get('setA') ?? '';
   const secondId = search.get('setB') ?? '';
-  const first = candidates.find(
-    (candidate) => String(candidate.catalog.id) === firstId,
-  );
-  const second = candidates.find(
-    (candidate) => String(candidate.catalog.id) === secondId,
-  );
-  const unmatchedCatalogueSetCount = unmatchedCatalogueSets.size;
+  const first = candidates.find((candidate) => candidate.id === firstId);
+  const second = candidates.find((candidate) => candidate.id === secondId);
   const selectedIds = [
-    ...new Set([...(first?.expectedIds ?? []), ...(second?.expectedIds ?? [])]),
+    ...new Set([...(first?.pieceIds ?? []), ...(second?.pieceIds ?? [])]),
   ];
   const detailQuery = useQuery<ItemsResult<SetItem>>(SET_DETAILS, {
     variables: { ids: selectedIds, first: selectedIds.length },
     skip: !first || !second || selectedIds.length === 0,
   });
   const detailItems = detailQuery.data?.items?.nodes ?? [];
-  const candidatesForDetails = [first, second].filter(
-    (candidate): candidate is Candidate => Boolean(candidate),
+  const allItems = new Map<string, SetItem>(
+    detailItems.map((item) => [item.id, item] as const),
   );
-  const catalogueIdsByApiSet = new Map<string, Set<string>>();
-  for (const candidate of candidatesForDetails) {
-    const ids = catalogueIdsByApiSet.get(candidate.apiId) ?? new Set<string>();
-    candidate.expectedIds.forEach((id) => ids.add(id));
-    catalogueIdsByApiSet.set(candidate.apiId, ids);
-  }
-  const extraIds = [
-    ...new Set(
-      detailItems.flatMap(
-        (item) =>
-          item.itemSet?.items
-            ?.filter(
-              (member) =>
-                career &&
-                compatibleWithCareer(member.careerRestriction, career),
-            )
-            .filter(
-              (member) =>
-                !catalogueIdsByApiSet.get(item.itemSet!.id)?.has(member.id),
-            )
-            .map((member) => member.id) ?? [],
-      ),
-    ),
-  ].slice(0, 40);
-  const extrasQuery = useQuery<ItemsResult<SetItem>>(SET_EXTRA_DETAILS, {
-    variables: { ids: extraIds, first: extraIds.length },
-    skip: extraIds.length === 0,
-  });
-  const allItems = new Map<string, SetItem>([
-    ...detailItems.map((item) => [item.id, item] as const),
-    ...(extrasQuery.data?.items?.nodes ?? []).map(
-      (item) => [item.id, item] as const,
-    ),
-  ]);
 
   if (!career) {
     return (
@@ -439,32 +273,12 @@ export const EquipmentSets = ({
     return (
       <ErrorMessage customText={t('pages:equipment.setDataUnavailable')} />
     );
-  if (careerIds.length > 0 && discovered.length === 0) {
-    return (
-      <ErrorMessage customText={t('pages:equipment.setDataUnavailable')} />
-    );
-  }
 
   const setOptions = [
     { value: '', label: t('pages:equipment.chooseSet') },
     ...candidates.map((candidate) => ({
-      value: String(candidate.catalog.id),
-      label: `${
-        candidate.missingIds.length ||
-        candidate.incompatibleIds.length ||
-        candidate.conflictingSetIds.length
-          ? t('pages:equipment.indexedPieceCount', {
-              name: candidate.name,
-              count: Math.max(
-                candidate.expectedIds.length -
-                  candidate.missingIds.length -
-                  candidate.incompatibleIds.length,
-                0,
-              ),
-              total: candidate.expectedIds.length,
-            })
-          : candidate.name
-      } · ${t('pages:equipment.setRequirementSummary', {
+      value: candidate.id,
+      label: `${candidate.name} · ${t('pages:equipment.setRequirementSummary', {
         level: candidate.levelRequirement,
         rankSuffix:
           candidate.renownRankRequirement > 0
@@ -567,54 +381,8 @@ export const EquipmentSets = ({
   ];
   const loadoutSetsA = getLoadoutSets(loadoutA);
   const loadoutSetsB = getLoadoutSets(loadoutB);
-  const liveMemberIds = (candidate: Candidate | undefined): Set<string> =>
-    new Set(
-      detailItems
-        .filter((item) => item.itemSet?.id === candidate?.apiId)
-        .flatMap((item) => item.itemSet?.items ?? [])
-        .filter((member) =>
-          compatibleWithCareer(member.careerRestriction, career),
-        )
-        .map((member) => member.id),
-    );
-  const firstLiveIds = liveMemberIds(first);
-  const secondLiveIds = liveMemberIds(second);
-  const firstCatalogueMissing =
-    first?.expectedIds.filter((id) => !firstLiveIds.has(id)) ?? [];
-  const secondCatalogueMissing =
-    second?.expectedIds.filter((id) => !secondLiveIds.has(id)) ?? [];
-  const firstUnfetchedIds = [...firstLiveIds].filter((id) => !allItems.has(id));
-  const secondUnfetchedIds = [...secondLiveIds].filter(
-    (id) => !allItems.has(id),
-  );
-  const allLiveMemberIds = new Set([...firstLiveIds, ...secondLiveIds]);
-  const allCatalogueIds = new Set([
-    ...(first?.expectedIds ?? []),
-    ...(second?.expectedIds ?? []),
-  ]);
-  const additionalLiveItems = [...allLiveMemberIds].filter(
-    (id) => !allCatalogueIds.has(id),
-  );
-  const unqueriedExtraCount = Math.max(
-    additionalLiveItems.length - extraIds.length,
-    0,
-  );
-  const catalogueMismatch = Boolean(
-    firstCatalogueMissing.length ||
-    secondCatalogueMissing.length ||
-    (first &&
-      [...firstLiveIds].some((id) => !first.expectedIds.includes(id))) ||
-    (second &&
-      [...secondLiveIds].some((id) => !second.expectedIds.includes(id))),
-  );
   const comparisonIncomplete = Boolean(
-    firstUnfetchedIds.length ||
-    secondUnfetchedIds.length ||
-    unqueriedExtraCount ||
-    first?.conflictingSetIds.length ||
-    second?.conflictingSetIds.length ||
-    detailQuery.error ||
-    extrasQuery.error,
+    selectedIds.some((id) => !allItems.has(id)) || detailQuery.error,
   );
   const renderSetPieces = (
     candidate: Candidate | undefined,
@@ -669,14 +437,6 @@ export const EquipmentSets = ({
                       >
                         {item.name}
                       </Link>
-                      {candidate &&
-                        !(
-                          candidate.catalog.itemIdsByCareer[career] ?? []
-                        ).includes(item.id) && (
-                          <span className="equipment-set-unindexed">
-                            {t('pages:equipment.notInSourceIndex')}
-                          </span>
-                        )}
                       <span className="equipment-set-requirements">
                         {item.levelRequirement > 0 &&
                           t('pages:equipment.levelRequirement', {
@@ -741,18 +501,6 @@ export const EquipmentSets = ({
           })}
         </ul>
       )}
-      {candidate &&
-        ((candidate === first && firstCatalogueMissing.length > 0) ||
-          (candidate === second && secondCatalogueMissing.length > 0)) && (
-          <p className="equipment-set-warning">
-            {t('pages:equipment.catalogueSetMismatch', {
-              count:
-                candidate === first
-                  ? firstCatalogueMissing.length
-                  : secondCatalogueMissing.length,
-            })}
-          </p>
-        )}
     </section>
   );
 
@@ -792,23 +540,6 @@ export const EquipmentSets = ({
             {t('pages:equipment.noCompatibleSets')}
           </p>
         )}
-        {unmatchedCatalogueSetCount > 0 && (
-          <p className="equipment-set-data-note" role="status">
-            {t('pages:equipment.unmatchedCatalogueSetCount', {
-              count: unmatchedCatalogueSetCount,
-            })}
-          </p>
-        )}
-        {candidates.some(
-          (candidate) =>
-            candidate.missingIds.length > 0 ||
-            candidate.incompatibleIds.length > 0 ||
-            candidate.conflictingSetIds.length > 0,
-        ) && (
-          <p className="equipment-set-data-note">
-            {t('pages:equipment.catalogueCoverageNote')}
-          </p>
-        )}
       </WarhammerFilterPanel>
 
       {firstId && secondId && firstId === secondId && (
@@ -816,12 +547,9 @@ export const EquipmentSets = ({
           {t('pages:equipment.chooseDifferentSets')}
         </p>
       )}
-      {first &&
-        second &&
-        firstId !== secondId &&
-        (detailQuery.loading || extrasQuery.loading) && (
-          <progress className="progress" />
-        )}
+      {first && second && firstId !== secondId && detailQuery.loading && (
+        <progress className="progress" />
+      )}
       {first && second && firstId !== secondId && detailQuery.error && (
         <ErrorMessage
           name={detailQuery.error.name}
@@ -830,11 +558,6 @@ export const EquipmentSets = ({
       )}
       {first && second && firstId !== secondId && hasDetail && (
         <>
-          {catalogueMismatch && (
-            <div className="equipment-set-warning" role="status">
-              {t('pages:equipment.catalogueComparisonWarning')}
-            </div>
-          )}
           {comparisonIncomplete && (
             <div className="equipment-set-warning" role="status">
               {t('pages:equipment.partialComparisonWarning')}

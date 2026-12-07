@@ -7,12 +7,6 @@ import {
 import { isPercentage } from '@/utils';
 import { playerAccessibleItemOffers } from '@/utils/publicItemCosts';
 
-export type ArmorSetCatalogueRow = {
-  id: number;
-  tier: number;
-  itemIdsByCareer: Partial<Record<Career, string[]>>;
-};
-
 export type ArmorSetStatLine = {
   stat: Stat;
   value: number;
@@ -48,14 +42,27 @@ export type ArmorSetPiece = {
   soldByVendors?: {
     nodes?: readonly ArmorSetCost[] | null;
   } | null;
-  itemSet?: {
-    id: string;
-    name: string;
-    level: number;
-    items: readonly { id: string; careerRestriction: readonly Career[] }[];
-    bonuses: readonly ArmorSetBonus[];
-  } | null;
 };
+
+/** An item set in the armor set catalogue, with its pieces. */
+export type ArmorSetItemSet<Item extends ArmorSetMember = ArmorSetPiece> = {
+  id: string;
+  name: string;
+  level: number;
+  items: readonly Item[];
+  bonuses: readonly ArmorSetBonus[];
+};
+
+/** An armor set catalogue entry: one tier and the item sets it covers. */
+export type ArmorSetRow<
+  Set extends { items: readonly ArmorSetMember[] } = ArmorSetItemSet,
+> = {
+  id: string;
+  tier: number;
+  itemSets: readonly Set[];
+};
+
+type ArmorSetMember = { careerRestriction: readonly Career[] };
 
 export type ArmorSetTotals = {
   armor: number;
@@ -76,8 +83,6 @@ export type ArmorSetSummary = {
   levelRequirement: number;
   renownRankRequirement: number;
   pieces: ArmorSetPiece[];
-  /** Total number of pieces in the set usable by the career, including pieces not loaded. */
-  memberCount: number;
   bonuses: readonly ArmorSetBonus[];
   /** Flat attribute columns shown for this set, in display order. */
   statColumns: Stat[];
@@ -138,37 +143,54 @@ export const isPercentStat = (line: {
   percentage: boolean;
 }): boolean => line.percentage || isPercentage(line.stat) === '%';
 
-/** Unique catalogue item ids for a career, without the catalogue's "0" placeholders. */
-export const catalogueItemIds = (
-  catalogue: readonly ArmorSetCatalogueRow[],
+/**
+ * Whether an item set belongs to a career. Sets made for another career can
+ * still contain unrestricted jewellery, so at least one piece must name the
+ * career unless no piece is restricted at all.
+ */
+const isCareerItemSet = (
+  items: readonly ArmorSetMember[],
   career: Career,
-): string[] => [
-  ...new Set(
-    catalogue
-      .flatMap((row) => row.itemIdsByCareer[career] ?? [])
-      .filter((id) => id !== '0'),
-  ),
-];
+): boolean =>
+  items.some((item) => item.careerRestriction.includes(career)) ||
+  (items.length > 0 &&
+    items.every((item) => item.careerRestriction.length === 0));
 
-/** Set members usable by the career that are not among the loaded items. */
-export const missingSetMemberIds = (
-  items: readonly ArmorSetPiece[],
+export type CareerItemSet<Set extends { items: readonly ArmorSetMember[] }> = {
+  armorSetId: string;
+  tier: number;
+  itemSet: Set;
+  /** The set's pieces usable by the career. */
+  items: Set['items'][number][];
+};
+
+/**
+ * The catalogue's item sets for a career, each listed once under its lowest
+ * tier and with only the pieces the career can use.
+ */
+export const armorSetsForCareer = <
+  Set extends { id: string; items: readonly ArmorSetMember[] },
+>(
+  armorSets: readonly ArmorSetRow<Set>[],
   career: Career,
-): string[] => {
-  const loaded = new Set(items.map((item) => item.id));
-  return [
-    ...new Set(
-      items.flatMap(
-        (item) =>
-          item.itemSet?.items
-            .filter((member) =>
-              usableByCareer(member.careerRestriction, career),
-            )
-            .map((member) => member.id)
-            .filter((id) => !loaded.has(id)) ?? [],
-      ),
-    ),
-  ];
+): CareerItemSet<Set>[] => {
+  const byItemSet = new Map<string, CareerItemSet<Set>>();
+  for (const armorSet of armorSets) {
+    for (const itemSet of armorSet.itemSets) {
+      if (!isCareerItemSet(itemSet.items, career)) continue;
+      const existing = byItemSet.get(itemSet.id);
+      if (existing && existing.tier <= armorSet.tier) continue;
+      byItemSet.set(itemSet.id, {
+        armorSetId: armorSet.id,
+        tier: armorSet.tier,
+        itemSet,
+        items: itemSet.items.filter((item) =>
+          usableByCareer(item.careerRestriction, career),
+        ),
+      });
+    }
+  }
+  return [...byItemSet.values()];
 };
 
 const sumTotals = (
@@ -226,62 +248,35 @@ const sumTotals = (
 };
 
 /**
- * Groups a career's set pieces into sets, ordered by tier and then by item
- * set level (ascending). Set membership comes from the item's own set; the
- * catalogue only provides the tier.
+ * A career's armor sets grouped by catalogue tier, ordered within a tier by
+ * renown, item set level, level requirement and name.
  */
 export const summarizeArmorSets = (
-  catalogue: readonly ArmorSetCatalogueRow[],
-  items: readonly ArmorSetPiece[],
+  armorSets: readonly ArmorSetRow[],
   career: Career,
 ): ArmorSetTier[] => {
-  const tierByItemId = new Map<string, number>();
-  for (const row of catalogue) {
-    for (const id of row.itemIdsByCareer[career] ?? []) {
-      if (!tierByItemId.has(id)) tierByItemId.set(id, row.tier);
-    }
-  }
-
-  const piecesBySet = new Map<string, Map<string, ArmorSetPiece>>();
-  for (const item of items) {
-    if (!item.itemSet || !usableByCareer(item.careerRestriction, career))
-      continue;
-    const pieces = piecesBySet.get(item.itemSet.id) ?? new Map();
-    pieces.set(item.id, item);
-    piecesBySet.set(item.itemSet.id, pieces);
-  }
-
   const sets: ArmorSetSummary[] = [];
-  for (const [id, pieceMap] of piecesBySet) {
-    const pieces = [...pieceMap.values()].toSorted(
+  for (const { tier, itemSet, items } of armorSetsForCareer(
+    armorSets,
+    career,
+  )) {
+    if (items.length === 0) continue;
+    const pieces = items.toSorted(
       (left, right) =>
         slotRank(left.slot) - slotRank(right.slot) ||
         left.name.localeCompare(right.name),
     );
-    const tiers = pieces
-      .map((piece) => tierByItemId.get(piece.id))
-      .filter((tier): tier is number => tier !== undefined);
-    // Only sets that the catalogue knows about are listed.
-    if (tiers.length === 0) continue;
-
-    const itemSet = pieces.find((piece) => piece.itemSet)!.itemSet!;
     const statColumns = ARMOR_SET_STAT_COLUMNS.filter((stat) =>
       pieces.some((piece) =>
         piece.stats.some((line) => line.stat === stat && !isPercentStat(line)),
       ),
     );
-    const memberIds = new Set([
-      ...pieces.map((piece) => piece.id),
-      ...itemSet.items
-        .filter((member) => usableByCareer(member.careerRestriction, career))
-        .map((member) => member.id),
-    ]);
 
     sets.push({
-      id,
+      id: itemSet.id,
       name: itemSet.name,
       level: itemSet.level,
-      tier: Math.min(...tiers),
+      tier,
       levelRequirement: Math.max(
         ...pieces.map((piece) => piece.levelRequirement),
       ),
@@ -289,7 +284,6 @@ export const summarizeArmorSets = (
         ...pieces.map((piece) => piece.renownRankRequirement),
       ),
       pieces,
-      memberCount: memberIds.size,
       bonuses: itemSet.bonuses.toSorted(
         (left, right) => left.itemsRequired - right.itemsRequired,
       ),
