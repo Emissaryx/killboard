@@ -16,12 +16,57 @@ const signIn = () => {
   refreshSession();
 };
 
+const character = (id: string, name: string) => ({
+  __typename: 'Character' as const,
+  id,
+  name,
+  career: Career.BlackOrc,
+  level: 40,
+  renownRank: 80,
+});
+
+const gameAccounts = (
+  accounts: {
+    name: string | null;
+    characters: ReturnType<typeof character>[];
+  }[],
+) => ({
+  request: { query: MY_CHARACTERS },
+  result: {
+    data: {
+      me: {
+        __typename: 'Viewer',
+        gameAccounts: accounts.map((account) => ({
+          __typename: 'GameAccount',
+          ...account,
+        })),
+      },
+    },
+  },
+});
+
+// Each account's characters come sorted by name from the API.
+const twoAccounts = () =>
+  gameAccounts([
+    { name: 'Main', characters: [character('2', 'Zed')] },
+    { name: null, characters: [] },
+    { name: 'Alt', characters: [character('1', 'Abe')] },
+  ]);
+
+// The character links in page order.
+const names = () =>
+  screen
+    .getAllByRole('link')
+    .filter((link) => link.getAttribute('href')?.startsWith('/character/'))
+    .map((link) => link.textContent);
+
 const renderPage = (
   mocks: ComponentProps<typeof MockedProvider>['mocks'] = [],
+  path = '/my-characters',
 ) =>
   render(
     <MockedProvider mocks={mocks}>
-      <MemoryRouter initialEntries={['/my-characters']}>
+      <MemoryRouter initialEntries={[path]}>
         <MyCharacters />
       </MemoryRouter>
     </MockedProvider>,
@@ -44,29 +89,10 @@ describe('My Characters', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it("lists the signed-in user's characters", async () => {
+  it('lists the characters of a single account without view tabs', async () => {
     signIn();
     renderPage([
-      {
-        request: { query: MY_CHARACTERS },
-        result: {
-          data: {
-            me: {
-              __typename: 'Viewer',
-              characters: [
-                {
-                  __typename: 'Character',
-                  id: '1',
-                  name: 'Grimgor',
-                  career: Career.BlackOrc,
-                  level: 40,
-                  renownRank: 80,
-                },
-              ],
-            },
-          },
-        },
-      },
+      gameAccounts([{ name: 'Main', characters: [character('1', 'Grimgor')] }]),
     ]);
 
     const link = await screen.findByRole('link', { name: 'Grimgor' });
@@ -74,6 +100,39 @@ describe('My Characters', () => {
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'By account' })).toBeNull();
+  });
+
+  it('groups the characters by account', async () => {
+    signIn();
+    renderPage([twoAccounts()]);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Main' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Account 2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No characters on this account yet.'),
+    ).toBeInTheDocument();
+    expect(names()).toEqual(['Zed', 'Abe']);
+    expect(screen.getByRole('link', { name: 'By account' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('lists every character in one list by name', async () => {
+    signIn();
+    renderPage([twoAccounts()], '/my-characters?view=all');
+
+    await screen.findByRole('link', { name: 'Abe' });
+    expect(screen.queryByRole('heading', { name: 'Main' })).toBeNull();
+    expect(names()).toEqual(['Abe', 'Zed']);
+    expect(
+      screen.getByRole('link', { name: 'All characters' }),
+    ).toHaveAttribute('aria-current', 'page');
   });
 
   it('says so when the accounts cannot be read', async () => {

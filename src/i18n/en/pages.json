@@ -916,7 +916,14 @@
     "accountsUnavailable": "Your accounts can't be read right now. Try again shortly.",
     "name": "Name",
     "level": "Level",
-    "renownRank": "Renown Rank"
+    "renownRank": "Renown Rank",
+    "views": "Character lists",
+    "view": {
+      "accounts": "By account",
+      "all": "All characters"
+    },
+    "unnamedAccount": "Account {{number}}",
+    "noCharactersOnAccount": "No characters on this account yet."
   },
   "authCallback": {
     "title": "Sign in",

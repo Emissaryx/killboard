@@ -7,15 +7,25 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** The `Byte` scalar type represents a signed 8-bit integer. */
   Byte: { input: any; output: any; }
+  /** The `DateTime` scalar type represents a date and time with time zone offset information. */
   DateTime: { input: any; output: any; }
+  /** The `Duration` scalar type represents a duration of time. */
   Duration: { input: any; output: any; }
+  /** The `Long` scalar type represents a signed 64-bit integer. */
   Long: { input: any; output: any; }
+  /** The `Short` scalar type represents a signed 16-bit integer. */
   Short: { input: any; output: any; }
+  /** The `URL` scalar type represents a Uniform Resource Locator (URL) as defined by RFC 3986. */
   URL: { input: any; output: any; }
+  /** The `UnsignedByte` scalar type represents an unsigned 8-bit integer. */
   UnsignedByte: { input: any; output: any; }
+  /** The `UnsignedInt` scalar type represents an unsigned 32-bit integer. */
   UnsignedInt: { input: any; output: any; }
+  /** The `UnsignedLong` scalar type represents an unsigned 64-bit integer. */
   UnsignedLong: { input: any; output: any; }
+  /** The `UnsignedShort` scalar type represents an unsigned 16-bit integer. */
   UnsignedShort: { input: any; output: any; }
 };
 
@@ -1127,6 +1137,15 @@ export type FloatOperationFilterInput = {
   nin?: InputMaybe<Array<InputMaybe<Scalars['Float']['input']>>>;
   nlt?: InputMaybe<Scalars['Float']['input']>;
   nlte?: InputMaybe<Scalars['Float']['input']>;
+};
+
+/** One of the signed-in user's game accounts */
+export type GameAccount = {
+  __typename?: 'GameAccount';
+  /** The account's characters, by name */
+  characters: Array<Character>;
+  /** The name the user signs in to the game with, when their account gives it */
+  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type GameObject = SearchContent & {
@@ -4532,6 +4551,8 @@ export type Viewer = {
   __typename?: 'Viewer';
   /** The characters of the user's game accounts on this server, by name */
   characters: Array<Character>;
+  /** The user's game accounts on this server, in the order their account lists them, each with its characters by name */
+  gameAccounts: Array<GameAccount>;
 };
 
 /** Activities in a War Journal entry */

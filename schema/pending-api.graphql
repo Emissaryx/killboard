@@ -1,0 +1,24 @@
+# API fields the killboard uses before the production API serves them
+# (WarEmu MR !690 / !691, me.gameAccounts). Delete each definition once
+# production has it: codegen fails on a type that is defined twice.
+
+"""
+One of the signed-in user's game accounts
+"""
+type GameAccount {
+  """
+  The name the user signs in to the game with, when their account gives it
+  """
+  name: String
+  """
+  The account's characters, by name
+  """
+  characters: [Character!]!
+}
+
+extend type Viewer {
+  """
+  The user's game accounts on this server, in the order their account lists them, each with its characters by name
+  """
+  gameAccounts: [GameAccount!]!
+}
