@@ -292,6 +292,22 @@ describe('My Character', () => {
                         ],
                       },
                     },
+                    {
+                      __typename: 'CharacterInfluence',
+                      influence: 900,
+                      tier1Claimed: true,
+                      tier2Claimed: true,
+                      tier3Claimed: true,
+                      chapter: {
+                        __typename: 'Chapter',
+                        id: '2',
+                        name: 'Chapter 2',
+                        tier1Influence: 100,
+                        tier2Influence: 300,
+                        tier3Influence: 600,
+                        warJournalEntries: [],
+                      },
+                    },
                   ],
                 },
               },
@@ -309,6 +325,9 @@ describe('My Character', () => {
     expect(within(row).getByText('Claimed')).toBeInTheDocument();
     expect(within(row).getByText('Ready to claim')).toBeInTheDocument();
     expect(within(row).getByText('350 / 600')).toBeInTheDocument();
+    // Influence past the chapter's last reward is shown as the last reward's.
+    const finished = screen.getByText('Chapter 2').closest('tr')!;
+    expect(within(finished).getByText('600 / 600')).toBeInTheDocument();
   });
 
   it('signs out when the token lacks the character data scope', async () => {
