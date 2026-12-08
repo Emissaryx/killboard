@@ -15,6 +15,7 @@ import {
   emptySideStats,
   localHoursFromHourOfWeek,
   rankBy,
+  roleFocusOf,
   rvrBattlefields,
   summarizeDungeonRuns,
   summarizeScenarios,
@@ -105,18 +106,27 @@ export type AccountDungeonRuns = {
   totalRuns: number;
 };
 
-/** How each deed went against both sides over some scenarios. */
+/**
+ * How each deed went against both sides over some scenarios. Healing counts
+ * only the scenarios a healer career spent healing, more than damaging, so
+ * games on other characters or in a damage spec don't count against it.
+ */
 export type ScenarioSides = {
-  /** Scenarios counted. */
+  /** Scenarios counted, for any deed. */
   played: number;
   deeds: Record<AccountDeed, SideStats>;
 };
 
 /** One row of a scenario's scoreboard, with the deeds counted on it. */
-export type SideEntry = { team: number; characterId: string } & Record<
-  AccountDeed,
-  number
->;
+export type SideEntry = {
+  team: number;
+  characterId: string;
+  career: Career | null;
+} & Record<AccountDeed, number>;
+
+/** Whether the character's own scoreboard row counts towards a deed. */
+const countsFor = (deed: AccountDeed, entry: SideEntry): boolean =>
+  deed !== 'healingOthers' || roleFocusOf(entry.career, entry) === 'healer';
 
 const emptyScenarioSides = (): ScenarioSides => ({
   played: 0,
@@ -139,7 +149,9 @@ export const scenarioSides = (
     if (!entry) continue;
     sides.played += 1;
     for (const deed of accountDeeds) {
-      addScenarioSide(sides.deeds[deed], entries, entry, (e) => e[deed]);
+      if (countsFor(deed, entry)) {
+        addScenarioSide(sides.deeds[deed], entries, entry, (e) => e[deed]);
+      }
     }
   }
   return sides;
@@ -155,6 +167,7 @@ export const addScenarioSides = (
     for (const deed of accountDeeds) {
       const into = sum.deeds[deed];
       const from = sides.deeds[deed];
+      into.played += from.played;
       into.total += from.total;
       into.teamTotal += from.teamTotal;
       into.topOnTeam += from.topOnTeam;
@@ -306,6 +319,7 @@ export const sideEntries = (game: YearInReviewScenario): SideEntry[] =>
   game.entries.map((e) => ({
     team: e.team,
     characterId: e.character.id,
+    career: e.character.career ?? null,
     damage: e.damage,
     healingOthers: e.healingOthers,
     protectionOthers: e.protectionOthers,

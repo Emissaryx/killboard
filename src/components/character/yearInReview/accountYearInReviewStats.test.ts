@@ -102,11 +102,13 @@ const row = (
   characterId: string,
   team: number,
   healingOthers: number,
+  { career = Career.Zealot, damage = 0 } = {},
 ): SideEntry => ({
   characterId,
   team,
+  career,
   healingOthers,
-  damage: 0,
+  damage,
   protectionOthers: 0,
   deathBlows: 0,
 });
@@ -185,6 +187,7 @@ describe('scenarioSides', () => {
     );
     expect(sides.played).toBe(2);
     expect(sides.deeds.healingOthers).toEqual({
+      played: 2,
       total: 400,
       teamTotal: 900,
       topOnTeam: 1,
@@ -192,6 +195,33 @@ describe('scenarioSides', () => {
       beatEnemyBest: 1,
     });
     expect(sides.deeds.damage.topOnTeam).toBe(0);
+  });
+
+  it('counts healing only from a healer career’s games spent healing', () => {
+    const healer = scenarioSides(
+      [
+        // Healing.
+        [row('me', 0, 300, { damage: 100 }), row('a', 0, 100)],
+        // In a damage spec: top healer on the side, but not healing.
+        [row('me', 0, 200, { damage: 900 }), row('a', 0, 100)],
+      ],
+      'me',
+    );
+    expect(healer.played).toBe(2);
+    expect(healer.deeds.healingOthers).toMatchObject({
+      played: 1,
+      total: 300,
+      topOnTeam: 1,
+    });
+    expect(healer.deeds.damage.played).toBe(2);
+
+    // A damage career out-healing their side doesn't count either.
+    const witchHunter = scenarioSides(
+      [[row('me', 0, 300, { career: Career.WitchHunter }), row('a', 0, 100)]],
+      'me',
+    );
+    expect(witchHunter.deeds.healingOthers.played).toBe(0);
+    expect(witchHunter.deeds.damage.played).toBe(1);
   });
 
   it('adds up every character’s, unless one’s scenarios did not load', () => {

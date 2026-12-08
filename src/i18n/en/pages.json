@@ -992,7 +992,7 @@
       "healer": {
         "title": "Keeping them standing",
         "caption": "healing on your allies",
-        "top": "Top healer on your side in {{top}} of {{played}} scenarios.",
+        "top": "Top healer on your side in {{top}} of the {{played}} scenarios you spent healing.",
         "share": "Your side's healing",
         "beat": "Out-healed their best",
         "best": "Best game: {{value}} healing in {{name}}."
