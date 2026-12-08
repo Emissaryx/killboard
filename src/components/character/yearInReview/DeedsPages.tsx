@@ -105,7 +105,7 @@ export const DeedsPage = ({
   const [search] = useSearchParams();
   const key = 'pages:yearInReview.account.deeds';
   const flavour = deedFlavour[deed];
-  const side = sides && sides.played > 0 ? sides.deeds[deed] : null;
+  const side = sides && sides.deeds[deed].played > 0 ? sides.deeds[deed] : null;
   const facts = [
     ...(split
       ? [
@@ -163,11 +163,11 @@ export const DeedsPage = ({
         <img className="tome-diamonds" src="/images/tome/diamonds.png" alt="" />
         <p className="year-in-review-big">{formatDeed(deed, totals[deed])}</p>
         <p className="year-in-review-big-caption">{t(`${flavour}.caption`)}</p>
-        {side && sides && (
+        {side && (
           <p className="year-in-review-lead">
             {t(`${flavour}.top`, {
               top: formatNumber(side.topOnTeam),
-              played: formatNumber(sides.played),
+              played: formatNumber(side.played),
             })}
           </p>
         )}

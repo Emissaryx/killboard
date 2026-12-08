@@ -204,6 +204,8 @@ export type RoleMetric = (typeof roleMetrics)[number];
 
 /** How a character's share of something compares with both sides'. */
 export type SideStats = {
+  /** Scenarios counted. */
+  played: number;
   total: number;
   /** The character's whole side, the character included. */
   teamTotal: number;
@@ -216,6 +218,7 @@ export type SideStats = {
 };
 
 export const emptySideStats = (): SideStats => ({
+  played: 0,
   total: 0,
   teamTotal: 0,
   topOnTeam: 0,
@@ -244,6 +247,7 @@ export const addScenarioSide = <E extends { team: unknown }>(
       enemyBest = Math.max(enemyBest, value(other));
     }
   }
+  stats.played += 1;
   stats.total += mine;
   if (mine > 0 && mine >= teamBest) stats.topOnTeam += 1;
   if (enemyBest > 0) {
