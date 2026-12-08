@@ -1000,7 +1000,7 @@
       "tank": {
         "title": "Holding the line",
         "caption": "damage prevented for your allies",
-        "top": "Top protector on your side in {{top}} of {{played}} scenarios.",
+        "top": "Top protector on your side in {{top}} of the {{played}} scenarios you tanked.",
         "share": "Your side's protection",
         "beat": "Out-guarded their best",
         "best": "Best game: {{value}} protection in {{name}}."
