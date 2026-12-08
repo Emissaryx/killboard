@@ -47,6 +47,7 @@ import { StorylineActivity } from '@/pages/StorylineActivity';
 import { InstanceStatistics } from '@/pages/InstanceStatistics';
 import { Instance } from '@/pages/Instance';
 import { Events } from '@/pages/Events';
+import { CloakGallery } from '@/pages/CloakGallery';
 import { MyCharacter } from '@/pages/MyCharacter';
 import { MyCharacters } from '@/pages/MyCharacters';
 import { MyYearInReview } from '@/pages/MyYearInReview';
@@ -158,6 +159,7 @@ const appRoutes = (
     <Route path="/zones" element={<Zones />} />
     <Route path="/zone/:id" element={<Zone />} />
 
+    <Route path="/cloak-gallery" element={<CloakGallery />} />
     <Route path="/items" element={<Items />} />
     <Route path="/items/armor-sets" element={<Items armorSets />} />
     <Route path="/equipment" element={<RedirectKeepingSearch to="/items" />} />
