@@ -67,7 +67,10 @@ export const MyCharacterInfluence = ({ id }: { id: string }): ReactElement => {
     return <ErrorMessage name={error.name} message={error.message} />;
   }
 
-  const influences = data?.me.character?.influences ?? [];
+  // Influence in a chapter the world no longer has means nothing to show.
+  const influences = (data?.me.character?.influences ?? []).filter(
+    (entry) => entry.chapter != null,
+  );
   if (influences.length === 0) {
     return <p>{t('myCharacter.influence.none')}</p>;
   }
