@@ -104,6 +104,10 @@ export const MyCharacterInfluence = ({ id }: { id: string }): ReactElement => {
                   },
                 ];
           const max = chapter?.tier3Influence ?? 0;
+          // The server doesn't always stop counting at the chapter's last
+          // reward.
+          const influence =
+            max > 0 ? Math.min(entry.influence, max) : entry.influence;
           // A chapter's influence is earned in its War Journal entry.
           const journalEntry = chapter?.warJournalEntries[0];
           const name = chapter?.name ?? '?';
@@ -126,17 +130,17 @@ export const MyCharacterInfluence = ({ id }: { id: string }): ReactElement => {
                   <>
                     <progress
                       className="progress is-small is-primary mb-1"
-                      value={Math.min(entry.influence, max)}
+                      value={influence}
                       max={max}
                     />
-                    {entry.influence} / {max}
+                    {influence} / {max}
                   </>
                 ) : (
-                  entry.influence
+                  influence
                 )}
               </td>
               {tiers.map(({ claimed, needed }, tier) => {
-                const state = tierState(claimed, entry.influence, needed);
+                const state = tierState(claimed, influence, needed);
                 return (
                   <td key={tier} className={TIER_CLASS[state]}>
                     {t(`myCharacter.influence.${state}`)}
