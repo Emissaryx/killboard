@@ -3,6 +3,7 @@ import {
   type ReactElement,
   type ReactNode,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -298,6 +299,28 @@ export const YearInReviewTome = ({
   useEffect(() => {
     if (onOpen && opening) onOpen(opening.split(','));
   }, [onOpen, opening]);
+
+  // The pictures of those sections, fetched ahead: a loading screen is a
+  // large picture, which fetched only once its spread opened came in well
+  // after the page had turned.
+  const readying = opening.split(',');
+  const pictures = [
+    ...new Set(
+      spreads
+        .filter((s) => readying.includes(s.section.id) && s.backdrop)
+        .map((s) => s.backdrop?.src ?? ''),
+    ),
+  ].join(',');
+  const fetched = useRef(new Map<string, HTMLImageElement>());
+  useEffect(() => {
+    if (!pictures) return;
+    for (const src of pictures.split(',')) {
+      if (fetched.current.has(src)) continue;
+      const image = new Image();
+      image.src = src;
+      fetched.current.set(src, image);
+    }
+  }, [pictures]);
 
   const hrefFor = (id: string | null): string => {
     const next = new URLSearchParams(search);
