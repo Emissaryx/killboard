@@ -3067,8 +3067,8 @@ export type OwnedCharacter = {
   renownForRank?: Maybe<Scalars['UnsignedInt']['output']>;
   /** Rested experience: experience the character gains doubled, up to this much */
   restXp: Scalars['UnsignedInt']['output'];
-  /** Tome of Knowledge entries the character has unlocked, by id */
-  tomeUnlocks: Array<TomeOfKnowledgeEntry>;
+  /** Tome of Knowledge entries the character has unlocked, by id; an unlock of an entry no longer in the world data is left out */
+  tomeUnlocks?: Maybe<TomeUnlocksConnection>;
   /** Experience gained towards the next level */
   xp: Scalars['UnsignedInt']['output'];
   /** Experience the current level takes to the next; null at the last level */
@@ -3096,6 +3096,10 @@ export type OwnedCharacterQuestsArgs = {
 
 /** One of the signed-in user's characters, with what only its owner may see */
 export type OwnedCharacterTomeUnlocksArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
   where?: InputMaybe<TomeOfKnowledgeEntryFilterInput>;
 };
 
@@ -5028,6 +5032,28 @@ export enum TomeOfKnowledgeSection {
   WarJournal = 'WAR_JOURNAL',
   ZoneMaps = 'ZONE_MAPS'
 }
+
+/** A connection to a list of items. */
+export type TomeUnlocksConnection = {
+  __typename?: 'TomeUnlocksConnection';
+  /** A list of edges. */
+  edges?: Maybe<Array<TomeUnlocksEdge>>;
+  /** A flattened list of the nodes. */
+  nodes?: Maybe<Array<TomeOfKnowledgeEntry>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** Identifies the total count of items in the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** An edge in a connection. */
+export type TomeUnlocksEdge = {
+  __typename?: 'TomeUnlocksEdge';
+  /** A cursor for use in pagination. */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge. */
+  node: TomeOfKnowledgeEntry;
+};
 
 export enum TradeSkill {
   Apothecary = 'APOTHECARY',
