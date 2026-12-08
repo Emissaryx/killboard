@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { WarhammerPanel } from '@/components/global/WarhammerPanel';
 import { PAGE_PARAM } from './YearInReviewTome';
-import { spreadImage } from './spreadImage';
 
 /** Where the picture says it came from. */
 export const SHARE_SITE = 'killboard.returnofreckoning.com';
@@ -61,7 +60,11 @@ export const ShareSpread = ({
       return;
     }
     setPicture({ state: 'drawing' });
-    spreadImage(tome, `${caption} · ${SHARE_SITE}`)
+    // The capture is only fetched once someone shares, not with every page.
+    import('./spreadImage')
+      .then(({ spreadImage }) =>
+        spreadImage(tome, `${caption} · ${SHARE_SITE}`),
+      )
       .then((blob) =>
         setPicture({ state: 'ready', blob, url: URL.createObjectURL(blob) }),
       )

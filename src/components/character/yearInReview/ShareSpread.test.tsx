@@ -49,13 +49,14 @@ describe('ShareSpread', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(drawn).toHaveBeenCalledWith(
-      tome,
-      `Falinsiel: 2026 in Review · ${SHARE_SITE}`,
-    );
+    expect(screen.getByText('Drawing the spread…')).toBeInTheDocument();
     expect(await screen.findByRole('img')).toHaveAttribute(
       'src',
       'blob:spread',
+    );
+    expect(drawn).toHaveBeenCalledWith(
+      tome,
+      `Falinsiel: 2026 in Review · ${SHARE_SITE}`,
     );
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
       'download',
