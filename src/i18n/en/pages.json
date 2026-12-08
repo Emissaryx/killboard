@@ -1208,6 +1208,7 @@
         "rvr": "In RvR",
         "scenarios": "In scenarios",
         "none": "No character's battles could be counted.",
+        "uncounted": "{{names}} could not be counted just now. Try again later.",
         "games": "Best games: {{deed}}",
         "noGames": "None of your scenarios had any."
       },

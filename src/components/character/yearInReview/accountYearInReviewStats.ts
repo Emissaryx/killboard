@@ -246,6 +246,14 @@ export const deedRanking = (
     .sort((a, b) => b.value - a.value);
 
 /**
+ * The characters who fought but whose battle totals could not be loaded,
+ * so the deeds can't count them.
+ */
+export const uncountedDeeds = (
+  active: readonly AccountCharacterYear[],
+): AccountCharacterYear[] => active.filter((year) => year.battle == null);
+
+/**
  * The character's skirmishes in the year: from their battle totals, or added
  * up from the months when the totals are missing; null when neither loaded.
  */
