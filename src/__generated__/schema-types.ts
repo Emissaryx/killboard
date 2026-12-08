@@ -113,6 +113,8 @@ export type ActiveCharacterHourFilterInput = {
   /** Level during the hour */
   level?: InputMaybe<UnsignedByteOperationFilterInput>;
   or?: InputMaybe<Array<ActiveCharacterHourFilterInput>>;
+  /** Realm of the career */
+  realm?: InputMaybe<CareerRealmOperationFilterInput>;
 };
 
 export type ActiveCharactersPoint = {
@@ -366,6 +368,13 @@ export type CareerMaskOperationFilterInput = {
   nin?: InputMaybe<Array<CareerMaskFlagsInput>>;
 };
 
+export type CareerRealmOperationFilterInput = {
+  eq?: InputMaybe<Realm>;
+  in?: InputMaybe<Array<Realm>>;
+  neq?: InputMaybe<Realm>;
+  nin?: InputMaybe<Array<Realm>>;
+};
+
 export type Chapter = SearchContent & {
   __typename?: 'Chapter';
   id: Scalars['ID']['output'];
@@ -473,6 +482,14 @@ export type Character = SearchContent & {
   showCloakHeraldry: Scalars['Boolean']['output'];
   /** Whether the character shows its helm */
   showHelm: Scalars['Boolean']['output'];
+  /** The character's skirmish scoreboard entries added up over the skirmishes matching `where`, for example a period, or only RvR with `scenarioId: { eq: "0" }`. */
+  skirmishTotals: SkirmishScoreboardTotals;
+};
+
+
+/** Info about a character */
+export type CharacterSkirmishTotalsArgs = {
+  where?: InputMaybe<SkirmishFilterInput>;
 };
 
 export type CharacterFilterInput = {
@@ -2651,6 +2668,21 @@ export type KillGuildLeaderboardEntry = {
   rank: Scalars['Int']['output'];
 };
 
+export type KillHourFilterInput = {
+  and?: InputMaybe<Array<KillHourFilterInput>>;
+  /** Career of the killer */
+  killerCareer?: InputMaybe<CareerLineOperationFilterInput>;
+  /** Realm of the killer */
+  killerRealm?: InputMaybe<CareerRealmOperationFilterInput>;
+  or?: InputMaybe<Array<KillHourFilterInput>>;
+  /** Whether the killer did all the damage */
+  solo?: InputMaybe<BooleanOperationFilterInput>;
+  /** Career of the victim */
+  victimCareer?: InputMaybe<CareerLineOperationFilterInput>;
+  /** Realm of the victim */
+  victimRealm?: InputMaybe<CareerRealmOperationFilterInput>;
+};
+
 export type KillLeaderboardEntry = {
   __typename?: 'KillLeaderboardEntry';
   /** Character information */
@@ -2843,6 +2875,19 @@ export type LiveEvent = Event & SearchContent & {
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   startTime: Scalars['DateTime']['output'];
+};
+
+export type LiveEventFilterInput = {
+  and?: InputMaybe<Array<LiveEventFilterInput>>;
+  /** When it ends */
+  endTime?: InputMaybe<DateTimeOperationFilterInput>;
+  /** Live event Id */
+  id?: InputMaybe<IdOperationFilterInput>;
+  /** Name */
+  name?: InputMaybe<StringOperationFilterInput>;
+  or?: InputMaybe<Array<LiveEventFilterInput>>;
+  /** When it starts */
+  startTime?: InputMaybe<DateTimeOperationFilterInput>;
 };
 
 /** A live event started or ended */
@@ -3269,7 +3314,7 @@ export type Query = {
   __typename?: 'Query';
   /** Get an ability by its ID. */
   ability?: Maybe<AbilityInfo>;
-  /** Number of characters participating in one or more kills, per hour. The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been processed, which happens shortly after they end. The characters counted can be narrowed with the where filter (for example where: { career: { eq: BRIGHT_WIZARD }, level: { gte: 40 } }). */
+  /** Number of characters participating in one or more kills, per hour. The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been processed, which happens shortly after they end. The characters counted can be narrowed with the where filter (for example where: { realm: { eq: ORDER }, level: { gte: 40 } }). */
   activeCharactersSeries: Array<ActiveCharactersPoint>;
   /** Get one Old World Armory armor set by Id */
   armorSet?: Maybe<ArmorSet>;
@@ -3322,11 +3367,11 @@ export type Query = {
   kills?: Maybe<KillsConnection>;
   /** Where kills happened on the map of a zone or a scenario instance, counted in a 64 by 64 grid over the map. Either zoneId or instanceId is needed; the kills counted can be narrowed with the where filter (for example where: { time: { gte: "2008-09-18T00:00:00Z" } }) */
   killsHeatmap: Array<KillsHeatmapPoint>;
-  /** Number of kills recorded per hour, counting every kill rather than the characters taking part in them (see activeCharactersSeries for those). The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been counted, which happens shortly after they end, so an hour without a point hasn't been counted yet, while a point with a total of 0 is an hour without kills. */
+  /** Number of kills recorded per hour, counting every kill rather than the characters taking part in them (see activeCharactersSeries for those). The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been counted, which happens shortly after they end, so an hour without a point hasn't been counted yet, while a point with a total of 0 is an hour without kills. The kills counted can be narrowed with the where filter (for example where: { killerRealm: { eq: ORDER }, victimCareer: { eq: CHOSEN }, solo: { eq: true } }). */
   killsSeries: Array<KillsPoint>;
   /** Get one live event, if it is enabled */
   liveEvent?: Maybe<LiveEvent>;
-  /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. */
+  /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. The live events returned can be narrowed with the where filter (for example where: { name: { contains: "warfront" } }). */
   liveEvents: Array<LiveEvent>;
   /** The signed-in user. Needs a WarAccounts access token with the game_accounts:read scope (Authorization: Bearer). */
   me: Viewer;
@@ -3386,7 +3431,6 @@ export type QueryAbilityArgs = {
 
 export type QueryActiveCharactersSeriesArgs = {
   from: Scalars['DateTime']['input'];
-  realm?: InputMaybe<Realm>;
   to: Scalars['DateTime']['input'];
   where?: InputMaybe<ActiveCharacterHourFilterInput>;
 };
@@ -3588,11 +3632,8 @@ export type QueryKillsHeatmapArgs = {
 
 export type QueryKillsSeriesArgs = {
   from: Scalars['DateTime']['input'];
-  killerCareer?: InputMaybe<Career>;
-  realm?: InputMaybe<Realm>;
-  soloOnly?: Scalars['Boolean']['input'];
   to: Scalars['DateTime']['input'];
-  victimCareer?: InputMaybe<Career>;
+  where?: InputMaybe<KillHourFilterInput>;
 };
 
 
@@ -3604,6 +3645,7 @@ export type QueryLiveEventArgs = {
 export type QueryLiveEventsArgs = {
   from: Scalars['DateTime']['input'];
   to: Scalars['DateTime']['input'];
+  where?: InputMaybe<LiveEventFilterInput>;
 };
 
 
@@ -4675,7 +4717,10 @@ export type SkirmishTopGuild = {
 /** A connection to a list of items. */
 export type SkirmishesConnection = {
   __typename?: 'SkirmishesConnection';
-  /** The scoreboard entries of the character given as `characterId`, added up across all matching skirmishes. Null without `characterId`. */
+  /**
+   * The scoreboard entries of the character given as `characterId`, added up across all matching skirmishes. Null without `characterId`.
+   * @deprecated Use Character.skirmishTotals instead
+   */
   characterScoreboardTotals?: Maybe<SkirmishScoreboardTotals>;
   /** A list of edges. */
   edges?: Maybe<Array<SkirmishesEdge>>;
