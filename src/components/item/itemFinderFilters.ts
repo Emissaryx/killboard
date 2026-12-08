@@ -78,6 +78,7 @@ export const itemFinderFilters = (
   const levelRange = numericRange(search, 'levelMin', 'levelMax');
   const renownRange = numericRange(search, 'renownMin', 'renownMax');
   const itemLevelRange = numericRange(search, 'itemLevelMin', 'itemLevelMax');
+  const stats = itemFinderStats(search);
   const result: ItemFilterInput = {
     ...idOrName,
     ...(type && type !== 'all' ? { type: { eq: type as ItemType } } : {}),
@@ -96,6 +97,14 @@ export const itemFinderFilters = (
       : {}),
     ...(Object.keys(itemLevelRange).length
       ? { itemLevel: itemLevelRange }
+      : {}),
+    // Items with every selected stat.
+    ...(stats.length
+      ? {
+          and: stats.map((stat) => ({
+            stats: { some: { stat: { eq: stat } } },
+          })),
+        }
       : {}),
     ...(matchingSetItemIds == null
       ? {}

@@ -116,9 +116,10 @@ const getPeriodFilters = (search: URLSearchParams, defaultPeriod: string) => {
   return { time: {} };
 };
 
+// Solo kills: the killer did all the damage.
 const getSoloKillsFilters = (search: URLSearchParams) => {
   if (search.get('soloOnly') === 'true') {
-    return { soloOnly: true };
+    return { damagePercent: { eq: 100 } };
   }
 
   return {};

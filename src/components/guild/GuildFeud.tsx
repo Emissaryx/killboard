@@ -17,8 +17,13 @@ const GUILD_FEUD = gql`
     $time: DateTimeOperationFilterInput
   ) {
     kills(
-      guildFeudFilter: { guild1Id: $guild1Id, guild2Id: $guild2Id }
-      where: { time: $time }
+      where: {
+        time: $time
+        or: [
+          { killerGuildId: { eq: $guild1Id }, victimGuildId: { eq: $guild2Id } }
+          { killerGuildId: { eq: $guild2Id }, victimGuildId: { eq: $guild1Id } }
+        ]
+      }
       first: $first
       last: $last
       before: $before

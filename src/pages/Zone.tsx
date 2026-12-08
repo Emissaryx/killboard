@@ -61,8 +61,8 @@ const ZONE = gql`
 `;
 
 const ZONE_HEATMAP_OVERLAY = gql`
-  query GetZoneHeatmapOverlay($id: ID, $from: Long) {
-    killsHeatmap(zoneId: $id, from: $from) {
+  query GetZoneHeatmapOverlay($id: ID, $time: DateTimeOperationFilterInput) {
+    killsHeatmap(zoneId: $id, where: { time: $time }) {
       x
       y
       count
@@ -148,13 +148,17 @@ export const Zone = (): ReactElement => {
   const { loading, error, data } = useQuery<GetZoneQuery>(ZONE, {
     variables: { id },
   });
-  const heatmapFrom = useMemo(
-    () => Math.floor(Date.now() / 1000) - HEATMAP_DAYS * 24 * 60 * 60,
+  const heatmapTime = useMemo(
+    () => ({
+      gte: new Date(
+        Date.now() - HEATMAP_DAYS * 24 * 60 * 60 * 1000,
+      ).toISOString(),
+    }),
     [],
   );
   const { data: heatmapData } = useQuery<GetZoneHeatmapOverlayQuery>(
     ZONE_HEATMAP_OVERLAY,
-    { variables: { id, from: heatmapFrom } },
+    { variables: { id, time: heatmapTime } },
   );
 
   const points = useMemo(

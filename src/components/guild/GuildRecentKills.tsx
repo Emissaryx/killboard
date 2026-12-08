@@ -11,15 +11,18 @@ const RECENT_KILLS = gql`
     $before: String
     $after: String
     $time: DateTimeOperationFilterInput
-    $soloOnly: Boolean
+    $damagePercent: UnsignedByteOperationFilterInput
   ) {
     kills(
-      where: { killerGuildId: { eq: $id }, time: $time }
+      where: {
+        killerGuildId: { eq: $id }
+        time: $time
+        damagePercent: $damagePercent
+      }
       first: $first
       last: $last
       before: $before
       after: $after
-      soloOnly: $soloOnly
     ) {
       totalCount
       nodes {

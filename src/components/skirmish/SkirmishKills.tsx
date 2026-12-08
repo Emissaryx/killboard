@@ -8,16 +8,15 @@ const SKIRMISH_KILLS = gql`
     $last: Int
     $before: String
     $after: String
-    $soloOnly: Boolean
-    $filter: KillFilterInput
+    $skirmishId: ID!
+    $damagePercent: UnsignedByteOperationFilterInput
   ) {
     kills(
       first: $first
       last: $last
       before: $before
       after: $after
-      soloOnly: $soloOnly
-      where: $filter
+      where: { skirmishId: { eq: $skirmishId }, damagePercent: $damagePercent }
     ) {
       totalCount
       nodes {
@@ -71,7 +70,7 @@ export const SkirmishKills = ({ id }: { id: string }): ReactElement => (
   <KillsList
     query={SKIRMISH_KILLS}
     queryOptions={{
-      variables: { filter: { skirmishId: { eq: id } } },
+      variables: { skirmishId: id },
     }}
     perPage={25}
   />

@@ -17,28 +17,8 @@ import type { GetZoneHeatmapQuery } from '@/__generated__/graphql';
 import './ZoneMap.scss';
 
 const ZONE_HEATMAP = gql`
-  query GetZoneHeatmap(
-    $id: ID
-    $from: Long
-    $to: Long
-    $killerId: ID
-    $victimId: ID
-    $killerGuildId: ID
-    $victimGuildId: ID
-    $instanceId: ID
-    $soloOnly: Boolean
-  ) {
-    killsHeatmap(
-      zoneId: $id
-      from: $from
-      to: $to
-      killerId: $killerId
-      victimId: $victimId
-      killerGuildId: $killerGuildId
-      victimGuildId: $victimGuildId
-      instanceId: $instanceId
-      soloOnly: $soloOnly
-    ) {
+  query GetZoneHeatmap($id: ID, $instanceId: ID, $where: KillFilterInput) {
+    killsHeatmap(zoneId: $id, instanceId: $instanceId, where: $where) {
       x
       y
       count
@@ -89,14 +69,13 @@ const filtersEqual = (left: HeatmapFilters, right: HeatmapFilters): boolean =>
   FILTER_KEYS.every((key) => left[key] === right[key]) &&
   left.soloOnly === right.soloOnly;
 
-const getPeriodStart = (period: HeatmapPeriod): number => {
-  const rangeSeconds = {
-    last24h: 24 * 60 * 60,
-    last7d: 7 * 24 * 60 * 60,
-    last30d: 30 * 24 * 60 * 60,
-  }[period];
-  return Math.floor(Date.now() / 1000) - rangeSeconds;
+const getPeriodStart = (period: HeatmapPeriod): string => {
+  const rangeHours = { last24h: 24, last7d: 7 * 24, last30d: 30 * 24 }[period];
+  return new Date(Date.now() - rangeHours * 60 * 60 * 1000).toISOString();
 };
+
+// An id filter only for the fields filled in: the API refuses null filters.
+const idFilter = (id: string) => (id ? { eq: id } : undefined);
 
 export const ZoneMap = (): ReactElement => {
   const { t } = useTranslation(['common', 'pages']);
@@ -116,21 +95,23 @@ export const ZoneMap = (): ReactElement => {
     [appliedFilters.period],
   );
   const to = useMemo(
-    () => Math.floor(Date.now() / 1000),
+    () => new Date().toISOString(),
     [appliedFilters.period, search],
   );
 
   const { loading, error, data } = useQuery<GetZoneHeatmapQuery>(ZONE_HEATMAP, {
     variables: {
-      from,
-      to,
       id,
-      killerId: appliedFilters.killerId || undefined,
-      victimId: appliedFilters.victimId || undefined,
-      killerGuildId: appliedFilters.killerGuildId || undefined,
-      victimGuildId: appliedFilters.victimGuildId || undefined,
       instanceId: appliedFilters.instanceId || undefined,
-      soloOnly: appliedFilters.soloOnly,
+      where: {
+        time: { gte: from, lte: to },
+        killerCharacterId: idFilter(appliedFilters.killerId),
+        victimCharacterId: idFilter(appliedFilters.victimId),
+        killerGuildId: idFilter(appliedFilters.killerGuildId),
+        victimGuildId: idFilter(appliedFilters.victimGuildId),
+        // Solo kills: the killer did all the damage.
+        damagePercent: appliedFilters.soloOnly ? { eq: 100 } : undefined,
+      },
     },
   });
 
