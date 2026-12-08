@@ -5,16 +5,11 @@ import type { ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Career } from '@/__generated__/graphql';
-import { refreshSession, signOut } from '@/auth/auth';
+import { signOut } from '@/auth/auth';
+import { storeTestUser } from '@/auth/testUser';
 import { MY_CHARACTERS, MyCharacters } from './MyCharacters';
 
-const signIn = () => {
-  localStorage.setItem(
-    'killboard.auth.session',
-    JSON.stringify({ accessToken: 'token', expiresAt: Date.now() + 3_600_000 }),
-  );
-  refreshSession();
-};
+const signIn = () => storeTestUser({ accessToken: 'token' });
 
 const character = (id: string, name: string) => ({
   __typename: 'Character' as const,

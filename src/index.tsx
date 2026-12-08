@@ -11,7 +11,10 @@ import {
 import { ApolloProvider } from '@apollo/client/react';
 import { BrowserRouter } from 'react-router';
 import App from './App';
+import { startSessionRenewal } from './auth/auth';
 import { createAuthLink } from './auth/authLink';
+
+startSessionRenewal();
 
 const client = new ApolloClient({
   cache: new InMemoryCache(),
