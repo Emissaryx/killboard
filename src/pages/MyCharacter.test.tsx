@@ -308,6 +308,14 @@ describe('My Character', () => {
                         warJournalEntries: [],
                       },
                     },
+                    {
+                      __typename: 'CharacterInfluence',
+                      influence: 0,
+                      tier1Claimed: false,
+                      tier2Claimed: false,
+                      tier3Claimed: false,
+                      chapter: null,
+                    },
                   ],
                 },
               },
@@ -328,6 +336,8 @@ describe('My Character', () => {
     // Influence past the chapter's last reward is shown as the last reward's.
     const finished = screen.getByText('Chapter 2').closest('tr')!;
     expect(within(finished).getByText('600 / 600')).toBeInTheDocument();
+    // A chapter the world no longer has isn't listed.
+    expect(screen.getAllByRole('row')).toHaveLength(3);
   });
 
   it('signs out when the token lacks the character data scope', async () => {
