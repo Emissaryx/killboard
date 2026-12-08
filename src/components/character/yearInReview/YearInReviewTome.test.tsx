@@ -205,11 +205,31 @@ describe('YearInReviewTome', () => {
       screen.getByRole('heading', { name: 'The Tome of War 2026' }),
     ).toBeInTheDocument();
     expect(screen.getByText('43')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Next page' })).toHaveAttribute(
-      'href',
+    // A phone's way on to the facing page, then the way into the book.
+    expect(hrefs('Next page')).toEqual([
+      '/review?page=title-facing',
       '/review?page=war',
-    );
-    expect(screen.queryByRole('link', { name: 'Previous page' })).toBeNull();
+    ]);
+    // Only a phone's, from the facing page back to the title.
+    expect(hrefs('Previous page')).toEqual(['/review']);
+  });
+
+  it("turns a phone to the title spread's facing page", () => {
+    const { container } = renderAt('/review?page=title-facing');
+
+    const tome = container.querySelector('.tome');
+    expect(tome).toHaveClass('is-cover');
+    expect(tome).toHaveClass('is-on-right');
+    expect(
+      screen.getByRole('heading', { name: 'The Tome of War 2026' }),
+    ).toBeInTheDocument();
+  });
+
+  it('readies only the first section from the facing page', () => {
+    const onOpen = vi.fn();
+    renderAt('/review?page=title-facing', undefined, onOpen);
+
+    expect(onOpen).toHaveBeenLastCalledWith(['deeds']);
   });
 
   it("writes whose journal it is, as the game's title page does", () => {
