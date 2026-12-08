@@ -13,7 +13,9 @@ export const AuthCallback = (): ReactElement => {
 
   useEffect(() => {
     let active = true;
-    completeSignIn(new URLSearchParams(search))
+    completeSignIn(
+      new URL(`?${search.toString()}`, globalThis.location.href).href,
+    )
       .then((returnTo) => {
         if (active) {
           void navigate(returnTo, { replace: true });

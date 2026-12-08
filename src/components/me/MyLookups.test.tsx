@@ -10,18 +10,13 @@ import {
   ItemRarity,
   ItemType,
 } from '@/__generated__/graphql';
-import { refreshSession, signOut } from '@/auth/auth';
+import { signOut } from '@/auth/auth';
+import { storeTestUser } from '@/auth/testUser';
 import { MY_CHARACTER_TOME, MyCharacterTome } from './MyCharacterTome';
 import { MY_ITEM_HOLDERS, MyItemHolders } from './MyItemHolders';
 import { MY_QUEST_CHARACTERS, MyQuestCharacters } from './MyQuestCharacters';
 
-const signIn = () => {
-  localStorage.setItem(
-    'killboard.auth.session',
-    JSON.stringify({ accessToken: 'token', expiresAt: Date.now() + 3_600_000 }),
-  );
-  refreshSession();
-};
+const signIn = () => storeTestUser({ accessToken: 'token' });
 
 const renderWith = (
   mocks: ComponentProps<typeof MockedProvider>['mocks'],

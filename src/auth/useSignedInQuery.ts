@@ -6,7 +6,7 @@ import {
 } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useEffect } from 'react';
-import { refreshSession } from './auth';
+import { reloadSession } from './auth';
 import { useAuth } from './useAuth';
 
 export const errorCode = (error: unknown): unknown =>
@@ -57,7 +57,7 @@ export const useSignedInQuery = <
       return undefined;
     }
     const timer = setTimeout(
-      refreshSession,
+      reloadSession,
       Math.max(0, session.expiresAt - Date.now()),
     );
     return () => clearTimeout(timer);

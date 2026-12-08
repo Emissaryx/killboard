@@ -11,20 +11,15 @@ import {
   ItemRarity,
   ItemType,
 } from '@/__generated__/graphql';
-import { refreshSession, signOut } from '@/auth/auth';
+import { signOut } from '@/auth/auth';
+import { storeTestUser } from '@/auth/testUser';
 import { MY_CHARACTER_INFLUENCE } from '@/components/me/MyCharacterInfluence';
 import { MY_CHARACTER_ITEMS } from '@/components/me/MyCharacterItems';
 import { MY_CHARACTER_QUESTS } from '@/components/me/MyCharacterQuests';
 import { MY_CHARACTER, MyCharacter, type MyCharacterTab } from './MyCharacter';
 import { MY_ITEMS, MyItems } from './MyItems';
 
-const signIn = () => {
-  localStorage.setItem(
-    'killboard.auth.session',
-    JSON.stringify({ accessToken: 'token', expiresAt: Date.now() + 3_600_000 }),
-  );
-  refreshSession();
-};
+const signIn = () => storeTestUser({ accessToken: 'token' });
 
 const character = {
   __typename: 'Character' as const,
