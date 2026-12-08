@@ -52,6 +52,7 @@ import {
   rvrBattlefields,
   scaleToTotal,
 } from './yearInReviewStats';
+import { playerName } from './playerName';
 import './CharacterYearInReview.scss';
 
 export { formatCompact, formatNumber, percent } from './yearInReviewFormat';
@@ -137,7 +138,7 @@ const CharacterLine = ({
       width={24}
       height={24}
     />
-    <Link to={`/character/${character.id}`}>{character.name}</Link>
+    <Link to={`/character/${character.id}`}>{playerName(character.name)}</Link>
     <span className="year-in-review-rank-count">
       {formatNumber(count)} {unit(count)}
     </span>
@@ -171,7 +172,7 @@ export const CharacterRanking = ({
             className="year-in-review-spotlight-name"
             to={`/character/${first.item.id}`}
           >
-            {first.item.name}
+            {playerName(first.item.name)}
           </Link>
           <span className="year-in-review-spotlight-count">
             {formatNumber(first.count)} {unit(first.count)}

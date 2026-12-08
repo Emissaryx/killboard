@@ -430,6 +430,27 @@ describe('YearInReviewTome', () => {
     expect(onOpen).toHaveBeenLastCalledWith(['hours', 'scenarios']);
   });
 
+  it("fetches the next section's picture before it is turned to", () => {
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      'Image',
+      class {
+        set src(value: string) {
+          fetched.push(value);
+        }
+      },
+    );
+    try {
+      renderAt('/review?page=war');
+      expect(fetched).toEqual([]);
+
+      renderAt('/review?page=hours');
+      expect(fetched).toEqual(['/images/tome/loading/zone_106.webp']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('readies the first section from the title page', () => {
     const onOpen = vi.fn();
     renderAt('/review', undefined, onOpen);

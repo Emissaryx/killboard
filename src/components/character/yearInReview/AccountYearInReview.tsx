@@ -47,6 +47,7 @@ import {
   YearInReviewTome,
   tomeSections,
 } from './YearInReviewTome';
+import { playerName } from './playerName';
 import './CharacterYearInReview.scss';
 
 /** Where the account's review lives. */
@@ -78,9 +79,11 @@ const CharacterName = ({
       height={24}
     />
     {paths.has(character.id) ? (
-      <Link to={paths.get(character.id) ?? ''}>{character.name}</Link>
+      <Link to={paths.get(character.id) ?? ''}>
+        {playerName(character.name)}
+      </Link>
     ) : (
-      character.name
+      playerName(character.name)
     )}
   </span>
 );
@@ -190,7 +193,7 @@ const DeedRanksPage = ({
           {t('pages:yearInReview.account.deeds.uncounted', {
             names: new Intl.ListFormat(i18n.language, {
               type: 'conjunction',
-            }).format(uncounted.map((year) => year.character.name)),
+            }).format(uncounted.map((year) => playerName(year.character.name))),
           })}
         </p>
       )}

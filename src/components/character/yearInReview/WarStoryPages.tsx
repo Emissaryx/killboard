@@ -23,6 +23,7 @@ import type { ServerYear } from './serverYear';
 import { InitialParagraph } from './TomeInitial';
 import { formatCompact, formatNumber } from './yearInReviewFormat';
 import type { YearInReviewCharacterRef } from './yearInReviewStats';
+import { playerName } from './playerName';
 
 const KEY = 'pages:yearInReview.warStory';
 
@@ -90,7 +91,7 @@ const CharacterName = ({
 }: {
   character: YearInReviewCharacterRef;
 }): ReactElement => (
-  <Link to={`/character/${character.id}`}>{character.name}</Link>
+  <Link to={`/character/${character.id}`}>{playerName(character.name)}</Link>
 );
 
 /** One of your own characters: their name, then their career's icon. */
@@ -126,7 +127,7 @@ const Foe = ({ foe }: { foe: StoryFighter }): ReactElement => {
             className="year-in-review-spotlight-name"
             to={`/character/${foe.character.id}`}
           >
-            {foe.character.name}
+            {playerName(foe.character.name)}
           </Link>
         </span>
         <span className="year-in-review-spotlight-count">
