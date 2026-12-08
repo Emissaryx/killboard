@@ -648,7 +648,7 @@ export type GetCharacterArmoryQueryVariables = Exact<{
 }>;
 
 
-export type GetCharacterArmoryQuery = { character: { id: string, name: string, career: Career, race: Race, gender: Gender, modelId: number, appearanceTraits: Array<number>, showHelm: boolean, showCloak: boolean, showCloakHeraldry: boolean, items: Array<{ trophyLocation: number | null, trophyLocationIndex: number | null, equipSlot: EquipSlot, alternateAppearance: { id: string, name: string, iconUrl: any, modelId: any } | null, primaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, secondaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, item: { modelId: any, dyeable: boolean, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, basePrimaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, baseSecondaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+export type GetCharacterArmoryQuery = { character: { id: string, name: string, career: Career, race: Race, gender: Gender, modelId: string, appearanceTraits: Array<number>, showHelm: boolean, showCloak: boolean, showCloakHeraldry: boolean, items: Array<{ trophyLocation: number | null, trophyLocationIndex: number | null, equipSlot: EquipSlot, alternateAppearance: { id: string, name: string, iconUrl: any, modelId: string | null } | null, primaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, secondaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, item: { modelId: string | null, dyeable: boolean, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, basePrimaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, baseSecondaryDye: { id: string, name: string, diffuse: { hex: string, red: number, green: number, blue: number, intensity: number }, specular: { red: number, green: number, blue: number, intensity: number } } | null, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
               | { __typename: 'Ability', description: string | null }
               | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
              }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }> }, talismans: Array<{ id: string, name: string, rarity: ItemRarity, iconUrl: any, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, buffs: Array<{ id: string, description: string | null }> }> }>, guildMembership: { guild: { id: string, heraldry: { patternDetails: { id: string } | null, emblemDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null } } } | null } | null };
@@ -714,10 +714,10 @@ export type GetCharacterGearPreviewQueryVariables = Exact<{
 }>;
 
 
-export type GetCharacterGearPreviewQuery = { character: { id: string, name: string, career: Career, race: Race, gender: Gender, modelId: number, appearanceTraits: Array<number>, showHelm: boolean, showCloak: boolean, showCloakHeraldry: boolean, level: any, renownRank: any, items: Array<{ trophyLocation: number | null, trophyLocationIndex: number | null, equipSlot: EquipSlot, alternateAppearance: { modelId: any, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+export type GetCharacterGearPreviewQuery = { character: { id: string, name: string, career: Career, race: Race, gender: Gender, modelId: string, appearanceTraits: Array<number>, showHelm: boolean, showCloak: boolean, showCloakHeraldry: boolean, level: any, renownRank: any, items: Array<{ trophyLocation: number | null, trophyLocationIndex: number | null, equipSlot: EquipSlot, alternateAppearance: { modelId: string | null, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
               | { __typename: 'Ability', description: string | null }
               | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
-             }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null } | null, primaryDye: { id: string, name: string } | null, secondaryDye: { id: string, name: string } | null, item: { modelId: any, dyeable: boolean, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+             }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null } | null, primaryDye: { id: string, name: string } | null, secondaryDye: { id: string, name: string } | null, item: { modelId: string | null, dyeable: boolean, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
               | { __typename: 'Ability', description: string | null }
               | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
              }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }> }, talismans: Array<{ id: string, name: string, rarity: ItemRarity, iconUrl: any, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, buffs: Array<{ id: string, description: string | null }> }> }>, guildMembership: { guild: { id: string, heraldry: { patternDetails: { id: string } | null, emblemDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null } } } | null } | null };
@@ -729,7 +729,7 @@ export type SearchGearPreviewItemsQueryVariables = Exact<{
 }>;
 
 
-export type SearchGearPreviewItemsQuery = { items: { nodes: Array<{ modelId: any, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { level: any, id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+export type SearchGearPreviewItemsQuery = { items: { nodes: Array<{ modelId: string | null, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { level: any, id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
             | { __typename: 'Ability', description: string | null }
             | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
            }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null }> | null } | null };
@@ -740,7 +740,7 @@ export type GetGearPreviewItemsQueryVariables = Exact<{
 }>;
 
 
-export type GetGearPreviewItemsQuery = { items: { nodes: Array<{ modelId: any, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { level: any, id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+export type GetGearPreviewItemsQuery = { items: { nodes: Array<{ modelId: string | null, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { level: any, id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
             | { __typename: 'Ability', description: string | null }
             | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
            }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null }> | null } | null };
@@ -768,7 +768,7 @@ export type SearchGearPreviewBesiegerWeaponsQueryVariables = Exact<{
 }>;
 
 
-export type SearchGearPreviewBesiegerWeaponsQuery = { items: { nodes: Array<{ modelId: any, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+export type SearchGearPreviewBesiegerWeaponsQuery = { items: { nodes: Array<{ modelId: string | null, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, itemSet: { id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
             | { __typename: 'Ability', description: string | null }
             | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
            }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }> }> | null } | null };
@@ -779,7 +779,7 @@ export type GearPreviewClientArmourItemsQueryVariables = Exact<{
 }>;
 
 
-export type GearPreviewClientArmourItemsQuery = { items: { nodes: Array<{ id: string, name: string, type: ItemType, slot: EquipSlot, modelId: any, levelRequirement: any, itemLevel: any, careerRestriction: Array<Career>, raceRestriction: Array<Race>, itemSet: { id: string, name: string, level: any, items: Array<{ id: string }> } | null }> | null } | null };
+export type GearPreviewClientArmourItemsQuery = { items: { nodes: Array<{ id: string, name: string, type: ItemType, slot: EquipSlot, modelId: string | null, levelRequirement: any, itemLevel: any, careerRestriction: Array<Career>, raceRestriction: Array<Race>, itemSet: { id: string, name: string, level: any, items: Array<{ id: string }> } | null }> | null } | null };
 
 export type GearPreviewCareerWeaponCatalogQueryVariables = Exact<{
   slots: Array<EquipSlot> | EquipSlot;
@@ -789,7 +789,7 @@ export type GearPreviewCareerWeaponCatalogQueryVariables = Exact<{
 }>;
 
 
-export type GearPreviewCareerWeaponCatalogQuery = { items: { nodes: Array<{ id: string, name: string, type: ItemType, slot: EquipSlot, modelId: any, levelRequirement: any, itemLevel: any, careerRestriction: Array<Career>, raceRestriction: Array<Race>, itemSet: { id: string, name: string, level: any, items: Array<{ id: string }> } | null }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null } } | null };
+export type GearPreviewCareerWeaponCatalogQuery = { items: { nodes: Array<{ id: string, name: string, type: ItemType, slot: EquipSlot, modelId: string | null, levelRequirement: any, itemLevel: any, careerRestriction: Array<Career>, raceRestriction: Array<Race>, itemSet: { id: string, name: string, level: any, items: Array<{ id: string }> } | null }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null } } | null };
 
 export type GearPreviewSlotChoicesQueryVariables = Exact<{
   slot: EquipSlot;
@@ -798,7 +798,7 @@ export type GearPreviewSlotChoicesQueryVariables = Exact<{
 }>;
 
 
-export type GearPreviewSlotChoicesQuery = { items: { nodes: Array<{ modelId: any, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { level: any, id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
+export type GearPreviewSlotChoicesQuery = { items: { nodes: Array<{ modelId: string | null, id: string, iconUrl: any, name: string, careerRestriction: Array<Career>, raceRestriction: Array<Race>, uniqueEquipped: boolean, description: string, type: ItemType, slot: EquipSlot, rarity: ItemRarity, armor: any, dps: any, speed: any, levelRequirement: any, renownRankRequirement: any, itemLevel: any, talismanSlots: any, dyeable: boolean, itemSet: { level: any, id: string, name: string, items: Array<{ id: string }>, bonuses: Array<{ itemsRequired: any, bonus:
             | { __typename: 'Ability', description: string | null }
             | { __typename: 'ItemStat', stat: Stat, value: any, percentage: boolean }
            }> } | null, abilities: Array<{ id: string, description: string | null }>, buffs: Array<{ id: string, description: string | null }>, stats: Array<{ stat: Stat, value: any, percentage: boolean }>, basePrimaryDye: { id: string, name: string } | null, baseSecondaryDye: { id: string, name: string } | null }> | null } | null };
@@ -811,15 +811,15 @@ export type GetCreatureZoneMapQueryVariables = Exact<{
 
 
 export type GetCreatureZoneMapQuery = { zone: { id: string, mapPoints: Array<
-      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
+      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
     > } | null };
 
 export type GetVendorItemsFromCreatureQueryVariables = Exact<{
@@ -844,7 +844,7 @@ export type GetGuildFeudQueryVariables = Exact<{
 }>;
 
 
-export type GetGuildFeudQuery = { kills: { nodes: Array<{ id: string, time: any, position: { zoneId: any }, scenario: { id: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetGuildFeudQuery = { kills: { nodes: Array<{ id: string, time: any, position: { zoneId: string }, scenario: { id: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GuildInfoFragment = { name: string, description: string, briefDescription: string, level: any, realm: Realm, heraldry: { shape: number, emblemDetails: { id: string } | null, patternDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null }, leader: { id: string, name: string, career: Career } | null, members: { totalCount: number } | null };
 
@@ -1103,7 +1103,7 @@ export type GetPlayerFeudQueryVariables = Exact<{
 }>;
 
 
-export type GetPlayerFeudQuery = { kills: { nodes: Array<{ id: string, time: any, position: { zoneId: any }, scenario: { id: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetPlayerFeudQuery = { kills: { nodes: Array<{ id: string, time: any, position: { zoneId: string }, scenario: { id: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GetWeeklyLeaderboardQueryVariables = Exact<{
   year: number;
@@ -1217,7 +1217,7 @@ export type GetScenarioKillsQueryVariables = Exact<{
 }>;
 
 
-export type GetScenarioKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: any }, scenario: { id: string } | null, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }>, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null } }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetScenarioKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: string }, scenario: { id: string } | null, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }>, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null } }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GetScenarioListQueryVariables = Exact<{
   where: ScenarioRecordFilterInput;
@@ -1284,7 +1284,7 @@ export type GetSkirmishKillsQueryVariables = Exact<{
 }>;
 
 
-export type GetSkirmishKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: any }, scenario: { id: string } | null, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }>, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null } }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetSkirmishKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: string }, scenario: { id: string } | null, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }>, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null } }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GetSkirmishZoneMapQueryVariables = Exact<{
   id: string | number;
@@ -1292,15 +1292,15 @@ export type GetSkirmishZoneMapQueryVariables = Exact<{
 
 
 export type GetSkirmishZoneMapQuery = { zone: { id: string, mapSetup: { nwCornerX: number, nwCornerY: number, seCornerX: number, seCornerY: number } | null, mapPoints: Array<
-      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
+      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
     > } | null };
 
 export type GetSkirmishScoreboardQueryVariables = Exact<{
@@ -1339,15 +1339,15 @@ export type GetStorylineEntryZoneMapQueryVariables = Exact<{
 
 
 export type GetStorylineEntryZoneMapQuery = { zone: { id: string, mapSetup: { nwCornerX: number, nwCornerY: number, seCornerX: number, seCornerY: number } | null, mapPoints: Array<
-      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
+      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
     > } | null };
 
 export type GetHubServiceNpcsQueryVariables = Exact<{
@@ -1358,18 +1358,18 @@ export type GetHubServiceNpcsQueryVariables = Exact<{
 }>;
 
 
-export type GetHubServiceNpcsQuery = { creatures: { nodes: Array<{ id: string, name: string, title: CreatureTitle | null, realm: Realm | null, spawns: Array<{ position: { zoneId: any, x: any, y: any } }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null } } | null };
+export type GetHubServiceNpcsQuery = { creatures: { nodes: Array<{ id: string, name: string, title: CreatureTitle | null, realm: Realm | null, spawns: Array<{ position: { zoneId: string, x: any, y: any } }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null } } | null };
 
 export type ZoneMapPointsFragment = { mapPoints: Array<
-    | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-    | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
+    | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+    | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
   > };
 
 export type GetRecentActivityQueryVariables = Exact<{
@@ -1379,7 +1379,7 @@ export type GetRecentActivityQueryVariables = Exact<{
 }>;
 
 
-export type GetRecentActivityQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, deathblow: { id: string, name: string, career: Career } | null, victim: { character: { id: string, name: string, career: Career } }, scenario: { name: string } | null, position: { zoneId: any, zone: { name: string } | null } }> | null } | null, skirmishes: { totalCount: number, nodes: Array<{ id: string, startTime: any, numberOfPlayers: number, numberOfKills: number, scenario: { name: string } | null, primaryZone: { name: string } | null, primaryZoneArea: { name: string | null } | null }> | null } | null, instanceRuns: { totalCount: number, nodes: Array<{ id: string, start: any, instance: { name: string }, encounters: Array<{ completed: boolean }>, scoreboardEntries: Array<{ character: { id: string } }> }> | null } | null };
+export type GetRecentActivityQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, deathblow: { id: string, name: string, career: Career } | null, victim: { character: { id: string, name: string, career: Career } }, scenario: { name: string } | null, position: { zoneId: string, zone: { name: string } | null } }> | null } | null, skirmishes: { totalCount: number, nodes: Array<{ id: string, startTime: any, numberOfPlayers: number, numberOfKills: number, scenario: { name: string } | null, primaryZone: { name: string } | null, primaryZoneArea: { name: string | null } | null }> | null } | null, instanceRuns: { totalCount: number, nodes: Array<{ id: string, start: any, instance: { name: string }, encounters: Array<{ completed: boolean }>, scoreboardEntries: Array<{ character: { id: string } }> }> | null } | null };
 
 export type GetCharacterGroupKillsQueryVariables = Exact<{
   ids?: Array<string | number> | string | number | null | undefined;
@@ -1392,7 +1392,7 @@ export type GetCharacterGroupKillsQueryVariables = Exact<{
 }>;
 
 
-export type GetCharacterGroupKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: any }, scenario: { id: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetCharacterGroupKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: string }, scenario: { id: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GetCreatureQueryVariables = Exact<{
   id: string | number;
@@ -1657,14 +1657,14 @@ export type GetKillQueryVariables = Exact<{
 }>;
 
 
-export type GetKillQuery = { kill: { instanceId: string | null, time: any, scenario: { id: string, name: string } | null, skirmish: { id: string } | null, position: { zoneId: any, x: any, y: any, zone: { name: string } | null, mapSetup: { nwCornerX: number, nwCornerY: number, seCornerX: number, seCornerY: number } | null }, victim: { level: any, renownRank: any, character: { id: string, name: string, career: Career }, guild: { id: string, name: string, realm: Realm, heraldry: { shape: number, emblemDetails: { id: string } | null, patternDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null } } | null }, attackers: Array<{ damagePercent: any, level: any, renownRank: any, character: { id: string, name: string, career: Career }, guild: { id: string, name: string, realm: Realm, heraldry: { shape: number, emblemDetails: { id: string } | null, patternDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null } } | null }>, damageSources: Array<
+export type GetKillQuery = { kill: { instanceId: string | null, time: any, scenario: { id: string, name: string } | null, skirmish: { id: string } | null, position: { zoneId: string, x: any, y: any, zone: { name: string } | null, mapSetup: { nwCornerX: number, nwCornerY: number, seCornerX: number, seCornerY: number } | null }, victim: { level: any, renownRank: any, character: { id: string, name: string, career: Career }, guild: { id: string, name: string, realm: Realm, heraldry: { shape: number, emblemDetails: { id: string } | null, patternDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null } } | null }, attackers: Array<{ damagePercent: any, level: any, renownRank: any, character: { id: string, name: string, career: Career }, guild: { id: string, name: string, realm: Realm, heraldry: { shape: number, emblemDetails: { id: string } | null, patternDetails: { id: string } | null, primaryColor: { id: string } | null, secondaryColor: { id: string } | null } } | null }>, damageSources: Array<
       | { __typename: 'CreatureKillDamage' }
       | { __typename: 'FallKillDamage' }
       | { __typename: 'PlayerKillDamage', attacker: { id: string } | null, abilities: Array<{ damageAmount: any, ability: { id: string, name: string | null, iconUrl: string } | null }> }
       | { __typename: 'SkirmishKillDamage' }
     >, deathblow: { id: string } | null } | null };
 
-export type KillResultFieldsFragment = { nodes: Array<{ id: string, time: any, position: { zoneId: any, zone: { name: string } | null }, scenario: { id: string, name: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } };
+export type KillResultFieldsFragment = { nodes: Array<{ id: string, time: any, position: { zoneId: string, zone: { name: string } | null }, scenario: { id: string, name: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } };
 
 export type GetKillsQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -1677,7 +1677,7 @@ export type GetKillsQueryVariables = Exact<{
 }>;
 
 
-export type GetKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: any, zone: { name: string } | null }, scenario: { id: string, name: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetKillsQuery = { kills: { totalCount: number, nodes: Array<{ id: string, time: any, position: { zoneId: string, zone: { name: string } | null }, scenario: { id: string, name: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GetKillsWithoutTotalCountQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -1690,7 +1690,7 @@ export type GetKillsWithoutTotalCountQueryVariables = Exact<{
 }>;
 
 
-export type GetKillsWithoutTotalCountQuery = { kills: { nodes: Array<{ id: string, time: any, position: { zoneId: any, zone: { name: string } | null }, scenario: { id: string, name: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
+export type GetKillsWithoutTotalCountQuery = { kills: { nodes: Array<{ id: string, time: any, position: { zoneId: string, zone: { name: string } | null }, scenario: { id: string, name: string } | null, victim: { level: any, renownRank: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }, attackers: Array<{ level: any, renownRank: any, damagePercent: any, character: { id: string, career: Career, name: string }, guild: { id: string, name: string } | null }> }> | null, pageInfo: { hasNextPage: boolean, endCursor: string | null, hasPreviousPage: boolean, startCursor: string | null } } | null };
 
 export type GetMyCharacterQueryVariables = Exact<{
   id: string | number;
@@ -1853,15 +1853,15 @@ export type GetZoneQueryVariables = Exact<{
 
 
 export type GetZoneQuery = { zone: { id: string, name: string, mapSetup: { nwCornerX: number, nwCornerY: number, seCornerX: number, seCornerY: number } | null, warJournalEntries: Array<{ id: string, name: string, title: string | null, area: { name: string | null } | null, storyline: { id: string, name: string }, activities: Array<{ id: string, name: string, activityType: string }> }>, mapPoints: Array<
-      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: any, x: any, y: any } }
-      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: any, x: any, y: any } }
+      | { __typename: 'BattlefieldObjectiveMapPoint', mapIcon: any, index: any, name: string, objective: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'BombTargetMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ChapterMapPoint', chapterNumber: any, realm: Realm | null, rankMin: any, rankMax: any, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'KeepMapPoint', mapIcon: any, index: any, name: string, keep: { id: string, name: string, realm: Realm, currentRealm: Realm } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'LandmarkMapPoint', importance: LandmarkImportance, mapIcon: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'PublicQuestMapPoint', id: string, realm: Realm | null, difficulty: PublicQuestDifficulty, rankMin: any, rankMax: any, playersMin: any, playersMax: any, index: any, name: string, liveEvent: { name: string, startTime: any, endTime: any } | null, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'TextMapPoint', index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'WarcampMapPoint', realm: Realm | null, mapIcon: any, index: any, name: string, position: { zoneId: string, x: any, y: any } }
+      | { __typename: 'ZoneTransitionMapPoint', index: any, name: string, toZone: { id: string, name: string } | null, position: { zoneId: string, x: any, y: any } }
     > } | null };
 
 export type GetZoneHeatmapOverlayQueryVariables = Exact<{

@@ -4,8 +4,9 @@ import type {
   CharacterPreparationVisibility,
 } from './characterPreparation';
 import { type DyeColour, partDyes } from './dyes';
+import { optionalIdNumber } from '@/utils/ids';
 
-type EquipmentItem = Readonly<{ id: string; modelId?: number | null }>;
+type EquipmentItem = Readonly<{ id: string; modelId?: string | number | null }>;
 type SlotVisibility = Pick<
   CharacterPreparationVisibility,
   'showHelm' | 'showCloak'
@@ -61,11 +62,13 @@ export const prepareEquipmentSlot = (
 ): CharacterPreparationSlot => ({
   slot,
   itemId: equipped.id,
-  modelId: equipped.modelId,
+  modelId: optionalIdNumber(equipped.modelId),
   alternateAppearanceId: alternate?.id ?? null,
-  alternateAppearanceModelId: options.visualItem
-    ? options.visualItem.modelId
-    : (alternate?.modelId ?? equipped.modelId),
+  alternateAppearanceModelId: optionalIdNumber(
+    options.visualItem
+      ? options.visualItem.modelId
+      : (alternate?.modelId ?? equipped.modelId),
+  ),
   dyes: options.dyes,
   visible: isEquipmentVisible(
     slot,

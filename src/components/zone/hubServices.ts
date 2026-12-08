@@ -53,7 +53,9 @@ type CreatureWithSpawns = {
   name: string;
   title?: CreatureTitle | null;
   realm?: Realm | null;
-  spawns: readonly { position: { zoneId: number; x: number; y: number } }[];
+  spawns: readonly {
+    position: { zoneId: string | number; x: number; y: number };
+  }[];
 };
 
 /** One HubNpc per spawn of the creatures in the given zone. */

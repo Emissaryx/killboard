@@ -117,7 +117,7 @@ const entries: ZoneJournalEntry[] = [
   },
 ];
 
-const position = { zoneId: 208, x: 100, y: 100 };
+const position = { zoneId: '208', x: 100, y: 100 };
 
 describe('journal links', () => {
   it('links a chapter hub to its war journal entry by area name', () => {
@@ -186,7 +186,7 @@ describe('splitObjectiveName', () => {
   });
 });
 
-const keep = (index: number, name: string, zoneId: number): ZoneMapPoint => ({
+const keep = (index: number, name: string, zoneId: string): ZoneMapPoint => ({
   __typename: 'KeepMapPoint',
   index,
   name,
@@ -264,7 +264,7 @@ describe('groupZonePoints', () => {
 
   it("leaves out the pair zone's points, which lie in that zone", () => {
     const grouped = groupZonePoints(
-      [keep(32, 'Well of Qhaysh', 208), keep(35, "Ghrond's Sacristy", 202)],
+      [keep(32, 'Well of Qhaysh', '208'), keep(35, "Ghrond's Sacristy", '202')],
       '208',
       now,
     );

@@ -19,11 +19,11 @@ describe('Armory equipment normalization for the shared renderer', () => {
   it('matches preview and Armory slots for equivalent alternate appearances and dye channels', () => {
     const equipped = {
       id: '100',
-      modelId: 200,
+      modelId: '200',
       dyeable: true,
       baseSecondaryDye: dye('3', 30, 40, 50),
     };
-    const imported = { id: '101', modelId: 201 };
+    const imported = { id: '101', modelId: '201' };
     const primary = dye('2', 10, 20, 30);
     const visibility = {
       showHelm: true,
@@ -71,12 +71,12 @@ describe('Armory equipment normalization for the shared renderer', () => {
       equipSlot: EquipSlot.Helm,
       item: {
         id: '100',
-        modelId: 200,
+        modelId: '200',
         dyeable: true,
         basePrimaryDye: dye('1', 1, 2, 3),
         baseSecondaryDye: null,
       },
-      alternateAppearance: { id: '101', modelId: 201 },
+      alternateAppearance: { id: '101', modelId: '201' },
       primaryDye: applied,
       secondaryDye: null,
       trophyLocation: 2,
@@ -113,7 +113,7 @@ describe('Armory equipment normalization for the shared renderer', () => {
       equipSlot: EquipSlot.Body,
       item: {
         id: '300',
-        modelId: 400,
+        modelId: '400',
         dyeable: true,
         basePrimaryDye: base,
         baseSecondaryDye: null,
@@ -123,7 +123,7 @@ describe('Armory equipment normalization for the shared renderer', () => {
       equipSlot: EquipSlot.Back,
       item: {
         id: '500',
-        modelId: 600,
+        modelId: '600',
         dyeable: false,
         basePrimaryDye: base,
         baseSecondaryDye: null,

@@ -8,6 +8,7 @@ import { prepareArmoryCharacterRender } from './armoryCharacterRenderPreparation
 import { ArmoryViewerFallback } from './ArmoryViewerFallback';
 import { paperDollPlatform } from './paperDollPlatform';
 import { loadArmoryCharacterRenderSources } from './loadArmoryCharacterRenderSources';
+import { idNumber } from '@/utils/ids';
 
 type ArmoryCharacter = NonNullable<GetCharacterArmoryQuery['character']>;
 type LoadState =
@@ -53,7 +54,7 @@ export const ArmoryCharacterViewerPanel = ({
     setLoadState({ status: 'loading' });
     void loadArmoryCharacterRenderSources(
       controller.signal,
-      character.modelId,
+      idNumber(character.modelId),
     ).then(
       (sources) => setLoadState({ status: 'ready', sources }),
       () => {

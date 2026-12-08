@@ -110,6 +110,7 @@ import {
   effectiveEquipmentAppearance,
   prepareEquipmentSlot,
 } from './wartool/equipmentPreparation';
+import { idNumber, optionalIdNumber } from '@/utils/ids';
 
 const ASSETS = 'https://assets.warol.net/live';
 // Manual palette changes were visually verified on an unarmoured representative character.
@@ -360,7 +361,8 @@ type GearItem = {
   iconUrl: string;
   rarity: string;
   description: string;
-  modelId: number | null;
+  // An ID from the API, a number in the gear preview's own catalogues.
+  modelId: string | number | null;
   dyeable?: boolean;
   basePrimaryDye?: GearDye | null;
   baseSecondaryDye?: GearDye | null;
@@ -391,7 +393,7 @@ type CharacterGearData = {
     career: Career;
     race: Race;
     gender: Gender;
-    modelId: number;
+    modelId: string;
     appearanceTraits: number[];
     showHelm: boolean;
     showCloak: boolean;
@@ -566,7 +568,9 @@ const isCareerCatalogueSnapshot = (
         !allowedSlots.has(row.slot) ||
         !(
           row.modelId === null ||
-          (Number.isSafeInteger(row.modelId) && row.modelId >= 0)
+          (typeof row.modelId === 'number'
+            ? Number.isSafeInteger(row.modelId) && row.modelId >= 0
+            : /^\d+$/.test(row.modelId))
         ) ||
         (weaponRows && (typeof row.type !== 'string' || !row.type)) ||
         !(row.type == null || typeof row.type === 'string') ||
@@ -2045,7 +2049,7 @@ export const GearPreview = ({ id }: { id: number }) => {
     resolveProfileModelBody(
       figures,
       npcIndex,
-      importedProfile?.modelId ?? undefined,
+      optionalIdNumber(importedProfile?.modelId) ?? undefined,
     );
   const importedModelBodyIdentity = importedModelBody
     ? figures?.bodies[importedModelBody]
@@ -2671,9 +2675,9 @@ export const GearPreview = ({ id }: { id: number }) => {
           {
             slot,
             itemId: equipped.id,
-            modelId: equipped.modelId,
+            modelId: optionalIdNumber(equipped.modelId),
             alternateAppearanceId: visual.id !== equipped.id ? visual.id : null,
-            alternateAppearanceModelId: visual.modelId,
+            alternateAppearanceModelId: optionalIdNumber(visual.modelId),
             dyeable: equipped.dyeable === true && visual.dyeable !== false,
             visible: true,
             primaryDyeId: Number(profileDyes?.primaryDye?.id) || null,
@@ -3261,7 +3265,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       if (!figures || !lookSkeleton) continue;
       const part = wornPart(
         figures,
-        item.modelId,
+        idNumber(item.modelId),
         lookSkeleton,
         careerAssetId[previewCareer],
       );
@@ -3915,14 +3919,16 @@ export const GearPreview = ({ id }: { id: number }) => {
             sameLookCatalog.groups,
             searchSlots,
             visualItem.id,
-            visualItem.modelId!,
+            idNumber(visualItem.modelId!),
           );
           const localModelIds = match.itemIds.length
             ? []
             : [...armorCatalogItems, ...weaponCatalogItems]
                 .filter(
                   (candidate) =>
-                    candidate.modelId === visualItem.modelId &&
+                    candidate.modelId != null &&
+                    idNumber(candidate.modelId) ===
+                      idNumber(visualItem.modelId!) &&
                     slotsAcceptedFor(equipSlot).includes(candidate.slot),
                 )
                 .map((candidate) => Number(candidate.id));
@@ -5327,7 +5333,11 @@ export const GearPreview = ({ id }: { id: number }) => {
   const trophyHasModel = (trophyModelId: GearItem['modelId']) => {
     if (trophyModelId == null || lookBody == null || trophyIndex?.format !== 1)
       return false;
-    const part = itemPart(figures, trophyModelId, careerAssetId[previewCareer]);
+    const part = itemPart(
+      figures,
+      idNumber(trophyModelId),
+      careerAssetId[previewCareer],
+    );
     return part != null && trophyIndex.trophies[part]?.[lookBody] != null;
   };
   const placedTrophies = placePreviewTrophies(
@@ -5586,8 +5596,8 @@ export const GearPreview = ({ id }: { id: number }) => {
             {
               slot: equipSlot,
               itemId: item.id,
-              modelId: item.modelId,
-              alternateAppearanceModelId: visualItem.modelId,
+              modelId: optionalIdNumber(item.modelId),
+              alternateAppearanceModelId: idNumber(visualItem.modelId),
               visible: true,
             },
           ];

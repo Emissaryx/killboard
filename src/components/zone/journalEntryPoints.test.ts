@@ -7,7 +7,7 @@ import {
 import type { ZoneMapPoint } from '@/components/zone/zonePoints';
 import { PublicQuestDifficulty, Realm } from '@/__generated__/graphql';
 
-const position = { zoneId: 9, x: 100, y: 100 };
+const position = { zoneId: '9', x: 100, y: 100 };
 
 const chapter = (
   index: number,

@@ -32,6 +32,7 @@ import type {
   WartoolAppearanceSnapshot,
   WartoolDyeSnapshot,
 } from './wartool/sourceData';
+import { idNumber } from '@/utils/ids';
 
 type ArmoryCharacter = NonNullable<GetCharacterArmoryQuery['character']>;
 type ArmoryArtGroup = CharacterPreparationInput['artGroups'][number] & {
@@ -149,7 +150,7 @@ export const prepareArmoryCharacterRender = (
   const { body, model: characterModel } = resolveProfileModelBody(
     sources.figures,
     sources.npcIndex,
-    character.modelId,
+    idNumber(character.modelId),
   );
   if (!body || !characterModel) return null;
   const art = findCharacterArt(
@@ -326,7 +327,7 @@ export const prepareArmoryCharacterRender = (
       race,
       sex,
       body,
-      modelId: character.modelId,
+      modelId: idNumber(character.modelId),
       playerBaseBody,
       playerBaseAnimationSet: sources.animationSet?.set ?? characterModel.set,
     },

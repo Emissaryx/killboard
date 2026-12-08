@@ -457,7 +457,7 @@ export type Character = SearchContent & {
   /** Current Level */
   level: Scalars['UnsignedByte']['output'];
   /** Body model chosen at character creation */
-  modelId: Scalars['Int']['output'];
+  modelId: Scalars['ID']['output'];
   /** First name */
   name: Scalars['String']['output'];
   /** Race */
@@ -492,6 +492,8 @@ export type CharacterInfluence = {
   __typename?: 'CharacterInfluence';
   /** The chapter; null if it is no longer in the world data */
   chapter?: Maybe<Chapter>;
+  /** Id of the chapter, also when the chapter is no longer in the world data */
+  chapterId: Scalars['ID']['output'];
   character: Character;
   /** Influence gained in the chapter */
   influence: Scalars['UnsignedInt']['output'];
@@ -1451,7 +1453,7 @@ export type HeraldryColor = {
 export type HeraldryEmblem = {
   __typename?: 'HeraldryEmblem';
   /** Figleaf figure part the client draws for the emblem; null for one it doesn't offer */
-  figurePartId?: Maybe<Scalars['Int']['output']>;
+  figurePartId?: Maybe<Scalars['ID']['output']>;
   /** Groups the variants of one emblem (Ahriman - 01 to 04 share one); its use in the client is unconfirmed */
   group: Scalars['Int']['output'];
   /** Emblem id */
@@ -1466,7 +1468,7 @@ export type HeraldryEmblem = {
 export type HeraldryPattern = {
   __typename?: 'HeraldryPattern';
   /** Figleaf figure part the client draws for the pattern; null for one it doesn't offer */
-  figurePartId?: Maybe<Scalars['Int']['output']>;
+  figurePartId?: Maybe<Scalars['ID']['output']>;
   /** Pattern id */
   id: Scalars['ID']['output'];
   /** Internal name; not shown in game */
@@ -1916,7 +1918,7 @@ export type Item = SearchContent & {
   /** Level requirement */
   levelRequirement: Scalars['UnsignedByte']['output'];
   /** Model ID */
-  modelId?: Maybe<Scalars['UnsignedShort']['output']>;
+  modelId?: Maybe<Scalars['ID']['output']>;
   /** Where the signed-in user's characters have the item: equipped, carried or banked, by character. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
   myItems?: Maybe<Array<OwnedItem>>;
   /** Name */
@@ -2307,7 +2309,7 @@ export type KeepMapPoint = Location & MapPoint & {
    * Objective whose state the pin shows
    * @deprecated Use objective instead
    */
-  objectiveId?: Maybe<Scalars['UnsignedShort']['output']>;
+  objectiveId?: Maybe<Scalars['ID']['output']>;
   /** Where the point is; its zone is not always the zone whose map lists it */
   position: Position;
 };
@@ -2337,7 +2339,7 @@ export type Kill = {
   scenario?: Maybe<Scenario>;
   /**
    * ScenarioId, 0 if not in a scenario
-   * @deprecated No longer supported
+   * @deprecated Field no longer supported
    */
   scenarioId?: Maybe<Scalars['ID']['output']>;
   /** Scenario information */
@@ -2856,7 +2858,7 @@ export type Position = {
   /** Zone Info */
   zone?: Maybe<Zone>;
   /** ZoneId */
-  zoneId: Scalars['UnsignedShort']['output'];
+  zoneId: Scalars['ID']['output'];
 };
 
 export type PublicQuest = Location & SearchContent & {
@@ -2975,6 +2977,7 @@ export type Query = {
   kill?: Maybe<Kill>;
   /** Query for kills matching a filter */
   kills?: Maybe<KillsConnection>;
+  /** Where kills happened on the map of a zone or a scenario instance, counted in a 64 by 64 grid over the map. Either zoneId or instanceId is needed; the kills counted can be narrowed with the where filter (for example where: { time: { gte: "2008-09-18T00:00:00Z" } }) */
   killsHeatmap: Array<KillsHeatmapPoint>;
   /** Get one live event, if it is enabled */
   liveEvent?: Maybe<LiveEvent>;
@@ -3209,13 +3212,21 @@ export type QueryKillsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
+  from?: InputMaybe<Scalars['Long']['input']>;
   guildFeudFilter?: InputMaybe<GuildFeudFilterInput>;
   includeAssists?: InputMaybe<Scalars['Boolean']['input']>;
-  instanceId?: InputMaybe<Scalars['String']['input']>;
+  instanceId?: InputMaybe<Scalars['ID']['input']>;
+  killerGuildId?: InputMaybe<Scalars['ID']['input']>;
+  killerId?: InputMaybe<Scalars['ID']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   playerFeudFilter?: InputMaybe<PlayerFeudFilterInput>;
+  scenarioId?: InputMaybe<Scalars['ID']['input']>;
   soloOnly?: Scalars['Boolean']['input'];
+  to?: InputMaybe<Scalars['Long']['input']>;
+  victimGuildId?: InputMaybe<Scalars['ID']['input']>;
+  victimId?: InputMaybe<Scalars['ID']['input']>;
   where?: InputMaybe<KillFilterInput>;
+  zoneId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
@@ -3228,6 +3239,7 @@ export type QueryKillsHeatmapArgs = {
   to?: InputMaybe<Scalars['Long']['input']>;
   victimGuildId?: InputMaybe<Scalars['ID']['input']>;
   victimId?: InputMaybe<Scalars['ID']['input']>;
+  where?: InputMaybe<KillFilterInput>;
   zoneId?: InputMaybe<Scalars['ID']['input']>;
 };
 
@@ -3283,9 +3295,17 @@ export type QueryScenarioArgs = {
 export type QueryScenariosArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
+  characterId?: InputMaybe<Scalars['ID']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
+  from?: InputMaybe<Scalars['Long']['input']>;
+  guildId?: InputMaybe<Scalars['ID']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+  premadeOnly?: InputMaybe<Scalars['Boolean']['input']>;
+  queueType?: InputMaybe<ScenarioQueueType>;
+  scenarioId?: InputMaybe<Scalars['ID']['input']>;
+  to?: InputMaybe<Scalars['Long']['input']>;
   where?: InputMaybe<ScenarioRecordFilterInput>;
+  wins?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -3632,7 +3652,7 @@ export type RankedLeaderboardCharacter = {
   /** Renown rank after last match in season */
   renownRank: Scalars['UnsignedByte']['output'];
   /** Season ID */
-  seasonId: Scalars['UnsignedShort']['output'];
+  seasonId: Scalars['ID']['output'];
   /** Wins */
   wins: Scalars['UnsignedInt']['output'];
 };
@@ -4484,7 +4504,7 @@ export type TomeOfKnowledgeAchievementEntryFilterInput = {
   description?: InputMaybe<StringOperationFilterInput>;
   or?: InputMaybe<Array<TomeOfKnowledgeAchievementEntryFilterInput>>;
   /** SubType */
-  tomeAchievementSubTypeId?: InputMaybe<UnsignedIntOperationFilterInput>;
+  tomeAchievementSubTypeId?: InputMaybe<IdOperationFilterInput>;
 };
 
 export type TomeOfKnowledgeAchievementReward = {
