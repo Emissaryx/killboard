@@ -6,6 +6,7 @@ import { WarhammerPanel } from '@/components/global/WarhammerPanel';
 import { careerIcon } from '@/utils';
 import type { CitySiegeYear } from './citySieges';
 import { formatCompact, formatNumber } from './yearInReviewFormat';
+import { playerName } from './playerName';
 
 const KEY = 'pages:yearInReview.sieges';
 
@@ -75,7 +76,7 @@ export const CitySiegesPage = ({
                     width={24}
                     height={24}
                   />
-                  {finest.character.name}
+                  {playerName(finest.character.name)}
                 </dd>
               </div>
             )}
