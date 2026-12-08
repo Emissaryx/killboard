@@ -1,0 +1,1555 @@
+@use 'sass:math';
+
+// The Year in Review as the in-game Tome of Knowledge. The art and text
+// styles come from the client's parchment window skin
+// (eatemplate_parchmentwindowskin) and ea_tomeofknowledge; see
+// public/images/tome/README.md. Sizes are in the book texture's own pixels
+// (`--u`): the open book is 1024 × 750 of them.
+
+@font-face {
+  font-family: 'Age of Reckoning UI';
+  src: url('/gear-preview/ui/ageofreckoning.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Caslon Antique UI';
+  src: url('/gear-preview/ui/casloantvl.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cronos Pro';
+  font-style: normal;
+  src: url('/images/tome/cronospro-regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cronos Pro';
+  font-style: italic;
+  src: url('/images/tome/cronospro-italic.ttf') format('truetype');
+  font-display: swap;
+}
+
+// TOKText and friends.
+$tome-ink: rgb(95, 57, 36);
+// TOKTextHeaders, the running heads.
+$tome-faded: rgb(153, 111, 88);
+// TOKTextButton links, normal and highlighted.
+$tome-link: rgb(155, 0, 0);
+$tome-link-hover: rgb(255, 85, 0);
+
+$tome-text: 'Cronos Pro', Candara, 'Segoe UI', sans-serif;
+$tome-heading: 'Age of Reckoning UI', 'Caslon Antique Regular', serif;
+$tome-title: 'Caslon Antique UI', 'Caslon Antique Regular', serif;
+
+// The bookmarks stick out this far to the left of the book.
+$bookmark-room: 44;
+
+// Where TomeWindow.SetBookmark puts the open section's flag: its
+// bookmarkAnchor.x in tomewindow.lua, against 112 for a closed one. The game
+// gives each flag between 136 and 148; every flag here but the home one has
+// the same cloth, so they all come out as far as the Lore and Bestiary flags.
+$bookmark-open-x: 142;
+$bookmark-home-open-x: 136;
+
+@function u($n) {
+  @return calc(#{$n} * var(--u));
+}
+
+.tome {
+  container-type: inline-size;
+  margin: 0 auto;
+  // Keep the whole spread on a laptop screen when it can be.
+  max-width: min(100%, calc((100dvh - 210px) * 1068 / 750), 1240px);
+  min-width: 0;
+  position: relative;
+  // Size containment gives the book no width of its own to shrink to.
+  width: 100%;
+
+  > * {
+    --u: calc(100cqw / #{1024 + $bookmark-room});
+  }
+
+  a {
+    color: $tome-link;
+
+    &:hover,
+    &:focus-visible {
+      color: $tome-link-hover;
+    }
+  }
+}
+
+.tome-spread {
+  // How long a leaf takes to turn: TomeWindow.FlipModes gives one page six
+  // frames at 18 a second, and a jump to another section six at 12.
+  --tome-flip-time: #{math.div(6, 18)}s;
+
+  display: flex;
+  margin-left: u($bookmark-room);
+  position: relative;
+
+  &.is-multi {
+    --tome-flip-time: 0.5s;
+  }
+}
+
+// A leaf turning over the book, TomePageFlipAnim: the six frames of
+// BookAnimDef (page-flip.webp, see scripts/tome_page_flip.py) drawn at
+// texturescale 3.3 over the book's 1.18, from 60, -100 of it, and mirrored
+// from 25, -100 to turn back. It is gone once it has turned.
+$flip-scale: math.div(3.3, 1.18);
+
+.tome-flip {
+  animation: tome-flip var(--tome-flip-time) steps(6, jump-end) forwards;
+  background: url('/images/tome/page-flip.webp') 0 0 / 600% 100% no-repeat;
+  height: u(328 * $flip-scale);
+  left: u(math.div(60, 1.18));
+  pointer-events: none;
+  position: absolute;
+  top: u(math.div(-100, 1.18));
+  width: u(342 * $flip-scale);
+  z-index: 2;
+
+  &.is-back {
+    left: u(math.div(25, 1.18));
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes tome-flip {
+  from {
+    background-position-x: 0%;
+  }
+
+  // One frame past the last, so nothing shows once it has turned.
+  to {
+    background-position-x: 120%;
+  }
+}
+
+// The new pages fade in once the leaf has turned, as the game fades in the
+// page's window, its arrows and its map over TomeWindow.FADE_IN_TIME.
+.tome-running-head,
+.tome-page-body,
+.tome-page-foot,
+.tome-spread.has-backdrop .tome-page::before {
+  animation: tome-page-in 0.5s var(--tome-flip-time) both;
+}
+
+@keyframes tome-page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tome-flip {
+    display: none;
+  }
+
+  .tome-running-head,
+  .tome-page-body,
+  .tome-page-foot,
+  .tome-spread.has-backdrop .tome-page::before {
+    animation: none;
+  }
+}
+
+.tome-page {
+  border: 0 solid transparent;
+  color: $tome-ink;
+  display: flex;
+  flex: 0 0 u(512);
+  flex-direction: column;
+  font-family: $tome-text;
+  font-size: u(19);
+  line-height: 1.3;
+  min-height: u(750);
+  min-width: 0;
+  position: relative;
+
+  // Fixed corners and edges, with the parchment between them stretching
+  // when a page holds more than fits.
+  &.is-left {
+    border-image: url('/images/tome/book-left.webp') 165 30 160 175 fill /
+      u(165) u(30) u(160) u(175);
+    padding: u(30) u(34) u(16) u(96);
+  }
+
+  &.is-right {
+    border-image: url('/images/tome/book-right.webp') 165 175 160 30 fill /
+      u(165) u(175) u(160) u(30);
+    padding: u(30) u(90) u(16) u(40);
+  }
+}
+
+// A picture of an open book's pages, such as a zone's loading screen, laid
+// over the parchment of the tome's own book: each page shows its half, the
+// left one up to the screen's spine at 627 of its 1282 columns. The picture
+// fades into the parchment at the top, the bottom, where the page turns, and
+// the outer edge. On the left page, where the text is, it also fades out
+// towards the spine: some screens' pictures spill over onto their blank page.
+.tome-spread.has-backdrop .tome-page {
+  isolation: isolate;
+
+  &::before {
+    background: var(--tome-backdrop) no-repeat;
+    bottom: u(30);
+    content: '';
+    mask-composite: intersect;
+    position: absolute;
+    top: u(20);
+    z-index: -1;
+  }
+
+  &.is-left::before {
+    background-position: left top;
+    background-size: calc(100% * 1282 / 627) 100%;
+    left: u(80);
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent,
+        #000 u(30),
+        #000 calc(100% - u(80)),
+        transparent
+      ),
+      linear-gradient(
+        to left,
+        transparent u(20),
+        #000 u(180),
+        #000 calc(100% - u(40)),
+        transparent
+      );
+    right: 0;
+  }
+
+  &.is-right::before {
+    background-position: right top;
+    background-size: calc(100% * 1282 / 655) 100%;
+    left: 0;
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent,
+        #000 u(30),
+        #000 calc(100% - u(80)),
+        transparent
+      ),
+      linear-gradient(to left, transparent, #000 u(16));
+    right: u(58);
+  }
+}
+
+.tome-running-head {
+  align-items: center;
+  color: $tome-faded;
+  display: flex;
+  font-size: u(22);
+  gap: u(12);
+  height: u(40);
+  overflow: hidden;
+  white-space: nowrap;
+
+  .is-left & {
+    justify-content: flex-end;
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.tome-page-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: u(16);
+}
+
+// Room for the page-turn arrows and the emblem, which sit in the page's
+// bottom corners on their own.
+.tome-page-foot {
+  align-items: flex-end;
+  display: flex;
+  height: u(44);
+  justify-content: space-between;
+
+  .is-right & {
+    justify-content: flex-end;
+  }
+}
+
+// The section's emblem, where tomewindow.xml puts each page's: 330px in
+// from the left page's corner and 315px from the right's, on the 1.18 book.
+.tome-emblem {
+  bottom: u(28);
+  height: u(26);
+  left: u(280);
+  position: absolute;
+  width: u(25);
+
+  .is-right & {
+    bottom: u(34);
+    left: auto;
+    right: u(267);
+  }
+}
+
+// The tome's back button, EA_Button_DefaultBigLeftArrow, where
+// tomewindow.xml puts it: 96,28 into the book, drawn at its own 30 × 56.
+.tome-back {
+  background: url('/images/tome/back.png') center / 100% 100% no-repeat;
+  height: u(47.5);
+  left: u(81);
+  position: absolute;
+  top: u(24);
+  width: u(25.4);
+  z-index: 1;
+
+  &:hover,
+  &:focus-visible {
+    background-image: url('/images/tome/back-hover.png');
+  }
+
+  &:active {
+    background-image: url('/images/tome/back-pressed.png');
+  }
+
+  &:focus-visible {
+    outline: 2px solid $tome-link-hover;
+    outline-offset: 2px;
+  }
+}
+
+// Where the game anchors them: by the bottom corners of the book, the next
+// one on the curled corner of the page.
+.tome-page.is-left .tome-turn.is-previous {
+  bottom: u(19);
+  left: u(81);
+  position: absolute;
+}
+
+.tome-turn.is-next {
+  bottom: u(28);
+  position: absolute;
+  right: u(75);
+}
+
+// A phone shows one page at a time, which then turns both ways.
+.tome-turn.is-phone {
+  display: none;
+}
+
+.tome-turn {
+  background: center / contain no-repeat;
+  display: block;
+  flex: 0 0 auto;
+  // The game draws the buttons unscaled over a book scaled up by 1.18, so in
+  // the book's own pixels they are 96×75 / 1.18.
+  height: u(64);
+  width: u(81);
+
+  &.is-previous {
+    background-image: url('/images/tome/turn-prev.png');
+
+    &:hover,
+    &:focus-visible {
+      background-image: url('/images/tome/turn-prev-hover.png');
+    }
+  }
+
+  &.is-next {
+    background-image: url('/images/tome/turn-next.png');
+
+    &:hover,
+    &:focus-visible {
+      background-image: url('/images/tome/turn-next-hover.png');
+    }
+  }
+
+  // No page that way: a blank corner, hovered or not.
+  &.is-empty,
+  &.is-empty:hover {
+    background: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $tome-link-hover;
+    outline-offset: 2px;
+  }
+}
+
+// Down the side of the book as in tomewindow.xml: the home flag at 80px,
+// then a section every 70px from 180px, on a book drawn 1.18 times its size.
+.tome-bookmarks {
+  display: flex;
+  flex-direction: column;
+  gap: u(4.3);
+  left: 0;
+  position: absolute;
+  top: u(68);
+  z-index: 1;
+}
+
+.tome-bookmark {
+  background: center / 100% 100% no-repeat;
+  display: block;
+  flex: 0 0 auto;
+  height: u(55);
+  margin-left: u(24);
+  width: u(73);
+
+  &.is-home {
+    background-image: url('/images/tome/bookmark-home.png');
+    height: u(81);
+    margin-left: u(2);
+    width: u(94);
+
+    &:hover,
+    &:focus-visible,
+    &[aria-current] {
+      background-image: url('/images/tome/bookmark-home-hover.png');
+    }
+
+    &[aria-current] {
+      transform: translateX(u(math.div($bookmark-home-open-x - 112, 1.18)));
+    }
+  }
+
+  // The Special Events plaque, larger than the other flags in the atlas,
+  // keeping the same right edge.
+  &.is-events {
+    height: u(78);
+    margin-left: u(13);
+    width: u(84);
+  }
+
+  @each $flag in achievements, bestiary, chapters, events, glyph, group, keep,
+    lore, rewards, skull, swords
+  {
+    &.is-#{$flag} {
+      background-image: url('/images/tome/bookmark-#{$flag}.png');
+
+      &:hover,
+      &:focus-visible,
+      &[aria-current] {
+        background-image: url('/images/tome/bookmark-#{$flag}-hover.png');
+      }
+    }
+  }
+
+  // The open section's flag comes forward, further onto the book.
+  &[aria-current] {
+    transform: translateX(u(math.div($bookmark-open-x - 112, 1.18)));
+    position: relative;
+    z-index: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $tome-link-hover;
+  }
+}
+
+.tome-heading {
+  color: $tome-ink;
+  font-family: $tome-title;
+  font-size: u(34);
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.tome-diamonds {
+  display: block;
+  height: u(14);
+  margin: u(8) auto u(18);
+  width: u(42);
+}
+
+// A line with a dotted leader, like the stats in game.
+.tome-line {
+  align-items: baseline;
+  display: flex;
+  gap: u(6);
+  min-width: 0;
+
+  > dt {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tome-leader {
+  border-bottom: u(2) dotted rgba(95, 57, 36, 0.55);
+  flex: 1 1 u(20);
+  min-width: u(20);
+  transform: translateY(u(-4));
+}
+
+.tome-facts {
+  display: grid;
+  font-size: u(20);
+  gap: u(6);
+
+  dd {
+    font-family: $tome-heading;
+  }
+}
+
+.tome-title-page {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+// Where tomewindow_titlepage.xml draws TomeTitleImage: 523 × 422 at 11px
+// down in a section that starts 88,15 into the book, all over 1.18. That is
+// higher than the running head, which the title page goes without, and a
+// little past the page's text on the right.
+.tome.is-cover .tome-page.is-left .tome-running-head {
+  display: none;
+}
+
+.tome-title-scroll {
+  align-self: flex-start;
+  // From the left page's text at 96,60 to 75,22.
+  margin: u(-38) 0 0 u(-21);
+  position: relative;
+  width: u(443);
+
+  img {
+    display: block;
+    width: 100%;
+  }
+}
+
+// Lettered across the band of the scroll, as the game letters "the TOME of
+// KNOWLEDGE": large capitals, with the small words tucked in beside them.
+.tome-title-text {
+  align-items: center;
+  // Sampled from the lettering of the game's title scroll.
+  color: rgb(95, 59, 25);
+  display: flex;
+  font-family: $tome-title;
+  inset: 36% 17% 30% 18%;
+  justify-content: center;
+  margin: 0;
+  position: absolute;
+}
+
+.tome-title-lettering {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  line-height: 0.92;
+  // The faint light edge that lifts the game's lettering off the scroll.
+  text-shadow: 0 0 u(3) rgb(255 240 205 / 70%);
+  text-transform: uppercase;
+}
+
+.tome-title-line {
+  font-size: u(51);
+  position: relative;
+  white-space: nowrap;
+
+  small {
+    font-size: u(21);
+    text-transform: none;
+  }
+
+  // The last line runs widest, as "KNOWLEDGE" does in the game.
+  & + & {
+    font-size: u(60);
+  }
+
+  // Tucked in high beside the first capital, like the game's "the".
+  .is-the {
+    margin-right: u(3);
+    position: absolute;
+    right: 100%;
+    top: u(2);
+  }
+
+  // Raised to the middle of the capitals, like the game's "of".
+  .is-of {
+    margin-left: u(3);
+    position: relative;
+    top: u(-10);
+  }
+}
+
+// The game's "Journal and Compendium of", in its large text (TOKTextHuge).
+.tome-kicker {
+  font-family: $tome-title;
+  font-size: u(24);
+  line-height: 1.1;
+  margin-top: u(14);
+}
+
+.tome-name {
+  align-items: center;
+  display: flex;
+  font-family: $tome-title;
+  font-size: u(30);
+  gap: u(8);
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.tome-title-career {
+  height: u(32);
+  width: u(32);
+}
+
+// Under the diamonds, where the game's title page starts its tally.
+.tome-subtitle {
+  color: $tome-link;
+  font-family: $tome-heading;
+  font-size: u(19);
+  margin-top: u(8);
+}
+
+.tome-title-page .tome-diamonds {
+  margin-top: u(10);
+}
+
+// The account's year under the diamonds: its skirmishes, then the rest as
+// dotted lines, like the stats on the in-game title page.
+.tome-stat-page.tome-title-tally {
+  width: 100%;
+
+  .year-in-review-big {
+    font-size: u(60);
+    line-height: 1;
+  }
+
+  .year-in-review-facts {
+    gap: u(2);
+    margin-top: u(6);
+    text-align: left;
+  }
+}
+
+// The review's own cards, set on parchment: one per page.
+.tome-stat-page {
+  .warhammer-window-panel,
+  .year-in-review-card.is-hero {
+    background: none;
+    border: 0;
+    border-image: none;
+    padding: 0;
+  }
+
+  .year-in-review-card {
+    gap: u(12);
+  }
+
+  // An entry's title in capitals, as the game titles "BATTLE AT THE CAIRN".
+  .warhammer-panel__heading {
+    color: $tome-ink;
+    font-family: $tome-title;
+    font-size: u(32);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    margin-bottom: 0;
+    text-align: center;
+    text-transform: uppercase;
+
+    &::after {
+      background: url('/images/tome/diamonds.png') center / contain no-repeat;
+      content: '';
+      display: block;
+      height: u(14);
+      margin: u(8) auto u(4);
+      width: u(42);
+    }
+  }
+
+  .year-in-review-big {
+    color: $tome-link;
+    font-family: $tome-title;
+    font-size: u(84);
+    font-weight: 400;
+    text-align: center;
+  }
+
+  .year-in-review-big-caption {
+    color: $tome-ink;
+    font-size: u(20);
+    font-style: italic;
+    margin-top: 0;
+    text-align: center;
+  }
+
+  .year-in-review-lead {
+    color: $tome-ink;
+    font-size: u(20);
+    text-align: center;
+  }
+
+  .year-in-review-aside,
+  .year-in-review-empty {
+    color: $tome-ink;
+    font-size: u(18);
+  }
+
+  .year-in-review-note {
+    color: $tome-faded;
+    font-size: u(16);
+  }
+
+  // Facts as dotted lines, like the stats on the in-game title page.
+  .year-in-review-facts {
+    display: grid;
+    gap: u(6);
+    grid-template-columns: minmax(0, 1fr);
+
+    > div {
+      align-items: baseline;
+      display: flex;
+      gap: u(6);
+    }
+
+    dt {
+      align-items: baseline;
+      color: $tome-ink;
+      display: flex;
+      flex: 1;
+      font-size: u(19);
+      letter-spacing: 0;
+      text-transform: none;
+
+      &::after {
+        border-bottom: u(2) dotted rgba(95, 57, 36, 0.55);
+        content: '';
+        flex: 1;
+        margin-left: u(6);
+        min-width: u(20);
+      }
+    }
+
+    dd {
+      color: $tome-ink;
+      font-family: $tome-heading;
+      font-size: u(21);
+    }
+  }
+
+  .year-in-review-rank-list {
+    display: grid;
+    gap: u(6);
+  }
+
+  .year-in-review-rank-row {
+    align-items: baseline;
+    display: flex;
+    font-size: u(19);
+    gap: u(8);
+
+    // The leader runs from the name to the count, after any icon.
+    > :nth-last-child(2) {
+      align-items: baseline;
+      display: flex;
+      flex: 1;
+      min-width: 0;
+
+      &::after {
+        border-bottom: u(2) dotted rgba(95, 57, 36, 0.55);
+        content: '';
+        flex: 1;
+        margin-left: u(6);
+        min-width: u(16);
+      }
+    }
+  }
+
+  .year-in-review-rank-count,
+  .year-in-review-spotlight-count {
+    color: $tome-ink;
+    font-family: $tome-heading;
+  }
+
+  .year-in-review-spotlight-name {
+    color: $tome-link;
+    font-family: $tome-title;
+    font-size: u(30);
+  }
+
+  .year-in-review-career,
+  .year-in-review-character-name img {
+    align-self: center;
+    height: u(24);
+    width: u(24);
+  }
+
+  .year-in-review-bars {
+    height: u(170);
+  }
+
+  .year-in-review-bar {
+    .year-in-review-bar-fill {
+      background: rgba(95, 57, 36, 0.5);
+    }
+
+    &.is-peak .year-in-review-bar-fill {
+      background: $tome-link;
+    }
+  }
+
+  .year-in-review-bar-label {
+    color: $tome-ink;
+    font-size: u(14);
+  }
+
+  // Lettered like the dotted facts on the other pages: the names in the
+  // text face, the numbers in the heading face, every row alike.
+  .year-in-review-split-row {
+    color: $tome-ink;
+    font-size: u(19);
+    font-weight: 400;
+
+    > [role='cell'] {
+      font-family: $tome-heading;
+      font-size: u(21);
+      font-weight: 700;
+    }
+
+    &.is-head {
+      color: $tome-ink;
+      font-family: $tome-heading;
+      font-size: u(15);
+      font-weight: 700;
+    }
+
+    &.is-lead,
+    &.is-count {
+      color: $tome-ink;
+      font-size: u(19);
+      font-weight: 400;
+    }
+  }
+
+  .year-in-review-split-bar {
+    background: rgba(95, 57, 36, 0.35);
+    border: 0;
+
+    &.is-lead,
+    .is-lead & {
+      background: $tome-link;
+    }
+  }
+
+  .year-in-review-scenarios {
+    display: grid;
+    gap: u(14);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // A list's name within a page, like the game's subheadings.
+  .year-in-review-subheading {
+    color: $tome-ink;
+    font-family: $tome-title;
+    font-size: u(22);
+    font-weight: 400;
+    line-height: 1;
+    margin-bottom: u(12);
+    text-align: center;
+
+    // The page title's diamonds under it, as the game sets off its lists.
+    &::after {
+      background: url('/images/tome/diamonds.png') center / contain no-repeat;
+      content: '';
+      display: block;
+      height: u(14);
+      margin: u(8) auto 0;
+      width: u(42);
+    }
+  }
+
+  .year-in-review-table {
+    color: $tome-ink;
+    font-size: u(18);
+
+    // Laid out like the Bestiary's task list: column names over a rule,
+    // and a faint line under each row.
+    th,
+    td {
+      background: none;
+      border: 0;
+      border-bottom: u(1) solid rgba(95, 57, 36, 0.2);
+      color: $tome-ink;
+      padding: u(5) u(6);
+    }
+
+    th {
+      border-bottom-color: rgba(95, 57, 36, 0.7);
+      font-family: $tome-title;
+      font-size: u(20);
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+
+  // Under the centred Scenario companions heading, the first companion is
+  // centred too.
+  .year-in-review-allies .year-in-review-spotlight {
+    justify-content: center;
+  }
+
+  // The year's city sieges, with the finest under them, on one page.
+  .tome-sieges {
+    .year-in-review-big {
+      font-size: u(60);
+      line-height: 1;
+    }
+
+    .year-in-review-facts {
+      gap: u(2);
+    }
+
+    .year-in-review-lead {
+      margin: 0;
+    }
+  }
+
+  .tome-sieges-character {
+    align-items: center;
+    display: flex;
+    gap: u(6);
+  }
+
+  // The account's characters, 15 to a page.
+  .tome-characters {
+    .year-in-review-table {
+      th,
+      td {
+        line-height: 1.3;
+        padding-bottom: u(4);
+        padding-top: u(4);
+      }
+    }
+
+    .year-in-review-character-name {
+      display: flex;
+
+      img {
+        height: u(22);
+        width: u(22);
+      }
+    }
+  }
+
+  // The year's live events: each one's dates faded beside its name, and
+  // the ones finished set in the heading ink.
+  .tome-live-events {
+    th,
+    td {
+      padding-bottom: u(4);
+      padding-top: u(4);
+    }
+
+    .tome-live-events-when {
+      opacity: 0.75;
+      white-space: nowrap;
+    }
+
+    .tome-live-events-count {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    tr.is-completed td {
+      font-weight: 700;
+    }
+  }
+}
+
+// The war story, told as the War Journal (tomewindow_warjournal.xml) tells a
+// chapter: when, a map of where, and who.
+// The war story's prologue, told as the book's own prose, each page opening
+// on one of the game's woodcut initials. The facing page starts level with
+// the prose on the left, below its title.
+.tome-story-prologue {
+  color: $tome-ink;
+  font-size: u(21);
+  line-height: 1.45;
+  margin-top: u(10);
+
+  &.is-facing {
+    margin-top: u(75);
+  }
+
+  // The server's year, set apart from the prose above it.
+  + .tome-story-where {
+    margin-top: u(18);
+  }
+
+  p + p {
+    margin-top: u(14);
+  }
+
+  // Two lines deep, the text running round it.
+  .tome-initial {
+    float: left;
+    height: u(48);
+    margin: u(5) u(8) 0 0;
+    width: u(48);
+  }
+}
+
+.tome-story {
+  // Close set, to keep the story and its map on one page.
+  &.year-in-review-card {
+    gap: u(4);
+  }
+
+  .tome-story-when,
+  .tome-story-where,
+  .tome-story-result {
+    color: $tome-ink;
+    text-align: center;
+  }
+
+  // The date leads to the kill or the scoreboard.
+  .tome-story-when {
+    color: $tome-link;
+    font-style: italic;
+
+    &:hover,
+    &:focus-visible {
+      color: $tome-link-hover;
+    }
+  }
+
+  .tome-story-where {
+    font-family: $tome-heading;
+    font-size: u(22);
+  }
+
+  .tome-story-score {
+    font-family: $tome-heading;
+  }
+
+  .tome-story-legend {
+    display: flex;
+    font-size: u(16);
+    gap: u(16);
+    justify-content: center;
+
+    span {
+      align-items: center;
+      display: flex;
+      gap: u(4);
+    }
+
+    img {
+      height: u(18);
+      width: u(18);
+    }
+  }
+
+  // Career icons beside names: before a foe's, after your own; and the
+  // ability's icon after its name.
+  .tome-story-name,
+  .tome-story-ability {
+    align-items: center;
+    display: inline-flex;
+    gap: u(6);
+    min-width: 0;
+
+    img {
+      flex: 0 0 auto;
+      height: u(26);
+      width: u(26);
+    }
+  }
+
+  .tome-story-ability img {
+    border: u(1) solid rgba(95, 57, 36, 0.6);
+    height: u(24);
+    width: u(24);
+  }
+
+  .year-in-review-spotlight {
+    margin-top: u(4);
+
+    .year-in-review-spotlight-count {
+      font-size: u(17);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .tome-story-facts.is-numbers {
+    column-gap: u(24);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    // The character fought as runs across both columns.
+    > :first-child:nth-last-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+// A zone's map as the tome draws one (TomeWindowMapDef in
+// tomemaptemplates.xml): square, the map inset 20 of every 450 under the
+// carved frame, which scripts/tome_war_journal.py puts together from
+// EA_BigMap01_d5.dds. The game's is 450 on the 1.18 book (381 of ours);
+// this one is smaller, to leave room for the story on the same page.
+.tome-map {
+  aspect-ratio: 1;
+  margin: 0 auto;
+  max-width: 100%;
+  position: relative;
+  width: u(300);
+
+  &::after {
+    background: url('/images/tome/map-frame.png') 0 0 / 100% 100% no-repeat;
+    content: '';
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+}
+
+.tome-map-display {
+  inset: math.percentage(math.div(20, 450));
+  position: absolute;
+
+  > img:first-child {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+}
+
+// The map's pins, at the size the tome's map draws them (iconScale 0.7).
+.tome-map-pin {
+  height: u(22);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: u(22);
+}
+
+// A species in the bestiary, as tomewindow_bestiary.xml lays it out: the
+// name in the section title's capitals, the kill count, the portrait at 384
+// window pixels (325 of the book's) and the lore in TOKTextItalic, running
+// on to the facing page, where the game lists its tasks.
+.tome-bestiary {
+  color: $tome-ink;
+  display: flex;
+  flex-direction: column;
+
+  // Which entry this is, over its name, like the game's subheadings.
+  .tome-bestiary-kicker {
+    color: $tome-faded;
+    font-family: $tome-title;
+    font-size: u(20);
+    line-height: 1;
+    text-align: center;
+  }
+
+  .tome-bestiary-name {
+    font-family: $tome-title;
+    font-size: u(32);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    margin-top: u(4);
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .tome-bestiary-kills {
+    font-family: $tome-title;
+    font-size: u(24);
+    margin-top: u(6);
+    text-align: center;
+  }
+
+  .tome-bestiary-portrait {
+    align-self: center;
+    height: u(280);
+    margin-top: u(6);
+    width: u(280);
+  }
+
+  .tome-bestiary-lore {
+    font-size: u(19);
+    font-style: italic;
+    line-height: 1.3;
+    margin-top: u(8);
+  }
+
+  .tome-diamonds {
+    margin: u(18) auto u(6);
+  }
+
+  .tome-bestiary-tasks {
+    width: 100%;
+
+    td {
+      padding-bottom: u(10);
+      padding-top: u(10);
+      vertical-align: middle;
+    }
+  }
+
+  .tome-bestiary-career {
+    align-items: center;
+    display: inline-flex;
+    gap: u(10);
+
+    img {
+      height: u(32);
+      width: u(32);
+    }
+  }
+}
+
+// The Rewards page, as tomewindow_rewards.xml lays it out (in window
+// pixels, 1.18 to the book's): a 50-high row for each kind of reward, its
+// closed scroll beside a heading button, and the chosen kind written up on
+// the open scroll below, its name 50 in from the scroll's edge. Both keep to
+// the margins of the book's other pages.
+.tome-rewards {
+  display: flex;
+  flex-direction: column;
+}
+
+.tome-rewards-types {
+  display: grid;
+}
+
+.tome-rewards-type {
+  align-items: center;
+  color: $tome-link;
+  display: flex;
+  font-family: $tome-title;
+  font-size: u(30);
+  gap: u(8);
+  height: u(42);
+  line-height: 1;
+  text-transform: uppercase;
+
+  img {
+    flex: none;
+    height: u(42);
+    width: u(86);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &[aria-current] {
+    color: $tome-link-hover;
+  }
+
+  &:focus-visible {
+    outline: u(2) solid $tome-link-hover;
+    outline-offset: u(2);
+  }
+}
+
+// The open scroll runs down its left side, with the rule across its top;
+// its middle repeats as VerticalResizeImage tiles it.
+.tome-rewards-scroll {
+  border: 0 solid transparent;
+  border-image: url('/images/tome/scroll-open.png') 49 0 63 fill / u(41.5) 0
+    u(53.4) round;
+  color: $tome-ink;
+  margin-top: u(6);
+  min-height: u(360);
+  padding: u(30) 0 u(24) u(42);
+  text-align: center;
+
+  .tome-diamonds {
+    margin: u(8) auto u(4);
+  }
+
+  // Small enough to keep the deed's title to one line, with room for the
+  // line on how often the characters topped their side.
+  .tome-rewards-name {
+    font-size: u(22);
+  }
+
+  .year-in-review-big {
+    font-size: u(56);
+    line-height: 1.05;
+  }
+
+  .year-in-review-facts {
+    gap: u(2);
+    margin-top: u(8);
+    padding: 0 u(22) 0 u(26);
+    text-align: left;
+  }
+}
+
+.tome-rewards-name {
+  font-family: $tome-title;
+  font-size: u(32);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+// Numbered down the facing page, as the Rewards page lists titles.
+.tome-rewards-list {
+  display: grid;
+  font-size: u(22);
+  gap: u(2) u(8);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin-top: u(10);
+
+  li {
+    display: contents;
+  }
+
+  a,
+  > li > span:nth-child(2) {
+    color: $tome-link;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  a:hover,
+  a:focus-visible {
+    color: $tome-link-hover;
+  }
+}
+
+.tome-rewards-number {
+  color: $tome-ink;
+  text-align: right;
+}
+
+.tome-rewards-value {
+  color: $tome-ink;
+  font-family: $tome-heading;
+  text-align: right;
+}
+
+.tome-rewards-empty {
+  color: $tome-ink;
+  font-size: u(19);
+}
+
+// One page at a time on a phone.
+@container (max-width: 640px) {
+  .tome > * {
+    --u: calc(100cqw / 512);
+  }
+
+  // No room beside the page: the flags run along the top instead, a little
+  // narrower, keeping their shape, when there are too many for the row.
+  .tome-bookmarks {
+    align-items: flex-start;
+    flex-direction: row;
+    gap: u(6);
+    justify-content: center;
+    margin-bottom: u(4);
+    position: static;
+  }
+
+  .tome-bookmark {
+    aspect-ratio: 56 / 42;
+    flex: 0 1 u(56);
+    height: auto;
+    margin-left: 0;
+    min-width: 0;
+    width: auto;
+
+    &.is-home {
+      aspect-ratio: 56 / 48;
+      height: auto;
+      margin-left: 0;
+      width: auto;
+    }
+
+    &.is-events {
+      aspect-ratio: 99 / 92;
+      flex-basis: u(48);
+      height: auto;
+      margin-left: 0;
+      width: auto;
+    }
+  }
+
+  // Above the page, the open flag comes forward down onto it.
+  .tome-bookmarks .tome-bookmark[aria-current] {
+    transform: translateY(u(6));
+  }
+
+  .tome-spread {
+    // One page at a time has no spread for a leaf to turn across, so the
+    // new page just fades in.
+    --tome-flip-time: 0s;
+
+    flex-direction: column;
+    margin-left: 0;
+
+    &.is-multi {
+      --tome-flip-time: 0s;
+    }
+  }
+
+  .tome-flip {
+    display: none;
+  }
+
+  .tome-page {
+    // Down the column, a page is as tall as what it holds.
+    flex: 0 0 auto;
+    font-size: u(21);
+    // Short pages need not be book-tall when they're read one at a time.
+    min-height: u(540);
+  }
+
+  // A picture keeps its shape.
+  .tome-spread.has-backdrop .tome-page {
+    min-height: u(750);
+  }
+
+  .tome:not(.is-cover) {
+    .tome-page.is-right {
+      display: none;
+    }
+
+    &.is-on-right {
+      .tome-page.is-left {
+        display: none;
+      }
+
+      .tome-page.is-right {
+        display: flex;
+      }
+    }
+  }
+
+  .tome-turn.is-phone {
+    display: block;
+  }
+
+  // Pages grow to hold what they show, so the foot keeps the arrows' full
+  // height clear of the text.
+  .tome-page-foot {
+    height: u(64);
+  }
+
+  // The ways a phone adds, on to the right page and back to the left, are
+  // on the spine's side, where the book has no curled corner: just the
+  // arrow (scripts/tome_turn_arrows.py), as big as on the curl and level
+  // with the page's other arrow. The link keeps the curl's size for a thumb.
+  .tome-turn.is-phone {
+    background-size: u(31.2) u(19.4);
+    height: u(44);
+    position: absolute;
+    width: u(56);
+
+    &.is-next {
+      background-image: url('/images/tome/turn-next-arrow.png');
+      background-position: right bottom;
+      bottom: u(25.75);
+      right: u(52);
+
+      &:hover,
+      &:focus-visible {
+        background-image: url('/images/tome/turn-next-arrow-hover.png');
+      }
+    }
+
+    &.is-previous {
+      background-image: url('/images/tome/turn-prev-arrow.png');
+      background-position: left bottom;
+      bottom: u(34.75);
+      left: u(52);
+
+      &:hover,
+      &:focus-visible {
+        background-image: url('/images/tome/turn-prev-arrow-hover.png');
+      }
+    }
+
+    &.is-empty,
+    &.is-empty:hover {
+      background: none;
+    }
+  }
+}
+
+.tome-extra {
+  font-family: $tome-heading;
+  font-size: u(19);
+  margin-top: u(16);
+  text-align: center;
+}
+
+// The open spread drawn for sharing (spreadImage.ts): a copy of the book at
+// its full desktop width, laid out out of sight, still and captioned.
+.tome-share-stage {
+  left: -100000px;
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+}
+
+.tome-share-frame {
+  background: #0d0907;
+  box-sizing: border-box;
+}
+
+.tome.is-share {
+  max-width: none;
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.tome-share-caption {
+  color: #ffad16;
+  font-family: $tome-title;
+  font-size: 22px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.tome-share-modal .modal-content {
+  max-width: min(960px, calc(100vw - 2rem));
+  width: 100%;
+}
+
+.tome-share-preview {
+  display: block;
+  margin: 0 auto 0.75rem;
+  max-height: 65vh;
+  object-fit: contain;
+  width: 100%;
+}
+
+.tome-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.tome-share-sent {
+  margin-top: 0.5rem;
+  text-align: center;
+}

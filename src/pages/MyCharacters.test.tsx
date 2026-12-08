@@ -52,11 +52,7 @@ const twoAccounts = () =>
 const names = () =>
   screen
     .getAllByRole('link')
-    .filter(
-      (link) =>
-        link.getAttribute('href')?.startsWith('/profile/') &&
-        link.getAttribute('href') !== '/profile/items',
-    )
+    .filter((link) => /^\/profile\/\d+$/.test(link.getAttribute('href') ?? ''))
     .map((link) => link.textContent);
 
 const renderPage = (

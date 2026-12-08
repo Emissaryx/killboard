@@ -569,6 +569,56 @@ export type CharacterKillCount = {
   count: Scalars['Int']['output'];
 };
 
+/** A character's progress in a live event, as its live event window shows it in game */
+export type CharacterLiveEvent = {
+  __typename?: 'CharacterLiveEvent';
+  character: Character;
+  /** When the character last made progress in the event; null if that wasn't recorded */
+  lastProgressedAt?: Maybe<Scalars['DateTime']['output']>;
+  liveEvent: LiveEvent;
+  /** The character's progress: the share of the event's tasks it has done, out of the last stage's threshold, so a stage is reached when this is at least its threshold */
+  progress: Scalars['UnsignedInt']['output'];
+  /** The event's three reward stages, in order */
+  stages: Array<CharacterLiveEventStage>;
+  /** The event's tasks for the character's realm, career and race, by id */
+  tasks: Array<CharacterLiveEventTask>;
+  /** How many of the event's tasks (those that count) the character has done */
+  tasksCompleted: Scalars['UnsignedInt']['output'];
+  /** How many of the event's tasks count towards its progress for the character */
+  tasksTotal: Scalars['UnsignedInt']['output'];
+};
+
+/** A reward stage of a live event, and whether the character has reached and claimed it */
+export type CharacterLiveEventStage = {
+  __typename?: 'CharacterLiveEventStage';
+  /** Whether the character has claimed the stage's reward */
+  claimed: Scalars['Boolean']['output'];
+  /** Whether the character's progress has reached the stage */
+  reached: Scalars['Boolean']['output'];
+  /** The progress it takes to reach the stage */
+  threshold: Scalars['UnsignedInt']['output'];
+};
+
+/** A live event task, with how far the character has got */
+export type CharacterLiveEventTask = {
+  __typename?: 'CharacterLiveEventTask';
+  /** How far the character has got: times done for a task without sub-tasks, sub-tasks done for one with them */
+  current: Scalars['UnsignedInt']['output'];
+  /** Whether the character has done the task */
+  done: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** The sub-tasks shown to the character: some only once started or done, and hidden ones never */
+  subTasks: Array<CharacterLiveEventTask>;
+  /** What the task asks for; null until the task is revealed, some time into the event */
+  summary?: Maybe<Scalars['String']['output']>;
+  /** Whether the task is only shown, and doesn't count towards the event's progress */
+  textOnly: Scalars['Boolean']['output'];
+  /** The task's title; null until the task is revealed, some time into the event */
+  title?: Maybe<Scalars['String']['output']>;
+  /** What current goes up to: the times it takes (1 until the task is revealed), or the sub-tasks that count */
+  total: Scalars['UnsignedInt']['output'];
+};
+
 /** A quest a character is on or has handed in */
 export type CharacterQuest = {
   __typename?: 'CharacterQuest';
@@ -2700,23 +2750,23 @@ export type KillsConnection = {
   __typename?: 'KillsConnection';
   /** A list of edges. */
   edges?: Maybe<Array<KillsEdge>>;
-  /** The number of matching kills in each hour of the week, in UTC: 168 counts, where index `day * 24 + hour` holds day 0 (Sunday) to 6 (Saturday). Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The number of matching kills in each hour of the week, in UTC: 168 counts, where index `day * 24 + hour` holds day 0 (Sunday) to 6 (Saturday). Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   hourOfWeekHistogram?: Maybe<Array<Scalars['Int']['output']>>;
   /** A flattened list of the nodes. */
   nodes?: Maybe<Array<Kill>>;
   /** Information to aid in pagination. */
   pageInfo: PageInfo;
-  /** The careers of the characters who took part in the most matching kills, with the killing blow or an assist. A kill counts once for each attacker, so two attackers of one career count it twice. Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The careers of the characters who took part in the most matching kills, with the killing blow or an assist. A kill counts once for each attacker, so two attackers of one career count it twice. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   topAttackerCareers?: Maybe<Array<CareerKillCount>>;
-  /** The characters who took part in the most matching kills, with the killing blow or an assist, counted once per kill. Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The characters who took part in the most matching kills, with the killing blow or an assist, counted once per kill. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   topAttackers?: Maybe<Array<CharacterKillCount>>;
-  /** The careers killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The careers killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   topVictimCareers?: Maybe<Array<CareerKillCount>>;
-  /** The guilds of the characters killed most often among the matching kills, leaving out victims without a guild. Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The guilds of the characters killed most often among the matching kills, leaving out victims without a guild. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   topVictimGuilds?: Maybe<Array<GuildKillCount>>;
-  /** The characters killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The characters killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   topVictims?: Maybe<Array<CharacterKillCount>>;
-  /** The zones with the most matching kills. Null unless the filter limits the kills to one killer or victim character or guild. */
+  /** The zones with the most matching kills. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
   topZones?: Maybe<Array<ZoneKillCount>>;
   /** Identifies the total count of items in the connection. */
   totalCount: Scalars['Int']['output'];
@@ -3098,6 +3148,8 @@ export type OwnedCharacter = {
   items: Array<OwnedItem>;
   /** When the character last entered the world; null if it never has */
   lastLoggedIn?: Maybe<Scalars['DateTime']['output']>;
+  /** The character's progress in the live events it has taken part in since they last started, latest first; live events that aren't enabled or are hidden are left out */
+  liveEvents: Array<CharacterLiveEvent>;
   /** Money carried, in brass: 100 brass is a silver, 100 silver a gold */
   money: Scalars['UnsignedInt']['output'];
   /** Whether the character is in the world now */

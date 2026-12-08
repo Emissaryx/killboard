@@ -1,0 +1,346 @@
+.character-year-in-review {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.year-in-review-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  justify-content: space-between;
+}
+
+.year-in-review-title {
+  color: #ffad16;
+  font-family: 'Caslon Antique Regular', serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.year-in-review-grid {
+  display: grid;
+  gap: 0.6rem;
+  // Which cards show depends on the character, so let later cards fill the
+  // holes wide cards leave.
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  @media (max-width: 1023px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.year-in-review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+
+  &.is-wide {
+    grid-column: span 2;
+  }
+
+  &.is-hero {
+    background:
+      radial-gradient(
+        circle at 20% 0%,
+        rgba(255, 173, 22, 0.18),
+        transparent 60%
+      ),
+      rgba(0, 0, 0, 0.78);
+  }
+
+  @media (max-width: 640px) {
+    &.is-wide {
+      grid-column: auto;
+    }
+  }
+}
+
+.year-in-review-big {
+  color: #ffad16;
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.year-in-review-big-caption {
+  color: #d5d0c4;
+  font-size: 0.85rem;
+  margin-top: -0.3rem;
+}
+
+.year-in-review-lead {
+  color: #f1e7d1;
+  font-size: 1.05rem;
+}
+
+.year-in-review-aside,
+.year-in-review-empty {
+  color: #b9b2a3;
+  font-size: 0.85rem;
+}
+
+.year-in-review-note {
+  color: #8f887a;
+  font-size: 0.72rem;
+  font-style: italic;
+  margin-top: auto;
+}
+
+.year-in-review-facts {
+  display: grid;
+  gap: 0.35rem 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+
+  dt {
+    color: #b9b2a3;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+  }
+
+  dd {
+    color: #f1e7d1;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}
+
+.year-in-review-spotlight {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+
+  img {
+    flex: 0 0 48px;
+  }
+
+  > div {
+    display: grid;
+    min-width: 0;
+  }
+}
+
+.year-in-review-spotlight-name {
+  color: #ffad16;
+  font-size: 1.35rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.year-in-review-spotlight-count {
+  color: #d5d0c4;
+  font-size: 0.85rem;
+}
+
+.year-in-review-rank-list {
+  display: grid;
+  gap: 0.2rem;
+  list-style: decimal inside;
+  margin: 0;
+}
+
+.year-in-review-rank-row {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+
+  a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.year-in-review-career {
+  flex: 0 0 24px;
+}
+
+.year-in-review-rank-count {
+  color: #b9b2a3;
+  font-size: 0.8rem;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.year-in-review-bars {
+  align-items: end;
+  display: flex;
+  gap: 2px;
+  height: 7rem;
+  padding-bottom: 1.1rem;
+}
+
+.year-in-review-bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  height: 100%;
+  justify-content: flex-end;
+  min-width: 0;
+  position: relative;
+
+  &.is-peak .year-in-review-bar-fill {
+    background: #ffad16;
+  }
+}
+
+.year-in-review-bar-fill {
+  background: #7e0505;
+  border-radius: 2px 2px 0 0;
+  display: block;
+  min-height: 1px;
+}
+
+.year-in-review-bar-label {
+  bottom: -1.1rem;
+  color: #8f887a;
+  font-size: 0.62rem;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.year-in-review-scenarios {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.year-in-review-allies {
+  grid-column: 1 / -1;
+}
+
+.year-in-review-subheading {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.year-in-review-scenario-side {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.year-in-review-footer {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.year-in-review-loading {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.year-in-review-split {
+  display: grid;
+  gap: 0.35rem 0.6rem;
+  grid-template-columns: max-content max-content minmax(3rem, 1fr) max-content;
+}
+
+.year-in-review-split-row {
+  align-items: center;
+  color: #d5d0c4;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+
+  > span:nth-child(2) {
+    text-align: right;
+  }
+
+  &.is-head {
+    color: #ffad16;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  &.is-lead {
+    color: #f1e7d1;
+    font-weight: 700;
+  }
+
+  &.is-count {
+    font-size: 0.85rem;
+  }
+}
+
+.year-in-review-split-bar {
+  background: rgba(120, 150, 200, 0.55);
+  border: 1px solid rgba(255, 173, 22, 0.35);
+  display: block;
+  height: 0.7rem;
+  overflow: hidden;
+
+  > span {
+    background: #c8452d;
+    display: block;
+    height: 100%;
+  }
+}
+
+.year-in-review-character-name {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+  min-width: 0;
+
+  a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.year-in-review-table {
+  background: transparent;
+  color: inherit;
+  font-size: 0.9rem;
+
+  th {
+    color: #b9b2a3;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td,
+  th {
+    border-color: rgba(255, 255, 255, 0.08);
+    vertical-align: middle;
+  }
+
+  td {
+    white-space: nowrap;
+  }
+}
+
+.year-in-review-switcher {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+
+// Bulma's container has no side margin below desktop width.
+@media screen and (max-width: 1023px) {
+  .my-year-in-review {
+    padding-inline: 0.75rem;
+  }
+}
