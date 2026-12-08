@@ -133,6 +133,8 @@ export type TomeCover = {
 
 /** The search parameter naming the open page. */
 export const PAGE_PARAM = 'page';
+/** The title spread's right page, which a phone turns to on its own. */
+export const COVER_FACING = 'title-facing';
 
 /** Where the sections' titles are kept. */
 export const SECTIONS = 'pages:yearInReview.tome.sections';
@@ -288,7 +290,9 @@ export const YearInReviewTome = ({
       const after = sections[sectionIndex + 1];
       return after ? [spread.section.id, after.id] : [spread.section.id];
     }
-    if (requested != null) return sections.map((s) => s.id);
+    if (requested != null && requested !== COVER_FACING) {
+      return sections.map((s) => s.id);
+    }
     return sections.length > 0 ? [sections[0].id] : [];
   })().join(',');
   useEffect(() => {
@@ -308,8 +312,12 @@ export const YearInReviewTome = ({
   const last = spread ? (spread.right ?? spread.left) : -1;
   const previous = spread ? pageHref(spread.left - 1) : null;
   const next = last + 1 < pages.length ? pageHref(last + 1) : null;
-  const toRight = spread?.right != null ? pageHref(spread.right) : next;
-  const toLeft = spread ? pageHref(spread.left) : null;
+  const toRight = !spread
+    ? hrefFor(COVER_FACING)
+    : spread.right != null
+      ? pageHref(spread.right)
+      : next;
+  const toLeft = spread ? pageHref(spread.left) : hrefFor(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -414,6 +422,7 @@ export const YearInReviewTome = ({
   );
 
   const isCover = spread == null;
+  const onRight = isCover ? requested === COVER_FACING : index === spread.right;
   // Where the game numbers its pages, it shows the section's emblem: on a
   // loading screen's spread, under the left page's text only.
   const emblem = section && (
@@ -434,7 +443,7 @@ export const YearInReviewTome = ({
 
   return (
     <div
-      className={`tome${isCover ? ' is-cover' : ''}${spread && index === spread.right ? ' is-on-right' : ''}`}
+      className={`tome${isCover ? ' is-cover' : ''}${onRight ? ' is-on-right' : ''}`}
     >
       <nav
         className="tome-bookmarks"
@@ -491,7 +500,7 @@ export const YearInReviewTome = ({
             {turn('previous', previous)}
             {emblem}
             {/* On a phone only one page shows, so it turns both ways. */}
-            {spread && turn('next', toRight, true)}
+            {turn('next', toRight, true)}
           </div>
         </section>
 
@@ -509,7 +518,7 @@ export const YearInReviewTome = ({
             {backdrop && <p className="is-sr-only">{backdrop.caption}</p>}
           </div>
           <div className="tome-page-foot">
-            {spread && turn('previous', toLeft, true)}
+            {turn('previous', toLeft, true)}
             {spread?.right != null && !backdrop && emblem}
             {turn('next', next)}
           </div>

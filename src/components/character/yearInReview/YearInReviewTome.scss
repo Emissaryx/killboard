@@ -538,7 +538,7 @@ $flip-scale: math.div(3.3, 1.18);
   color: rgb(95, 59, 25);
   display: flex;
   font-family: $tome-title;
-  inset: 36% 17% 30% 18%;
+  inset: 37.25% 17% 28.75% 18%;
   justify-content: center;
   margin: 0;
   position: absolute;
@@ -1422,7 +1422,7 @@ $flip-scale: math.div(3.3, 1.18);
     min-height: u(750);
   }
 
-  .tome:not(.is-cover) {
+  .tome {
     .tome-page.is-right {
       display: none;
     }
