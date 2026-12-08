@@ -1328,6 +1328,11 @@ $flip-scale: math.div(3.3, 1.18);
   a:focus-visible {
     color: $tome-link-hover;
   }
+
+  // Who could not be counted, under the list.
+  + .year-in-review-note {
+    margin-top: u(10);
+  }
 }
 
 .tome-rewards-number {

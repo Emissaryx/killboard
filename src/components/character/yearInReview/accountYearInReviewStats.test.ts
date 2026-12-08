@@ -9,6 +9,7 @@ import {
   scenarioDeeds,
   scenarioSides,
   summarizeAccountYear,
+  uncountedDeeds,
 } from './accountYearInReviewStats';
 import {
   type YearInReviewInstanceRun,
@@ -84,6 +85,16 @@ describe('deedRanking', () => {
       ['2', 250],
       ['1', 100],
     ]);
+  });
+});
+
+describe('uncountedDeeds', () => {
+  it('names the characters whose battles could not be counted', () => {
+    const counted = year('1', { healing: 100 });
+    const unknown = year('2', { battle: null });
+    expect(
+      uncountedDeeds([counted, unknown]).map(({ character }) => character.id),
+    ).toEqual(['2']);
   });
 });
 

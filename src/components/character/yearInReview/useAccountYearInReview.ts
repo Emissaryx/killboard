@@ -5,6 +5,7 @@ import type {
   GetAccountYearInReviewCharacterQuery,
   GetAccountYearInReviewFoesQuery,
   GetAccountYearInReviewMonthsQuery,
+  GetCharacterYearInReviewBattleTotalsQuery,
   GetCharacterYearInReviewInstanceRunPageQuery,
   GetCharacterYearInReviewScenarioPageQuery,
   InstanceRunFilterInput,
@@ -34,6 +35,7 @@ import { type ServerYear, loadServerYear } from './serverYear';
 import { type WarStory, loadWarStory } from './warStory';
 import {
   MAX_INSTANCE_RUN_PAGES,
+  YEAR_IN_REVIEW_BATTLE_TOTALS,
   YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT,
   YEAR_IN_REVIEW_INSTANCE_RUN_PAGE,
   YEAR_IN_REVIEW_SCENARIO_PAGE,
@@ -322,6 +324,35 @@ const accountYearLoaders = (
   const time = yearRange(year);
   const queue = limiter(QUEUE_CONCURRENCY);
 
+  // Asked again on their own, as the character's book asks for them, when
+  // they failed with the rest of the character's year: a busy server can
+  // time out on a character with a long year, and the deeds would then
+  // leave them out.
+  const loadBattle = (
+    characterId: string,
+  ): Promise<AccountCharacterBase['battle']> =>
+    withRetry(() =>
+      client.query<GetCharacterYearInReviewBattleTotalsQuery>({
+        query: YEAR_IN_REVIEW_BATTLE_TOTALS,
+        variables: {
+          characterId,
+          rvr: { startTime: time, scenarioId: { eq: '0' } },
+          scenarios: { startTime: time, scenarioId: { neq: '0' } },
+        },
+      }),
+    ).then(
+      ({ data: result }) => {
+        const totals = result?.character;
+        return totals
+          ? {
+              rvr: toBattleTotals(totals.rvr),
+              scenarios: toBattleTotals(totals.scenarios),
+            }
+          : null;
+      },
+      () => null,
+    );
+
   const loadBase = async (
     character: AccountCharacter,
   ): Promise<AccountCharacterBase> => {
@@ -375,7 +406,7 @@ const accountYearLoaders = (
               rvr: toBattleTotals(rvr),
               scenarios: toBattleTotals(scenarioBattles),
             }
-          : null,
+          : await loadBattle(characterId),
       victimCareers: (result.kills.topVictimCareers ?? []).map((c) => ({
         item: c.career,
         count: c.count,

@@ -207,7 +207,7 @@ export const YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT = gql`
   }
 `;
 
-const YEAR_IN_REVIEW_BATTLE_TOTALS = gql`
+export const YEAR_IN_REVIEW_BATTLE_TOTALS = gql`
   ${YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT}
   query GetCharacterYearInReviewBattleTotals(
     $characterId: ID!

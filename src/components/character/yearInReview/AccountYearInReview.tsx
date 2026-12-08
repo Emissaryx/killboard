@@ -16,6 +16,7 @@ import {
   accountDeeds,
   characterBattles,
   deedRanking,
+  uncountedDeeds,
 } from './accountYearInReviewStats';
 import {
   BattleSplitCard,
@@ -171,17 +172,29 @@ const DeedRanksPage = ({
   deed: AccountDeed;
   paths: ReviewPaths;
 }): ReactElement => {
-  const { t } = useTranslation(['pages']);
+  const { t, i18n } = useTranslation(['pages']);
+  const uncounted = uncountedDeeds(summary.active);
   return (
-    <DeedList
-      rows={deedRanking(summary.active, deed).map(({ year, value }) => ({
-        key: year.character.id,
-        name: <CharacterName character={year.character} paths={paths} />,
-        value,
-      }))}
-      deed={deed}
-      empty={t('pages:yearInReview.account.deeds.none')}
-    />
+    <>
+      <DeedList
+        rows={deedRanking(summary.active, deed).map(({ year, value }) => ({
+          key: year.character.id,
+          name: <CharacterName character={year.character} paths={paths} />,
+          value,
+        }))}
+        deed={deed}
+        empty={t('pages:yearInReview.account.deeds.none')}
+      />
+      {uncounted.length > 0 && (
+        <p className="year-in-review-note">
+          {t('pages:yearInReview.account.deeds.uncounted', {
+            names: new Intl.ListFormat(i18n.language, {
+              type: 'conjunction',
+            }).format(uncounted.map((year) => year.character.name)),
+          })}
+        </p>
+      )}
+    </>
   );
 };
 
