@@ -2780,9 +2780,7 @@ export const GearPreview = ({ id }: { id: number }) => {
   const heldWeaponScale =
     (weaponScaleModelId == null
       ? undefined
-      : weaponScaleIndex?.weaponScaleByCreatureModel[
-          String(weaponScaleModelId)
-        ]) ??
+      : weaponScaleIndex?.weaponScaleByCreatureModel[weaponScaleModelId]) ??
     weaponScaleIndex?.default ??
     1;
   const animationSetId = cmmPlayerBase
