@@ -50,7 +50,6 @@ const SEARCH_ITEMS = gql`
     $query: ItemFilterInput
     $usableByCareer: Career
     $usableByCharacter: ID
-    $hasStats: [Stat!]
     $order: [ItemSortInput!]
     $first: Int
     $last: Int
@@ -61,7 +60,6 @@ const SEARCH_ITEMS = gql`
       where: $query
       usableByCareer: $usableByCareer
       usableByCharacter: $usableByCharacter
-      hasStats: $hasStats
       order: $order
       first: $first
       last: $last
@@ -398,7 +396,6 @@ export const Items = ({
       query: itemFinderFilters(search, matchingSetItemIds),
       usableByCareer: getCareer(search),
       usableByCharacter: characterId,
-      hasStats: itemFinderStats(search),
       order: getSort(search),
       first: perPage,
     },

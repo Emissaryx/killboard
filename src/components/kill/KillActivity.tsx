@@ -23,14 +23,14 @@ const ACTIVE_CHARACTERS_SERIES = gql`
   query GetActiveCharactersSeries(
     $from: DateTime!
     $to: DateTime!
-    $career: Career
+    $career: CareerLineOperationFilterInput
     $realm: Realm
   ) {
     activeCharactersSeries(
       from: $from
       to: $to
-      career: $career
       realm: $realm
+      where: { career: $career }
     ) {
       hour
       order
@@ -146,7 +146,7 @@ export const KillActivity = ({
     return {
       from: from.toISOString(),
       to: to.toISOString(),
-      ...(career ? { career } : {}),
+      ...(career ? { career: { eq: career } } : {}),
       ...(realm ? { realm } : {}),
     };
   }, [career, period, realm]);

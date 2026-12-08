@@ -24,19 +24,19 @@ const GROUP_KILLS = gql`
     $before: String
     $after: String
     $time: DateTimeOperationFilterInput
-    $soloOnly: Boolean
+    $damagePercent: UnsignedByteOperationFilterInput
   ) {
     kills(
       where: {
         killerCharacterId: { in: $ids }
         victimCharacterId: { in: $ids }
         time: $time
+        damagePercent: $damagePercent
       }
       first: $first
       last: $last
       before: $before
       after: $after
-      soloOnly: $soloOnly
     ) {
       totalCount
       nodes {

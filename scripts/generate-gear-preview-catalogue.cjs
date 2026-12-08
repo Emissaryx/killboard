@@ -101,9 +101,11 @@ function compileCatalogue(input) {
       if (slots === weaponSlots)
         require(typeof raw.type === 'string' &&
           raw.type.length > 0, 'Missing weapon type: ' + raw.id);
+      // An ID (a string) from the API; numbers in older exports.
       require(raw.modelId === null ||
-        (Number.isInteger(raw.modelId) &&
-          raw.modelId >= 0), 'Invalid modelId: ' + raw.id);
+        (Number.isInteger(raw.modelId) && raw.modelId >= 0) ||
+        (typeof raw.modelId === 'string' &&
+          /^\d+$/.test(raw.modelId)), 'Invalid modelId: ' + raw.id);
       require(Array.isArray(raw.careerRestriction) &&
         raw.careerRestriction.every((c) =>
           careers.has(c),
@@ -154,7 +156,7 @@ function compileCatalogue(input) {
         name: raw.name,
         type: raw.type ?? null,
         slot: raw.slot,
-        modelId: raw.modelId,
+        modelId: raw.modelId === null ? null : Number(raw.modelId),
         levelRequirement: raw.levelRequirement ?? null,
         itemLevel: raw.itemLevel ?? null,
         careerRestriction: [...new Set(raw.careerRestriction)].sort(),
@@ -277,7 +279,7 @@ function selfTest() {
     id: '1',
     name: 'Fixture body',
     slot: 'BODY',
-    modelId: 123,
+    modelId: '123',
     levelRequirement: 10,
     itemLevel: 10,
     careerRestriction: ['IRON_BREAKER'],
@@ -338,6 +340,7 @@ function selfTest() {
   }
   assert(out.armor.length === 3 && out.counts.armorSets === 1);
   assert(out.armor[2].modelId === null);
+  assert(out.armor[0].modelId === 123);
   assert(
     out.clientArmourIndexRevision === 'fixture-index' &&
       out.indexedArmourMissingCandidateIds[0] === '99' &&

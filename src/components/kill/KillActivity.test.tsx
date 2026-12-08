@@ -63,7 +63,7 @@ describe('Kill Activity chart presentation and filters', () => {
 
     const [, options] = mockUseQuery.mock.calls[0] as [
       unknown,
-      { variables: Record<string, string> },
+      { variables: Record<string, string> & { career: unknown } },
     ];
     expect(Object.keys(options.variables).sort()).toEqual([
       'career',
@@ -71,7 +71,7 @@ describe('Kill Activity chart presentation and filters', () => {
       'realm',
       'to',
     ]);
-    expect(options.variables.career).toBe('ARCHMAGE');
+    expect(options.variables.career).toEqual({ eq: 'ARCHMAGE' });
     expect(options.variables.realm).toBe('ORDER');
     expect(
       Date.parse(options.variables.to) - Date.parse(options.variables.from),

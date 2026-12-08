@@ -63,9 +63,11 @@ const GUILD_OVERVIEW = gql`
       totalCount
     }
     skirmishes(
-      guildId: $id
       first: 5
-      where: { startTime: { gte: $from, lt: $to } }
+      where: {
+        startTime: { gte: $from, lt: $to }
+        scoreboardEntries: { some: { guildId: { eq: $id } } }
+      }
     ) {
       nodes {
         id

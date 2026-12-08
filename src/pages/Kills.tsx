@@ -68,15 +68,14 @@ const LATEST_KILLS = gql`
     $after: String
     $time: DateTimeOperationFilterInput
     $zoneId: IdOperationFilterInput
-    $soloOnly: Boolean
+    $damagePercent: UnsignedByteOperationFilterInput
   ) {
     kills(
-      where: { time: $time, zoneId: $zoneId }
+      where: { time: $time, zoneId: $zoneId, damagePercent: $damagePercent }
       first: $first
       last: $last
       before: $before
       after: $after
-      soloOnly: $soloOnly
     ) {
       totalCount
       ...KillResultFields
@@ -93,15 +92,14 @@ const LATEST_KILLS_WITHOUT_COUNT = gql`
     $after: String
     $time: DateTimeOperationFilterInput
     $zoneId: IdOperationFilterInput
-    $soloOnly: Boolean
+    $damagePercent: UnsignedByteOperationFilterInput
   ) {
     kills(
-      where: { time: $time, zoneId: $zoneId }
+      where: { time: $time, zoneId: $zoneId, damagePercent: $damagePercent }
       first: $first
       last: $last
       before: $before
       after: $after
-      soloOnly: $soloOnly
     ) {
       ...KillResultFields
     }
