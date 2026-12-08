@@ -1,5 +1,7 @@
+import { InMemoryCache, gql } from '@apollo/client';
+import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Career } from '@/__generated__/graphql';
@@ -63,9 +65,15 @@ const myCharacters = {
   },
 };
 
-const renderAt = (path: string) =>
+const renderAt = (
+  path: string,
+  {
+    mocks = [myCharacters],
+    cache = new InMemoryCache(),
+  }: { mocks?: MockLink.MockedResponse[]; cache?: InMemoryCache } = {},
+) =>
   render(
-    <MockedProvider mocks={[myCharacters]}>
+    <MockedProvider mocks={mocks} cache={cache}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/profile/year-in-review" element={<MyYearInReview />} />
@@ -129,5 +137,55 @@ describe('MyYearInReview', () => {
       await screen.findByText("That character isn't on your account."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Review of/)).not.toBeInTheDocument();
+  });
+
+  it('shows it loading only until the book opens', async () => {
+    signIn();
+    const cache = new InMemoryCache();
+    renderAt('/profile/year-in-review', {
+      cache,
+      mocks: [myCharacters, { ...myCharacters, delay: 100 }],
+    });
+
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Review of Zed and Abe'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    // Another query under `me` that drops the characters from the cache sends
+    // the page to fetch them again, with the book already open.
+    act(() => {
+      cache.writeQuery({
+        query: gql`
+          query OtherPartOfMe {
+            me {
+              character(id: "1") {
+                liveEvents {
+                  lastProgressedAt
+                }
+              }
+            }
+          }
+        `,
+        data: {
+          me: {
+            __typename: 'Viewer',
+            character: { __typename: 'OwnedCharacter', liveEvents: [] },
+          },
+        },
+      });
+    });
+
+    // While the characters are on their way again.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByText('Review of Zed and Abe')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        cache.readQuery({ query: MY_YEAR_IN_REVIEW_CHARACTERS }),
+      ).not.toBeNull(),
+    );
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });

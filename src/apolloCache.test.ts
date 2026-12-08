@@ -17,8 +17,9 @@ const CHARACTER = gql`
   query Character($id: ID!) {
     me {
       character(id: $id) {
-        id
-        name
+        liveEvents {
+          lastProgressedAt
+        }
       }
     }
   }
@@ -42,11 +43,7 @@ describe('createCache', () => {
       data: {
         me: {
           __typename: 'Viewer',
-          character: {
-            __typename: 'OwnedCharacter',
-            id: '1',
-            name: 'Falinsiel',
-          },
+          character: { __typename: 'OwnedCharacter', liveEvents: [] },
         },
       },
     });

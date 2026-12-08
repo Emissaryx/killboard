@@ -136,7 +136,11 @@ export const MyYearInReview = (): ReactElement => {
         )}
       </div>
 
-      {loading && <progress className="progress is-warning" />}
+      {/* Only before the book opens: fetching the characters again later
+          changes nothing in it, and a bar above it would push it down. */}
+      {loading && characters == null && (
+        <progress className="progress is-warning" />
+      )}
       {error != null && !isAuthError(code) && (
         <ErrorMessage name={error.name} message={error.message} />
       )}
