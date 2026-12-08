@@ -1,6 +1,7 @@
 import { gql } from '@apollo/client';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { GetMyCharacterInfluenceQuery } from '@/__generated__/graphql';
 import { useSignedInQuery } from '@/auth/useSignedInQuery';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
@@ -20,6 +21,12 @@ export const MY_CHARACTER_INFLUENCE = gql`
             tier1Influence
             tier2Influence
             tier3Influence
+            warJournalEntries {
+              id
+              storyline {
+                id
+              }
+            }
           }
         }
       }
@@ -97,10 +104,23 @@ export const MyCharacterInfluence = ({ id }: { id: string }): ReactElement => {
                   },
                 ];
           const max = chapter?.tier3Influence ?? 0;
+          // A chapter's influence is earned in its War Journal entry.
+          const journalEntry = chapter?.warJournalEntries[0];
+          const name = chapter?.name ?? '?';
 
           return (
             <tr key={chapter?.id ?? `#${index}`}>
-              <td>{chapter?.name ?? '?'}</td>
+              <td>
+                {journalEntry == null ? (
+                  name
+                ) : (
+                  <Link
+                    to={`/storylines/${journalEntry.storyline.id}/${journalEntry.id}`}
+                  >
+                    {name}
+                  </Link>
+                )}
+              </td>
               <td>
                 {max > 0 ? (
                   <>
