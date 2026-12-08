@@ -162,30 +162,44 @@ describe("the user's characters on public things", () => {
     ).toHaveTextContent('Completed');
   });
 
-  it("lists the user's other characters with each Tome unlock", async () => {
+  it("lists the user's other characters with each Tome unlock, a page at a time", async () => {
     signIn();
     renderWith(
       [
         {
-          request: { query: MY_CHARACTER_TOME, variables: { id: '7' } },
+          request: {
+            query: MY_CHARACTER_TOME,
+            variables: { id: '7', first: 25 },
+          },
           result: {
             data: {
               me: {
                 __typename: 'Viewer',
                 character: {
                   __typename: 'OwnedCharacter',
-                  tomeUnlocks: [
-                    {
-                      __typename: 'TomeOfKnowledgeEntry',
-                      id: '20',
-                      name: 'Unlock',
-                      description: 'Did a thing',
-                      myCharacters: [
-                        { __typename: 'Character', id: '7', name: 'Grimgor' },
-                        { __typename: 'Character', id: '8', name: 'Alt' },
-                      ],
+                  tomeUnlocks: {
+                    __typename: 'TomeUnlocksConnection',
+                    totalCount: 30,
+                    pageInfo: {
+                      __typename: 'PageInfo',
+                      hasNextPage: true,
+                      hasPreviousPage: false,
+                      startCursor: 'MA==',
+                      endCursor: 'MjQ=',
                     },
-                  ],
+                    nodes: [
+                      {
+                        __typename: 'TomeOfKnowledgeEntry',
+                        id: '20',
+                        name: 'Unlock',
+                        description: 'Did a thing',
+                        myCharacters: [
+                          { __typename: 'Character', id: '7', name: 'Grimgor' },
+                          { __typename: 'Character', id: '8', name: 'Alt' },
+                        ],
+                      },
+                    ],
+                  },
                 },
               },
             },
@@ -200,5 +214,8 @@ describe("the user's characters on public things", () => {
       '/profile/8/tome',
     );
     expect(screen.queryByRole('link', { name: 'Grimgor' })).toBeNull();
+    // The count is of all the unlocks, not this page's.
+    expect(screen.getByText('30 unlocks')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled();
   });
 });
