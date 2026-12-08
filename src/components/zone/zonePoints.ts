@@ -187,7 +187,7 @@ export const groupZonePoints = (
     zoneExits: [],
   };
   for (const point of points) {
-    if (String(point.position.zoneId) !== zoneId) continue;
+    if (point.position.zoneId !== zoneId) continue;
     switch (point.__typename) {
       case 'ChapterMapPoint':
         grouped.chapters.push(point);

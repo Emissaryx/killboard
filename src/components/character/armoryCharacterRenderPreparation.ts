@@ -357,9 +357,8 @@ export const prepareArmoryCharacterRender = (
     ),
     heldMotionRows: sources.heldMotionRows,
     weaponScale:
-      sources.weaponScaleIndex.weaponScaleByCreatureModel[
-        String(character.modelId)
-      ] ?? sources.weaponScaleIndex.default,
+      sources.weaponScaleIndex.weaponScaleByCreatureModel[character.modelId] ??
+      sources.weaponScaleIndex.default,
     motion,
     speed: 1,
     rotate: false,

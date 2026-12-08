@@ -251,7 +251,7 @@ export const Activity = (): ReactElement => {
         t('pages:activityPage.unknownLocation'),
       href: `/kill/${kill.id}`,
       mapHref:
-        kill.position.zoneId != null && String(kill.position.zoneId) !== '0'
+        kill.position.zoneId != null && kill.position.zoneId !== '0'
           ? `/zone_heatmap/${kill.position.zoneId}`
           : undefined,
     }));
