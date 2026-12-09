@@ -1008,7 +1008,7 @@
       "damage": {
         "title": "Leading the charge",
         "caption": "damage dealt",
-        "top": "Top damage on your side in {{top}} of {{played}} scenarios.",
+        "top": "Top damage on your side in {{top}} of the {{played}} scenarios you spent dealing damage.",
         "share": "Your side's damage",
         "beat": "Out-damaged their best",
         "best": "Best game: {{value}} damage in {{name}}."

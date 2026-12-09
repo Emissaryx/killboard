@@ -111,7 +111,8 @@ export type AccountDungeonRuns = {
  * How each deed went against both sides over some scenarios. Healing counts
  * only the scenarios a healer career spent healing, more than damaging, so
  * games on other characters or in a damage spec don't count against it.
- * Protection counts only tank careers' scenarios: they always tank.
+ * Protection counts only tank careers' scenarios: they always tank. Damage
+ * counts the other careers' scenarios, a healer's only those spent damaging.
  */
 export type ScenarioSides = {
   /** Scenarios counted, for any deed. */
@@ -134,6 +135,12 @@ const countsFor = (deed: AccountDeed, entry: SideEntry): boolean => {
     case 'protectionOthers':
       return (
         entry.career != null && scenarioCareerRoles[entry.career] === 'Tank'
+      );
+    case 'damage':
+      return (
+        entry.career != null &&
+        scenarioCareerRoles[entry.career] !== 'Tank' &&
+        roleFocusOf(entry.career, entry) === 'damage'
       );
     default:
       return true;
