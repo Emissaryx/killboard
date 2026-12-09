@@ -113,6 +113,12 @@ const row = (
   deathBlows: 0,
 });
 
+/** A scoreboard where the character damaged the most, and healed some. */
+const damaging = (career: Career): SideEntry[] => [
+  row('me', 0, 100, { career, damage: 900 }),
+  row('a', 0, 0, { damage: 500 }),
+];
+
 /** A scoreboard where the character guarded the most, but damaged more. */
 const guarding = (career: Career): SideEntry[] => [
   row('me', 0, 0, { career, protection: 500, damage: 900 }),
@@ -219,7 +225,7 @@ describe('scenarioSides', () => {
       total: 300,
       topOnTeam: 1,
     });
-    expect(healer.deeds.damage.played).toBe(2);
+    expect(healer.deeds.damage.played).toBe(1);
 
     // A damage career out-healing their side doesn't count either.
     const witchHunter = scenarioSides(
@@ -242,6 +248,22 @@ describe('scenarioSides', () => {
     const zealot = scenarioSides([guarding(Career.Zealot)], 'me');
     expect(zealot.deeds.protectionOthers.played).toBe(0);
     expect(zealot.deeds.damage.played).toBe(1);
+  });
+
+  it('counts damage only from games spent damaging, never a tank’s', () => {
+    // Damage careers, and healers in a damage spec.
+    const witchHunter = scenarioSides([damaging(Career.WitchHunter)], 'me');
+    expect(witchHunter.deeds.damage).toMatchObject({
+      played: 1,
+      total: 900,
+      topOnTeam: 1,
+    });
+    const zealot = scenarioSides([damaging(Career.Zealot)], 'me');
+    expect(zealot.deeds.damage.played).toBe(1);
+    // A tank out-damaging their side still tanked.
+    const tank = scenarioSides([damaging(Career.IronBreaker)], 'me');
+    expect(tank.deeds.damage.played).toBe(0);
+    expect(tank.played).toBe(1);
   });
 
   it('adds up every character’s, unless one’s scenarios did not load', () => {
