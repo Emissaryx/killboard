@@ -102,16 +102,22 @@ const row = (
   characterId: string,
   team: number,
   healingOthers: number,
-  { career = Career.Zealot, damage = 0 } = {},
+  { career = Career.Zealot, damage = 0, protection = 0 } = {},
 ): SideEntry => ({
   characterId,
   team,
   career,
   healingOthers,
   damage,
-  protectionOthers: 0,
+  protectionOthers: protection,
   deathBlows: 0,
 });
+
+/** A scoreboard where the character guarded the most, but damaged more. */
+const guarding = (career: Career): SideEntry[] => [
+  row('me', 0, 0, { career, protection: 500, damage: 900 }),
+  row('a', 0, 0, { protection: 100 }),
+];
 
 const entry = (id: string, team: number, healingOthers: number) => ({
   team,
@@ -222,6 +228,20 @@ describe('scenarioSides', () => {
     );
     expect(witchHunter.deeds.healingOthers.played).toBe(0);
     expect(witchHunter.deeds.damage.played).toBe(1);
+  });
+
+  it('counts protection only from tank careers’ games', () => {
+    // A tank always tanks, whatever they did most.
+    const tank = scenarioSides([guarding(Career.IronBreaker)], 'me');
+    expect(tank.deeds.protectionOthers).toMatchObject({
+      played: 1,
+      total: 500,
+      topOnTeam: 1,
+    });
+    // Anyone else guarding their side doesn't count.
+    const zealot = scenarioSides([guarding(Career.Zealot)], 'me');
+    expect(zealot.deeds.protectionOthers.played).toBe(0);
+    expect(zealot.deeds.damage.played).toBe(1);
   });
 
   it('adds up every character’s, unless one’s scenarios did not load', () => {

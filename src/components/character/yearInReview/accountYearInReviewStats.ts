@@ -1,4 +1,5 @@
 import type { Career } from '@/__generated__/graphql';
+import { scenarioCareerRoles } from '@/components/scenario/scenarioRoles';
 import type { YearInReviewDungeons } from './useCharacterYearInReview';
 import {
   type Battlefield,
@@ -110,6 +111,7 @@ export type AccountDungeonRuns = {
  * How each deed went against both sides over some scenarios. Healing counts
  * only the scenarios a healer career spent healing, more than damaging, so
  * games on other characters or in a damage spec don't count against it.
+ * Protection counts only tank careers' scenarios: they always tank.
  */
 export type ScenarioSides = {
   /** Scenarios counted, for any deed. */
@@ -125,8 +127,18 @@ export type SideEntry = {
 } & Record<AccountDeed, number>;
 
 /** Whether the character's own scoreboard row counts towards a deed. */
-const countsFor = (deed: AccountDeed, entry: SideEntry): boolean =>
-  deed !== 'healingOthers' || roleFocusOf(entry.career, entry) === 'healer';
+const countsFor = (deed: AccountDeed, entry: SideEntry): boolean => {
+  switch (deed) {
+    case 'healingOthers':
+      return roleFocusOf(entry.career, entry) === 'healer';
+    case 'protectionOthers':
+      return (
+        entry.career != null && scenarioCareerRoles[entry.career] === 'Tank'
+      );
+    default:
+      return true;
+  }
+};
 
 const emptyScenarioSides = (): ScenarioSides => ({
   played: 0,
