@@ -3,24 +3,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadServerYear } from './serverYear';
 
 type Range = { gte: string; lt: string };
+type Variables = Record<string, unknown> & { from?: string; to?: string };
 
 const fakeClient = () => {
-  const query = vi.fn(
-    ({ variables }: { variables: Record<string, { time?: Range }> }) =>
-      Promise.resolve({
-        data: variables.where
-          ? { kills: { totalCount: 1000 } }
-          : {
-              scenarios: { totalCount: 30 },
-              instanceRuns: { totalCount: 7 },
-            },
-      }),
+  const query = vi.fn(({ variables }: { variables: Variables }) =>
+    Promise.resolve({
+      data: variables.from
+        ? { killsSeries: [{ total: 600 }, { total: 400 }] }
+        : {
+            scenarios: { totalCount: 30 },
+            instanceRuns: { totalCount: 7 },
+          },
+    }),
   );
   return { client: { query } as unknown as ApolloClient, query };
 };
 
 describe('loadServerYear', () => {
-  it('adds up the kills of each month, with the scenarios and dungeon runs', async () => {
+  it('adds up the kills of each hour of each month, with the scenarios and dungeon runs', async () => {
     const { client } = fakeClient();
 
     expect(await loadServerYear(client, 2026)).toEqual({
@@ -34,23 +34,26 @@ describe('loadServerYear', () => {
     const { client, query } = fakeClient();
     await loadServerYear(client, 2026);
 
+    const months: Range[] = query.mock.calls.flatMap(([{ variables }]) =>
+      variables.from && variables.to
+        ? [{ gte: variables.from, lt: variables.to }]
+        : [],
+    );
     const ranges: Range[] = query.mock.calls.flatMap(([{ variables }]) =>
-      variables.where
-        ? [variables.where.time as Range]
+      variables.from
+        ? []
         : [
             (variables.scenarios as { startTime: Range }).startTime,
             (variables.runs as { start: Range }).start,
           ],
     );
-    expect(ranges).toHaveLength(14);
-    for (const { gte, lt } of ranges) {
+    expect(months).toHaveLength(12);
+    expect(ranges).toHaveLength(2);
+    for (const { gte, lt } of [...months, ...ranges]) {
       expect(gte >= '2026-01-01T00:00:00.000Z').toBe(true);
       expect(lt <= '2027-01-01T00:00:00.000Z').toBe(true);
     }
     // The months cover the whole year, end to end.
-    const months = query.mock.calls.flatMap(([{ variables }]) =>
-      variables.where ? [variables.where.time as Range] : [],
-    );
     expect(months[0].gte).toBe('2026-01-01T00:00:00.000Z');
     expect(months[11].lt).toBe('2027-01-01T00:00:00.000Z');
     for (let i = 1; i < 12; i += 1) {

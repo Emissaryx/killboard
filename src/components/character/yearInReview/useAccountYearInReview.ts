@@ -33,10 +33,10 @@ import { type CitySiegeYear, loadCitySieges } from './citySieges';
 import { type LiveEventsYear, loadLiveEvents } from './liveEvents';
 import { type ServerYear, loadServerYear } from './serverYear';
 import { type WarStory, loadWarStory } from './warStory';
+import { keptLoaders } from './yearInReviewCache';
 import {
   MAX_INSTANCE_RUN_PAGES,
   YEAR_IN_REVIEW_BATTLE_TOTALS,
-  YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT,
   YEAR_IN_REVIEW_INSTANCE_RUN_PAGE,
   YEAR_IN_REVIEW_SCENARIO_PAGE,
   rankCharacters,
@@ -55,16 +55,14 @@ import {
 
 // Careers and zones are few enough that 50 entries hold every one a
 // character killed, so adding them up over characters stays exact.
+// The battle totals are asked for on their own: the server can take long
+// over them, and the rest of the character's year need not wait.
 const ACCOUNT_YEAR_IN_REVIEW_CHARACTER = gql`
-  ${YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT}
   query GetAccountYearInReviewCharacter(
-    $characterId: ID!
     $kills: KillFilterInput!
     $soloKills: KillFilterInput!
     $deaths: KillFilterInput!
     $scenarios: ScenarioRecordFilterInput!
-    $rvr: SkirmishFilterInput!
-    $scenarioBattles: SkirmishFilterInput!
   ) {
     kills: kills(where: $kills, first: 0) {
       totalCount
@@ -99,15 +97,6 @@ const ACCOUNT_YEAR_IN_REVIEW_CHARACTER = gql`
     }
     scenarios: scenarios(where: $scenarios, first: 0) {
       totalCount
-    }
-    character(id: $characterId) {
-      id
-      rvr: skirmishTotals(where: $rvr) {
-        ...YearInReviewBattleTotals
-      }
-      scenarioBattles: skirmishTotals(where: $scenarioBattles) {
-        ...YearInReviewBattleTotals
-      }
     }
   }
 `;
@@ -324,10 +313,8 @@ const accountYearLoaders = (
   const time = yearRange(year);
   const queue = limiter(QUEUE_CONCURRENCY);
 
-  // Asked again on their own, as the character's book asks for them, when
-  // they failed with the rest of the character's year: a busy server can
-  // time out on a character with a long year, and the deeds would then
-  // leave them out.
+  // Null when they could not be counted: a busy server can time out on a
+  // character with a long year, and the deeds then leave them out.
   const loadBattle = (
     characterId: string,
   ): Promise<AccountCharacterBase['battle']> =>
@@ -357,14 +344,11 @@ const accountYearLoaders = (
     character: AccountCharacter,
   ): Promise<AccountCharacterBase> => {
     const characterId = character.id;
+    const battle = loadBattle(characterId);
     const { data: result } = await withRetry(() =>
       client.query<GetAccountYearInReviewCharacterQuery>({
         query: ACCOUNT_YEAR_IN_REVIEW_CHARACTER,
-        // A character's battle totals can time out on a busy server; the
-        // rest of their year still counts then.
-        errorPolicy: 'all',
         variables: {
-          characterId,
           kills: { killerCharacterId: { eq: characterId }, time },
           soloKills: {
             killerCharacterId: { eq: characterId },
@@ -376,8 +360,6 @@ const accountYearLoaders = (
             startTime: time,
             scoreboardEntries: inScenario(characterId),
           },
-          rvr: { startTime: time, scenarioId: { eq: '0' } },
-          scenarioBattles: { startTime: time, scenarioId: { neq: '0' } },
         },
       }),
     );
@@ -391,8 +373,6 @@ const accountYearLoaders = (
     ]) {
       if (zone.zone) zoneNames[zone.zoneId] = zone.zone.name;
     }
-    const rvr = result.character?.rvr;
-    const scenarioBattles = result.character?.scenarioBattles;
     return {
       character,
       zoneNames,
@@ -400,13 +380,7 @@ const accountYearLoaders = (
       soloKills: result.soloKills?.totalCount ?? 0,
       deaths: result.deaths.totalCount,
       scenarios: result.scenarios?.totalCount ?? 0,
-      battle:
-        rvr && scenarioBattles
-          ? {
-              rvr: toBattleTotals(rvr),
-              scenarios: toBattleTotals(scenarioBattles),
-            }
-          : await loadBattle(characterId),
+      battle: await battle,
       victimCareers: (result.kills.topVictimCareers ?? []).map((c) => ({
         item: c.career,
         count: c.count,
@@ -681,7 +655,12 @@ export const useAccountYearInReview = (
 } => {
   const client = useApolloClient();
   const loaders = useMemo(
-    () => accountYearLoaders(client, characters, year),
+    () =>
+      keptLoaders(accountYearLoaders(client, characters, year), {
+        key: `account:${year}:${characters.map((c) => c.id).join(',')}`,
+        // A character whose battles were not counted is asked for again.
+        complete: { base: (base) => base.every((entry) => entry.battle) },
+      }),
     [client, characters, year],
   );
   const { parts, failed, progress, request } = useLazyParts(loaders, [

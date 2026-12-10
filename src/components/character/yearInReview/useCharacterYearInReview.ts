@@ -22,6 +22,7 @@ import { type CitySiegeYear, loadCitySieges } from './citySieges';
 import { type LiveEventsYear, loadLiveEvents } from './liveEvents';
 import { type ServerYear, loadServerYear } from './serverYear';
 import { type WarStory, loadWarStory } from './warStory';
+import { keptLoaders } from './yearInReviewCache';
 import { type ScenarioDeeds, scenarioDeeds } from './accountYearInReviewStats';
 import {
   type AttackerStats,
@@ -826,7 +827,10 @@ export const useCharacterYearInReview = (
 } => {
   const client = useApolloClient();
   const loaders = useMemo(
-    () => characterYearLoaders(client, characterId, year),
+    () =>
+      keptLoaders(characterYearLoaders(client, characterId, year), {
+        key: `character:${year}:${characterId}`,
+      }),
     [client, characterId, year],
   );
   const { parts, failed, progress, request } = useLazyParts(loaders, ['cover']);
