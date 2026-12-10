@@ -31,7 +31,11 @@ export const useSignedInQuery = <
   TVariables extends OperationVariables = OperationVariables,
 >(
   query: DocumentNode | TypedDocumentNode<TData, TVariables>,
-  options: { variables?: TVariables; skip?: boolean } = {},
+  options: {
+    variables?: TVariables;
+    skip?: boolean;
+    fetchPolicy?: useQuery.Options<TData, TVariables>['fetchPolicy'];
+  } = {},
 ) => {
   const auth = useAuth();
   const { session, signOut } = auth;
@@ -40,7 +44,7 @@ export const useSignedInQuery = <
     variables: options.variables,
     skip: session == null || options.skip === true,
     context: { auth: true },
-    fetchPolicy: 'network-only',
+    fetchPolicy: options.fetchPolicy ?? 'network-only',
     // useQuery's overloads can't tell whether a generic TVariables is required.
   } as useQuery.Options<TData, TVariables>);
 

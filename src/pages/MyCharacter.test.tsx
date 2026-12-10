@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -13,9 +13,15 @@ import {
 } from '@/__generated__/graphql';
 import { signOut } from '@/auth/auth';
 import { storeTestUser } from '@/auth/testUser';
+import { createCache } from '@/apolloCache';
 import { MY_CHARACTER_INFLUENCE } from '@/components/me/MyCharacterInfluence';
 import { MY_CHARACTER_ITEMS } from '@/components/me/MyCharacterItems';
 import { MY_CHARACTER_QUESTS } from '@/components/me/MyCharacterQuests';
+import {
+  MY_CHARACTER_ITEMS_RARITY_FALLBACK,
+  MY_ITEMS_RARITY_FALLBACK,
+  buildInventoryItemRarityQuery,
+} from '@/components/me/ownedItemRarityFallback';
 import { MY_CHARACTER, MyCharacter, type MyCharacterTab } from './MyCharacter';
 import { MY_ITEMS, MyItems } from './MyItems';
 
@@ -32,6 +38,7 @@ const character = {
 
 const sheet = (owned: Record<string, unknown> | null) => ({
   request: { query: MY_CHARACTER, variables: { id: '7' } },
+  maxUsageCount: Number.POSITIVE_INFINITY,
   result: {
     data: {
       me: {
@@ -105,13 +112,75 @@ const owned = (
   item: item(`${slot}${name.length}`, name),
 });
 
+const ownedSummary = (
+  id: string,
+  name: string,
+  location: ItemLocation,
+  slot: number,
+  bank: string | null = null,
+) => ({
+  __typename: 'OwnedItem' as const,
+  character: {
+    __typename: 'Character' as const,
+    id: '7',
+    name: 'Grimgor',
+  },
+  location,
+  bank,
+  slot,
+  count: 1,
+  item: {
+    __typename: 'Item' as const,
+    id,
+    name,
+    iconUrl: `/icon/${id}`,
+    itemSet: null,
+  },
+});
+
+const itemRaritySerializationError =
+  'ItemRarity cannot coerce the runtime value of type `Common.Enums.ItemRarity` into the result value format.';
+
+const inventoryRarityMocks = (ids: string[]) => {
+  const batch = buildInventoryItemRarityQuery(ids);
+  return [
+    {
+      request: { query: batch.query, variables: batch.variables },
+      result: {
+        data: Object.fromEntries(
+          ids.map((id, index) => [
+            batch.aliases[index],
+            id === '11396'
+              ? null
+              : {
+                  __typename: 'Item' as const,
+                  id,
+                  rarity: ItemRarity.Utility,
+                },
+          ]),
+        ),
+        errors: ids.flatMap((id, index) =>
+          id === '11396'
+            ? [
+                new GraphQLError(itemRaritySerializationError, {
+                  path: [batch.aliases[index], 'rarity'],
+                }),
+              ]
+            : [],
+        ),
+      },
+    },
+  ];
+};
+
 const renderPage = (
   mocks: ComponentProps<typeof MockedProvider>['mocks'],
   path: string,
   tab: MyCharacterTab = 'items',
+  cache = createCache(),
 ) =>
   render(
-    <MockedProvider mocks={mocks}>
+    <MockedProvider cache={cache} mocks={mocks}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/profile/items" element={<MyItems />} />
@@ -178,6 +247,101 @@ describe('My Character', () => {
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(['Equipped', 'Backpack', 'Vault']);
+  });
+
+  it('falls back to isolated rarities when one owned item cannot serialize', async () => {
+    signIn();
+    const cache = createCache();
+    renderPage(
+      [
+        sheet({}),
+        {
+          request: { query: MY_CHARACTER_ITEMS, variables: { id: '7' } },
+          result: {
+            data: {
+              me: {
+                __typename: 'Viewer',
+                character: {
+                  __typename: 'OwnedCharacter',
+                  items: null,
+                },
+              },
+            },
+            errors: [
+              new GraphQLError(itemRaritySerializationError, {
+                path: ['me', 'character', 'items', 1, 'item', 'rarity'],
+              }),
+            ],
+          },
+        },
+        {
+          request: {
+            query: MY_CHARACTER_ITEMS_RARITY_FALLBACK,
+            variables: { id: '7' },
+          },
+          result: {
+            data: {
+              me: {
+                __typename: 'Viewer',
+                character: {
+                  __typename: 'OwnedCharacter',
+                  items: [
+                    ownedSummary(
+                      '11396',
+                      "Gaffer's Gravybomb",
+                      ItemLocation.Bank,
+                      2,
+                      'Vault',
+                    ),
+                    ownedSummary(
+                      '112',
+                      "Skarsnik's Waaaghat",
+                      ItemLocation.Backpack,
+                      1,
+                    ),
+                  ],
+                },
+              },
+            },
+          },
+        },
+        ...inventoryRarityMocks(['112']),
+        ...inventoryRarityMocks(['11396']),
+      ],
+      '/profile/7',
+      'items',
+      cache,
+    );
+
+    const working = await screen.findByText("Skarsnik's Waaaghat");
+    const broken = screen.getByText("Gaffer's Gravybomb");
+    expect(working).toHaveAttribute('href', '/item/112');
+    expect(broken).toHaveAttribute('href', '/item/11396');
+    expect(working.closest('tr')).toHaveTextContent('Backpack');
+    expect(broken.closest('tr')).toHaveTextContent('Vault');
+    expect(
+      screen
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Backpack', 'Vault']);
+    await waitFor(() =>
+      expect(working.closest('tr')?.querySelector('figure')).toHaveClass(
+        'item-figure-utility',
+      ),
+    );
+    expect(broken.closest('tr')?.querySelector('figure')).not.toHaveClass(
+      'item-figure-utility',
+    );
+    expect(
+      screen.queryByText(/ItemRarity cannot coerce/),
+    ).not.toBeInTheDocument();
+    expect(
+      cache.diff({
+        query: MY_CHARACTER,
+        variables: { id: '7' },
+        optimistic: false,
+      }).complete,
+    ).toBe(true);
   });
 
   it("says so for a character that isn't the user's", async () => {
@@ -405,5 +569,62 @@ describe('Find items', () => {
       'href',
       '/profile/7',
     );
+  });
+
+  it('uses the rarity-safe inventory fallback and keeps searchable items visible', async () => {
+    signIn();
+    renderPage(
+      [
+        {
+          request: { query: MY_ITEMS, variables: { search: 'Gravybomb' } },
+          result: {
+            data: { me: { __typename: 'Viewer', items: null } },
+            errors: [
+              new GraphQLError(itemRaritySerializationError, {
+                path: ['me', 'items', 0, 'item', 'rarity'],
+              }),
+            ],
+          },
+        },
+        {
+          request: {
+            query: MY_ITEMS_RARITY_FALLBACK,
+            variables: { search: 'Gravybomb' },
+          },
+          result: {
+            data: {
+              me: {
+                __typename: 'Viewer',
+                items: [
+                  ownedSummary(
+                    '112',
+                    "Skarsnik's Waaaghat",
+                    ItemLocation.Backpack,
+                    1,
+                  ),
+                  ownedSummary(
+                    '11396',
+                    "Gaffer's Gravybomb",
+                    ItemLocation.Bank,
+                    2,
+                  ),
+                ],
+              },
+            },
+          },
+        },
+        ...inventoryRarityMocks(['112', '11396']),
+      ],
+      '/profile/items?search=Gravybomb',
+    );
+
+    const working = await screen.findByText("Skarsnik's Waaaghat");
+    const broken = screen.getByText("Gaffer's Gravybomb");
+    expect(working).toHaveAttribute('href', '/item/112');
+    expect(broken).toHaveAttribute('href', '/item/11396');
+    expect(broken.closest('tr')).toHaveTextContent('Bank');
+    expect(
+      screen.queryByText(/ItemRarity cannot coerce/),
+    ).not.toBeInTheDocument();
   });
 });

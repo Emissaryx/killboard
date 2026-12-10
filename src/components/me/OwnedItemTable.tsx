@@ -5,9 +5,13 @@ import { Link } from 'react-router';
 import type {
   ItemListEntryFragment,
   ItemLocation,
+  ItemRarity,
 } from '@/__generated__/graphql';
-import { ItemIconWithPopup } from '@/components/item/ItemIconWithPopup';
+import { itemFigureClass } from '@/itemUtils';
+import { HoverPopupTrigger } from '@/components/global/HoverPopupTrigger';
+import { ItemPopupTrigger } from '@/components/item/ItemPopupTrigger';
 import { ITEM_FRAGMENT } from '@/components/item/ItemListEntryFragment';
+import { useInventoryItemRarities } from './ownedItemRarityFallback';
 
 export const OWNED_ITEM_FRAGMENT = gql`
   fragment OwnedItemEntry on OwnedItem {
@@ -32,7 +36,10 @@ export type OwnedItemEntry = {
   bank?: string | null;
   slot: number;
   count: number;
-  item: ItemListEntryFragment;
+  item: Pick<ItemListEntryFragment, 'id' | 'name' | 'iconUrl'> & {
+    itemSet?: { id: string } | null;
+    rarity?: ItemRarity | null;
+  };
 };
 
 /** Where an item is, as a player would say it: the bank's name for an extra bank. */
@@ -44,15 +51,55 @@ export const useLocationLabel = (): ((
     item.bank ?? t(`myItems.location.${item.location.toLowerCase()}`);
 };
 
+const OwnedItemIcon = ({
+  item,
+  rarity,
+  useBasicTooltip,
+}: {
+  item: OwnedItemEntry['item'];
+  rarity: ItemRarity | null | undefined;
+  useBasicTooltip: boolean;
+}): ReactElement => {
+  const icon = (
+    <Link to={`/item/${item.id}`}>
+      <figure
+        className={`${rarity == null ? '' : itemFigureClass({ rarity, itemSet: item.itemSet })} [item-figure] image is-64x64 m-0`}
+      >
+        <img src={item.iconUrl} alt={item.name} />
+      </figure>
+    </Link>
+  );
+
+  return useBasicTooltip && rarity == null ? (
+    <HoverPopupTrigger
+      placement="right-start"
+      offset={[0, 6]}
+      content={<span className="item-popup-tooltip">{item.name}</span>}
+    >
+      {icon}
+    </HoverPopupTrigger>
+  ) : (
+    <ItemPopupTrigger itemId={item.id} placement="right-start" offset={[0, 6]}>
+      {icon}
+    </ItemPopupTrigger>
+  );
+};
+
 export const OwnedItemTable = ({
   items,
   showCharacter,
+  inventoryFallback = false,
 }: {
   items: readonly OwnedItemEntry[];
   showCharacter: boolean;
+  inventoryFallback?: boolean;
 }): ReactElement => {
   const { t } = useTranslation('pages');
   const locationLabel = useLocationLabel();
+  const inventoryRarities = useInventoryItemRarities(
+    items.map(({ item }) => item.id),
+    inventoryFallback,
+  );
 
   return (
     <div className="table-container">
@@ -72,7 +119,15 @@ export const OwnedItemTable = ({
               key={`${entry.character.id}-${entry.location}-${entry.bank ?? ''}-${entry.slot}`}
             >
               <td>
-                <ItemIconWithPopup item={entry.item} />
+                <OwnedItemIcon
+                  item={entry.item}
+                  rarity={
+                    inventoryFallback
+                      ? inventoryRarities[entry.item.id]
+                      : entry.item.rarity
+                  }
+                  useBasicTooltip={inventoryFallback}
+                />
               </td>
               <td className="is-vcentered">
                 <Link to={`/item/${entry.item.id}`}>{entry.item.name}</Link>

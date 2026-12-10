@@ -2,11 +2,18 @@ import { gql } from '@apollo/client';
 import { type FormEvent, type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import type { GetMyItemsQuery } from '@/__generated__/graphql';
+import type {
+  GetMyItemsQuery,
+  GetMyItemsRarityFallbackQuery,
+} from '@/__generated__/graphql';
 import { isAuthError, useSignedInQuery } from '@/auth/useSignedInQuery';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { WarhammerPanel } from '@/components/global/WarhammerPanel';
 import { SignInPanel } from '@/components/me/SignInPanel';
+import {
+  MY_ITEMS_RARITY_FALLBACK,
+  isItemRaritySerializationError,
+} from '@/components/me/ownedItemRarityFallback';
 import {
   OWNED_ITEM_FRAGMENT,
   OwnedItemTable,
@@ -39,6 +46,15 @@ export const MyItems = (): ReactElement => {
       variables: { search },
       skip: !searching,
     });
+  const raritySerializationError = isItemRaritySerializationError(error);
+  const fallback = useSignedInQuery<GetMyItemsRarityFallbackQuery>(
+    MY_ITEMS_RARITY_FALLBACK,
+    {
+      variables: { search },
+      skip: !searching || !raritySerializationError,
+      fetchPolicy: 'no-cache',
+    },
+  );
 
   if (session == null) {
     return <SignInPanel heading={t('myItems.title')} onSignIn={signIn} />;
@@ -51,6 +67,9 @@ export const MyItems = (): ReactElement => {
   };
 
   const items = data?.me.items ?? [];
+  const displayedItems = raritySerializationError
+    ? (fallback.data?.me.items ?? [])
+    : items;
 
   return (
     <div className="container is-max-widescreen mt-4">
@@ -83,15 +102,36 @@ export const MyItems = (): ReactElement => {
           </div>
         </form>
         {!searching && <p>{t('myItems.prompt')}</p>}
-        {loading && <progress className="progress" />}
-        {error != null && !isAuthError(code) && (
+        {(loading || (raritySerializationError && fallback.loading)) && (
+          <progress className="progress" />
+        )}
+        {error != null && !isAuthError(code) && !raritySerializationError && (
           <ErrorMessage name={error.name} message={error.message} />
         )}
-        {searching && data != null && items.length === 0 && (
-          <p>{t('myItems.noMatches', { search })}</p>
+        {raritySerializationError && searching && fallback.error != null && (
+          <ErrorMessage
+            name={fallback.error.name}
+            message={fallback.error.message}
+          />
         )}
-        {searching && items.length > 0 && (
-          <OwnedItemTable items={items} showCharacter />
+        {!raritySerializationError &&
+          searching &&
+          data != null &&
+          displayedItems.length === 0 && (
+            <p>{t('myItems.noMatches', { search })}</p>
+          )}
+        {raritySerializationError &&
+          searching &&
+          fallback.data != null &&
+          displayedItems.length === 0 && (
+            <p>{t('myItems.noMatches', { search })}</p>
+          )}
+        {searching && displayedItems.length > 0 && (
+          <OwnedItemTable
+            items={displayedItems}
+            showCharacter
+            inventoryFallback={raritySerializationError}
+          />
         )}
       </WarhammerPanel>
     </div>

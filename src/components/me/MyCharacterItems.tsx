@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type GetMyCharacterItemsQuery,
+  type GetMyCharacterItemsRarityFallbackQuery,
   ItemLocation,
 } from '@/__generated__/graphql';
 import { useSignedInQuery } from '@/auth/useSignedInQuery';
@@ -12,6 +13,10 @@ import {
   OwnedItemTable,
   useLocationLabel,
 } from './OwnedItemTable';
+import {
+  MY_CHARACTER_ITEMS_RARITY_FALLBACK,
+  isItemRaritySerializationError,
+} from './ownedItemRarityFallback';
 
 export const MY_CHARACTER_ITEMS = gql`
   query GetMyCharacterItems($id: ID!) {
@@ -44,15 +49,34 @@ export const MyCharacterItems = ({ id }: { id: string }): ReactElement => {
     MY_CHARACTER_ITEMS,
     { variables: { id } },
   );
+  const raritySerializationError = isItemRaritySerializationError(error);
+  const fallback = useSignedInQuery<GetMyCharacterItemsRarityFallbackQuery>(
+    MY_CHARACTER_ITEMS_RARITY_FALLBACK,
+    {
+      variables: { id },
+      skip: !raritySerializationError,
+      fetchPolicy: 'no-cache',
+    },
+  );
 
-  if (loading) {
+  if (loading || (raritySerializationError && fallback.loading)) {
     return <progress className="progress" />;
   }
-  if (error != null) {
+  if (raritySerializationError && fallback.error != null) {
+    return (
+      <ErrorMessage
+        name={fallback.error.name}
+        message={fallback.error.message}
+      />
+    );
+  }
+  if (error != null && !raritySerializationError) {
     return <ErrorMessage name={error.name} message={error.message} />;
   }
 
-  const items = data?.me.character?.items ?? [];
+  const items = raritySerializationError
+    ? (fallback.data?.me.character?.items ?? [])
+    : (data?.me.character?.items ?? []);
   if (items.length === 0) {
     return <p>{t('myItems.noItems')}</p>;
   }
@@ -74,7 +98,11 @@ export const MyCharacterItems = ({ id }: { id: string }): ReactElement => {
       {[...sections].map(([label, sectionItems]) => (
         <section className="mb-5" key={label}>
           <h3 className="title is-6 mb-2">{label}</h3>
-          <OwnedItemTable items={sectionItems} showCharacter={false} />
+          <OwnedItemTable
+            items={sectionItems}
+            showCharacter={false}
+            inventoryFallback={raritySerializationError}
+          />
         </section>
       ))}
     </>
