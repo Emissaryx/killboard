@@ -41,6 +41,11 @@ import { StorylineActivity } from '@/pages/StorylineActivity';
 import { InstanceStatistics } from '@/pages/InstanceStatistics';
 import { Instance } from '@/pages/Instance';
 import { Events } from '@/pages/Events';
+import { MyCharacter } from '@/pages/MyCharacter';
+import { MyCharacters } from '@/pages/MyCharacters';
+import { MyYearInReview } from '@/pages/MyYearInReview';
+import { MyItems } from '@/pages/MyItems';
+import { AuthCallback } from '@/pages/AuthCallback';
 import { MainNav } from '@/components/global/MainNav';
 import { RedirectKeepingSearch } from '@/components/global/RedirectKeepingSearch';
 const GearPreviewPage = React.lazy(() =>
@@ -83,6 +88,24 @@ const App = () => {
         <Route path="/kills" element={<Kills />} />
         <Route path="/zone-comparison" element={<ZoneComparison />} />
         <Route path="/activity" element={<Activity />} />
+        <Route path="/profile" element={<MyCharacters />} />
+        <Route path="/profile/items" element={<MyItems />} />
+        <Route path="/profile/:id" element={<MyCharacter tab="items" />} />
+        <Route
+          path="/profile/:id/quests"
+          element={<MyCharacter tab="quests" />}
+        />
+        <Route
+          path="/profile/:id/influence"
+          element={<MyCharacter tab="influence" />}
+        />
+        <Route path="/profile/:id/tome" element={<MyCharacter tab="tome" />} />
+        <Route path="/profile/year-in-review" element={<MyYearInReview />} />
+        <Route
+          path="/profile/year-in-review/:position"
+          element={<MyYearInReview />}
+        />
+        <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/character/:id" element={<Character tab="armory" />} />
         <Route
           path="/character/:id/kills"

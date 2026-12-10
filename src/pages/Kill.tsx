@@ -19,6 +19,7 @@ import { GuildHeraldry } from '@/components/guild/GuildHeraldry';
 import type { ReactElement } from 'react';
 import type { GetKillQuery } from '@/__generated__/graphql';
 import { ZoneLink } from '@/components/zone/ZoneLink';
+import { optionalIdNumber } from '@/utils/ids';
 
 const KILL_DETAILS = gql`
   query GetKill($id: ID!) {
@@ -248,7 +249,7 @@ export const Kill = (): ReactElement => {
             )}
             <div className="card-content">
               <Map
-                zoneId={kill.position?.zoneId}
+                zoneId={optionalIdNumber(kill.position?.zoneId) ?? undefined}
                 x={kill.position?.x}
                 y={kill.position?.y}
                 nwCornerX={kill.position?.mapSetup?.nwCornerX ?? 0}

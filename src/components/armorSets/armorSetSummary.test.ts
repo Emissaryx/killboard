@@ -1,31 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { Career, EquipSlot, ItemRarity, Stat } from '@/__generated__/graphql';
 import {
-  type ArmorSetCatalogueRow,
+  type ArmorSetItemSet,
   type ArmorSetPiece,
+  type ArmorSetRow,
   armorSetTableColumnWidths,
   armorSetTableLayout,
-  catalogueItemIds,
-  missingSetMemberIds,
+  armorSetsForCareer,
   summarizeArmorSets,
 } from './armorSetSummary';
 
 const warCrest = { id: '208470', name: 'War Crest', iconUrl: 'crest.png' };
 
-const setInfo = (
+const piece = (overrides: Partial<ArmorSetPiece>): ArmorSetPiece => ({
+  id: '1',
+  name: 'Piece',
+  iconUrl: 'icon.png',
+  slot: EquipSlot.Body,
+  rarity: ItemRarity.VeryRare,
+  armor: 100,
+  levelRequirement: 10,
+  renownRankRequirement: 0,
+  careerRestriction: [Career.SwordMaster],
+  stats: [],
+  soldByVendors: { nodes: [] },
+  ...overrides,
+});
+
+const itemSet = (
   id: string,
   name: string,
-  memberIds: string[],
-  career: Career = Career.SwordMaster,
+  items: ArmorSetPiece[],
   level = 10,
-): ArmorSetPiece['itemSet'] => ({
+): ArmorSetItemSet => ({
   id,
   name,
   level,
-  items: memberIds.map((memberId) => ({
-    id: memberId,
-    careerRestriction: [career],
-  })),
+  items,
   bonuses: [
     {
       itemsRequired: 3,
@@ -46,73 +57,49 @@ const setInfo = (
   ],
 });
 
-const piece = (overrides: Partial<ArmorSetPiece>): ArmorSetPiece => ({
-  id: '1',
-  name: 'Piece',
-  iconUrl: 'icon.png',
-  slot: EquipSlot.Body,
-  rarity: ItemRarity.VeryRare,
-  armor: 100,
-  levelRequirement: 10,
-  renownRankRequirement: 0,
-  careerRestriction: [Career.SwordMaster],
-  stats: [],
-  soldByVendors: { nodes: [] },
-  itemSet: null,
-  ...overrides,
-});
+describe('armorSetsForCareer', () => {
+  const swordMasterKit = itemSet('500', 'Kit', [
+    piece({ id: '10' }),
+    piece({ id: '11', careerRestriction: [Career.WhiteLion] }),
+    piece({ id: '12', careerRestriction: [] }),
+  ]);
+  // A Zealot set that only matches through its unrestricted jewellery.
+  const zealotKit = itemSet('501', 'Devotee Kit', [
+    piece({ id: '20', careerRestriction: [Career.Zealot] }),
+    piece({ id: '21', careerRestriction: [] }),
+  ]);
+  const jewellery = itemSet('502', 'Jewels', [
+    piece({ id: '30', careerRestriction: [] }),
+  ]);
 
-const catalogue: ArmorSetCatalogueRow[] = [
-  {
-    id: 1,
-    tier: 3,
-    itemIdsByCareer: {
-      [Career.SwordMaster]: ['10', '11', '0'],
-      [Career.WhiteLion]: ['20'],
-    },
-  },
-  {
-    id: 2,
-    tier: 1,
-    itemIdsByCareer: { [Career.SwordMaster]: ['30', '11'] },
-  },
-];
-
-describe('catalogueItemIds', () => {
-  it('returns unique ids for the career without placeholders', () => {
-    expect(catalogueItemIds(catalogue, Career.SwordMaster)).toEqual([
-      '10',
-      '11',
-      '30',
-    ]);
-    expect(catalogueItemIds(catalogue, Career.Chosen)).toEqual([]);
-  });
-});
-
-describe('missingSetMemberIds', () => {
-  it('lists usable set members that were not loaded', () => {
-    const itemSet = setInfo('500', 'Kit', ['10', '11', '12']);
-    itemSet!.items = [
-      ...itemSet!.items,
-      { id: '13', careerRestriction: [Career.WhiteLion] },
-      { id: '14', careerRestriction: [] },
-    ];
+  it('keeps career sets and their usable pieces', () => {
+    const sets = armorSetsForCareer(
+      [{ id: '1', tier: 2, itemSets: [swordMasterKit, zealotKit, jewellery] }],
+      Career.SwordMaster,
+    );
     expect(
-      missingSetMemberIds(
-        [piece({ id: '10', itemSet }), piece({ id: '11', itemSet })],
-        Career.SwordMaster,
-      ),
-    ).toEqual(['12', '14']);
+      sets.map((set) => [set.itemSet.id, set.items.map((item) => item.id)]),
+    ).toEqual([
+      ['500', ['10', '12']],
+      ['502', ['30']],
+    ]);
+  });
+
+  it('lists an item set once, under its lowest tier', () => {
+    const sets = armorSetsForCareer(
+      [
+        { id: '7', tier: 3, itemSets: [swordMasterKit] },
+        { id: '2', tier: 1, itemSets: [swordMasterKit] },
+        { id: '9', tier: 4, itemSets: [swordMasterKit] },
+      ],
+      Career.SwordMaster,
+    );
+    expect(sets.map((set) => [set.armorSetId, set.tier])).toEqual([['2', 1]]);
   });
 });
 
 describe('summarizeArmorSets', () => {
-  const devastator = setInfo('500', "Devastator Defender's Kit", [
-    '10',
-    '11',
-    '12',
-  ]);
-  const items = [
+  const devastator = itemSet('500', "Devastator Defender's Kit", [
     piece({
       id: '10',
       name: 'Devastator Platecoat',
@@ -127,7 +114,6 @@ describe('summarizeArmorSets', () => {
       soldByVendors: {
         nodes: [{ price: 0, requiredItems: [{ count: 61, item: warCrest }] }],
       },
-      itemSet: devastator,
     }),
     piece({
       id: '11',
@@ -144,32 +130,34 @@ describe('summarizeArmorSets', () => {
       soldByVendors: {
         nodes: [{ price: 500, requiredItems: [{ count: 50, item: warCrest }] }],
       },
-      itemSet: devastator,
     }),
-    // A loaded piece from another set the career cannot use is ignored.
-    piece({
-      id: '20',
-      careerRestriction: [Career.WhiteLion],
-      itemSet: setInfo('600', 'Lion Kit', ['20'], Career.WhiteLion),
-    }),
-    // An extra live set member outside the catalogue joins its set.
     piece({
       id: '12',
       name: 'Devastator Girdment',
       slot: EquipSlot.Belt,
       armor: 0,
       levelRequirement: 27,
-      itemSet: devastator,
     }),
-    piece({
-      id: '30',
-      name: 'Braggart Platecoat',
-      levelRequirement: 8,
-      itemSet: setInfo('700', "Braggart's Defender Kit", ['30']),
-    }),
+    // A piece the career cannot use is left out.
+    piece({ id: '13', careerRestriction: [Career.WhiteLion] }),
+  ]);
+
+  const armorSets: ArmorSetRow[] = [
+    { id: '3', tier: 3, itemSets: [devastator] },
+    {
+      id: '1',
+      tier: 1,
+      itemSets: [
+        itemSet('700', "Braggart's Defender Kit", [
+          piece({ id: '30', levelRequirement: 8 }),
+        ]),
+      ],
+    },
+    // A tier with no sets for the career is not shown.
+    { id: '4', tier: 4, itemSets: [] },
   ];
 
-  const tiers = summarizeArmorSets(catalogue, items, Career.SwordMaster);
+  const tiers = summarizeArmorSets(armorSets, Career.SwordMaster);
 
   it('groups sets by catalogue tier in ascending order', () => {
     expect(
@@ -182,10 +170,10 @@ describe('summarizeArmorSets', () => {
 
   it('orders pieces by paper-doll slot and summarises the set', () => {
     const set = tiers[1].sets[0];
+    expect(set.name).toBe("Devastator Defender's Kit");
     expect(set.pieces.map((entry) => entry.id)).toEqual(['11', '10', '12']);
     expect(set.levelRequirement).toBe(29);
     expect(set.renownRankRequirement).toBe(29);
-    expect(set.memberCount).toBe(3);
     expect(set.bonuses.map((bonus) => bonus.itemsRequired)).toEqual([2, 3]);
   });
 
@@ -203,15 +191,6 @@ describe('summarizeArmorSets', () => {
     expect(set.totals.price).toBe(500);
     expect(set.totals.currencies).toEqual([{ ...warCrest, count: 111 }]);
     expect(set.totals.costIncomplete).toBe(true);
-  });
-
-  it('skips sets the catalogue does not list', () => {
-    const unlisted = summarizeArmorSets(
-      catalogue,
-      [piece({ id: '99', itemSet: setInfo('800', 'Other Kit', ['99']) })],
-      Career.SwordMaster,
-    );
-    expect(unlisted).toEqual([]);
   });
 
   it('shares one column layout across all sets', () => {
@@ -242,31 +221,25 @@ describe('summarizeArmorSets', () => {
   });
 });
 
+const tierFour = (sets: ArmorSetItemSet[]): ArmorSetRow[] => [
+  { id: '1', tier: 4, itemSets: sets },
+];
+
+const named = (
+  id: string,
+  name: string,
+  level: number,
+  renownRankRequirement: number,
+): ArmorSetItemSet =>
+  itemSet(id, name, [piece({ id, renownRankRequirement })], level);
+
 describe('summarizeArmorSets ordering', () => {
   it('orders lower renown requirements before higher requirements', () => {
-    const tierCatalogue: ArmorSetCatalogueRow[] = [
-      {
-        id: 1,
-        tier: 4,
-        itemIdsByCareer: { [Career.SwordMaster]: ['1', '2'] },
-      },
-    ];
     const sets = summarizeArmorSets(
-      tierCatalogue,
-      [
-        piece({
-          id: '1',
-          levelRequirement: 40,
-          renownRankRequirement: 73,
-          itemSet: setInfo('a', 'Warlord', ['1'], Career.SwordMaster, 80),
-        }),
-        piece({
-          id: '2',
-          levelRequirement: 40,
-          renownRankRequirement: 78,
-          itemSet: setInfo('b', 'Sovereign', ['2'], Career.SwordMaster, 70),
-        }),
-      ],
+      tierFour([
+        named('a', 'Warlord', 80, 73),
+        named('b', 'Sovereign', 70, 78),
+      ]),
       Career.SwordMaster,
     );
     expect(
@@ -282,32 +255,12 @@ describe('summarizeArmorSets ordering', () => {
   });
 
   it('preserves item set level ordering when renown requirements tie', () => {
-    const tierCatalogue: ArmorSetCatalogueRow[] = [
-      {
-        id: 1,
-        tier: 4,
-        itemIdsByCareer: { [Career.SwordMaster]: ['1', '2', '3'] },
-      },
-    ];
     const sets = summarizeArmorSets(
-      tierCatalogue,
-      [
-        piece({
-          id: '1',
-          renownRankRequirement: 78,
-          itemSet: setInfo('a', 'Sovereign', ['1'], Career.SwordMaster, 70),
-        }),
-        piece({
-          id: '2',
-          renownRankRequirement: 78,
-          itemSet: setInfo('b', 'Conqueror', ['2'], Career.SwordMaster, 50),
-        }),
-        piece({
-          id: '3',
-          renownRankRequirement: 78,
-          itemSet: setInfo('c', 'Ruin', ['3'], Career.SwordMaster, 55),
-        }),
-      ],
+      tierFour([
+        named('a', 'Sovereign', 70, 78),
+        named('b', 'Conqueror', 50, 78),
+        named('c', 'Ruin', 55, 78),
+      ]),
       Career.SwordMaster,
     );
     expect(sets[0].sets.map((set) => set.name)).toEqual([

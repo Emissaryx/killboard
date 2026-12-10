@@ -10,7 +10,6 @@ import type { ReactElement } from 'react';
 
 const LATEST_SKIRMISHES = gql`
   query GetGuildLatestSkirmishes(
-    $guildId: ID
     $where: SkirmishFilterInput
     $first: Int
     $last: Int
@@ -18,7 +17,6 @@ const LATEST_SKIRMISHES = gql`
     $after: String
   ) {
     skirmishes(
-      guildId: $guildId
       where: $where
       first: $first
       last: $last
@@ -97,7 +95,16 @@ export const GuildLatestSkirmishes = ({
         <SkirmishList
           query={LATEST_SKIRMISHES}
           queryOptions={{
-            variables: { guildId, where: getskirmishFilters(search) },
+            variables: {
+              where: {
+                ...getskirmishFilters(search),
+                ...(guildId == null
+                  ? {}
+                  : {
+                      scoreboardEntries: { some: { guildId: { eq: guildId } } },
+                    }),
+              },
+            },
           }}
           perPage={perPage}
         />

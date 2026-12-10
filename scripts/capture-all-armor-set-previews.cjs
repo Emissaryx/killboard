@@ -3,13 +3,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
 const root = process.cwd();
-const catalogue = JSON.parse(
-  fs.readFileSync(
-    path.join(root, 'src', 'data', 'armorSetCatalogue.json'),
-    'utf8',
-  ),
-);
-const careers = Object.keys(catalogue.sets[0]?.itemIdsByCareer ?? {});
+const { ARMOR_SET_CAREERS: careers } = require('./armor-set-catalogue.cjs');
 const batchManifestPath = path.join(
   root,
   '.cache',

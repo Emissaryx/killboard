@@ -2,14 +2,22 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './style.scss';
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
+import { ApolloClient, ApolloLink, HttpLink } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
 import { BrowserRouter } from 'react-router';
 import App from './App';
+import { createCache } from './apolloCache';
+import { startSessionRenewal } from './auth/auth';
+import { createAuthLink } from './auth/authLink';
+
+startSessionRenewal();
 
 const client = new ApolloClient({
-  cache: new InMemoryCache(),
-  link: new HttpLink({ uri: 'https://production-api.waremu.com/graphql' }),
+  cache: createCache(),
+  link: ApolloLink.from([
+    createAuthLink(),
+    new HttpLink({ uri: 'https://production-api.waremu.com/graphql' }),
+  ]),
 });
 
 const container = document.getElementById('root');

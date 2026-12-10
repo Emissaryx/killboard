@@ -286,15 +286,7 @@
     "setRequirementSummary": "Lvl {{level}}{{rankSuffix}}",
     "noCompatibleSets": "No armor sets for this career were confirmed.",
     "chooseDifferentSets": "Choose two different armor sets to compare them.",
-    "catalogueCoverageNote": "Some listed sets do not match the current item records. Counts show confirmed pieces only.",
-    "catalogueComparisonWarning": "Some listed pieces do not match these sets' current records. The comparison includes confirmed pieces only.",
     "partialComparisonWarning": "Some pieces in the current set records could not be loaded, so totals may be incomplete.",
-    "catalogueSetMismatch_one": "{{count}} listed piece could not be matched to this set's current records.",
-    "catalogueSetMismatch_other": "{{count}} listed pieces could not be matched to this set's current records.",
-    "indexedPieceCount": "{{name}} · {{count}}/{{total}} listed pieces confirmed",
-    "unmatchedCatalogueSetCount_one": "{{count}} listed set could not be confirmed and is omitted from the comparison choices.",
-    "unmatchedCatalogueSetCount_other": "{{count}} listed sets could not be confirmed and are omitted from the comparison choices.",
-    "notInSourceIndex": "Not listed for this set",
     "setLevel": "Set level {{level}}",
     "levelRequirement": "Requires level {{level}}",
     "renownRequirement": "Renown {{rank}}",
@@ -899,8 +891,6 @@
     "renownRequirement": "Renown {{rank}}",
     "bonusThreshold": "{{count}} pc",
     "noSets": "No armor sets found for this career.",
-    "missingPieces_one": "{{count}} more piece of this set could not be shown.",
-    "missingPieces_other": "{{count}} more pieces of this set could not be shown.",
     "unknownCost": "No player-accessible cost is recorded",
     "costPartial": "(partial)",
     "statAbbreviation": {
@@ -916,5 +906,428 @@
       "ELEMENTAL_RESISTANCE": "Ele",
       "CORPOREAL_RESISTANCE": "Cor"
     }
+  },
+  "yearInReview": {
+    "title": "{{year}} in Review",
+    "year": "Year",
+    "loading": "Gathering your war records…",
+    "quietYear": "No battles recorded in {{year}}.",
+    "slain": "Enemies slain",
+    "deaths": "Deaths",
+    "ratio": "Kills per death",
+    "soloKills": "Solo kills",
+    "skirmishes": "Skirmishes",
+    "activeMonths": "Months at war",
+    "months": "Your campaign",
+    "peakMonth": {
+      "kills_one": "{{month}} was your bloodiest month, with {{value}} kill.",
+      "kills_other": "{{month}} was your bloodiest month, with {{value}} kills.",
+      "skirmishes_one": "{{month}} was your busiest month, with {{value}} skirmish.",
+      "skirmishes_other": "{{month}} was your busiest month, with {{value}} skirmishes.",
+      "scenarios_one": "{{month}} was your busiest month, with {{value}} scenario.",
+      "scenarios_other": "{{month}} was your busiest month, with {{value}} scenarios."
+    },
+    "prey": "Favourite prey",
+    "nemesis": "Your nemeses",
+    "companions": "Brothers in arms",
+    "battlefields": "Battlefields",
+    "battlefieldLead": "Most of your war was fought in {{zone}}.",
+    "battlefieldKills_one": "{{value}} kill",
+    "battlefieldKills_other": "{{value}} kills",
+    "battlefieldDeaths_one": "{{value}} death",
+    "battlefieldDeaths_other": "{{value}} deaths",
+    "hours": "Hour of war",
+    "peakHour": "You're in the thick of battle around {{hour}}:00, and most often on {{day}}.",
+    "hoursNote": "Counted from every kill and death.",
+    "scenarios": "Scenarios",
+    "warband": "Scenario companions",
+    "killsUnit_one": "kill",
+    "killsUnit_other": "kills",
+    "deathsUnit_one": "death",
+    "deathsUnit_other": "deaths",
+    "sharedKillsUnit_one": "shared kill",
+    "sharedKillsUnit_other": "shared kills",
+    "scenariosUnit_one": "scenario",
+    "scenariosUnit_other": "scenarios",
+    "bestiary": {
+      "hunted": {
+        "heading": "Most hunted",
+        "count": "Kills: {{value}}",
+        "also": "Also hunted",
+        "countColumn": "Kills"
+      },
+      "nemesis": {
+        "heading": "Your nemesis",
+        "count": "Kills on you: {{value}}",
+        "also": "Also feared",
+        "countColumn": "Kills on you"
+      }
+    },
+    "bane": "Most deaths to: {{career}}.",
+    "soloWolf": "You fought alone.",
+    "feud": "Most hunted guild:",
+    "none": "None recorded.",
+    "noScenarios": "No scenarios in {{year}}.",
+    "played": "Played",
+    "winRate": "Win rate",
+    "hoursPlayed": "Hours",
+    "medals": "Medals",
+    "damage": "Damage",
+    "healing": "Healing",
+    "protection": "Protection",
+    "favouriteScenario": "Favourite scenario:",
+    "favouriteScenarioName_one": "{{name}} ({{count}} game).",
+    "favouriteScenarioName_other": "{{name}} ({{count}} games).",
+    "viewScoreboard": "View scoreboard",
+    "allKills": "See every kill",
+    "scenarioSampleNote": "Based on {{sampled}} of your {{total}} scenarios, spread across the year.",
+    "role": {
+      "source_one": "Counted from your {{count}} scenario.",
+      "source_other": "Counted from your {{count}} scenarios.",
+      "resurrections": "Resurrections",
+      "selfHealing": "Self-healing",
+      "damageTaken": "Damage taken",
+      "damageTakenPerDeath": "Taken per death",
+      "scenarioKills": "Kills",
+      "healer": {
+        "title": "Keeping them standing",
+        "caption": "healing on your allies",
+        "top": "Top healer on your side in {{top}} of the {{played}} scenarios you spent healing.",
+        "share": "Your side's healing",
+        "beat": "Out-healed their best",
+        "best": "Best game: {{value}} healing in {{name}}."
+      },
+      "tank": {
+        "title": "Holding the line",
+        "caption": "damage prevented for your allies",
+        "top": "Top protector on your side in {{top}} of the {{played}} scenarios you tanked.",
+        "share": "Your side's protection",
+        "beat": "Out-guarded their best",
+        "best": "Best game: {{value}} protection in {{name}}."
+      },
+      "damage": {
+        "title": "Leading the charge",
+        "caption": "damage dealt",
+        "top": "Top damage on your side in {{top}} of the {{played}} scenarios you played as a damage dealer.",
+        "share": "Your side's damage",
+        "beat": "Out-damaged their best",
+        "best": "Best game: {{value}} damage in {{name}}."
+      },
+      "sharesSource_one": "Side shares come from your {{count}} scenario.",
+      "sharesSource_other": "Side shares come from your {{count}} scenarios."
+    },
+    "peakHourScenarios": "You queue most around {{hour}}:00, and most often on {{day}}.",
+    "skirmishesJoined": "skirmishes joined",
+    "kills": "Kills",
+    "share": {
+      "button": "Share",
+      "title": "Share this spread",
+      "drawing": "Drawing the spread…",
+      "failed": "The picture could not be drawn.",
+      "alt": "The open spread of {{caption}}",
+      "copy": "Copy image",
+      "copied": "Copied. Paste it into Discord.",
+      "copyFailed": "Your browser would not copy it. Download it instead.",
+      "share": "Share…",
+      "download": "Download",
+      "close": "Close"
+    },
+    "sieges": {
+      "title": "City sieges",
+      "caption_one": "city siege fought",
+      "caption_other": "city sieges fought",
+      "won": "Won",
+      "lost": "Lost",
+      "finest": "Finest siege",
+      "when": "{{city}}, {{date}}",
+      "victory": "Victory",
+      "defeat": "Defeat",
+      "character": "Fought by",
+      "deeds": {
+        "damage": "Damage",
+        "healing": "Healing",
+        "protection": "Protection"
+      },
+      "place": {
+        "damage": "Place on your side for damage",
+        "healing": "Place on your side for healing",
+        "protection": "Place on your side for protection"
+      },
+      "placeOf": "{{rank}} of {{count}}"
+    },
+    "split": {
+      "title": "RvR and scenarios",
+      "rvr": "RvR",
+      "scenarios": "Scenarios",
+      "lead": {
+        "damage": "{{share}} of your damage was dealt in open RvR.",
+        "healer": "{{share}} of your healing on allies was in open RvR.",
+        "tank": "{{share}} of your protection on allies was in open RvR."
+      },
+      "fought": "Battles fought"
+    },
+    "dungeons": {
+      "title": "Into the depths",
+      "none": "No dungeon runs in {{year}}.",
+      "bossesDefeated": "bosses defeated",
+      "runs": "Dungeon runs",
+      "cleared": "Cleared",
+      "distinctBosses": "Different bosses",
+      "favourite": "Favourite dungeon:",
+      "favouriteName_one": "{{name}} ({{runs}} run).",
+      "favouriteName_other": "{{name}} ({{runs}} runs).",
+      "topBoss_one": "Most slain boss: {{name}} ({{times}} time).",
+      "topBoss_other": "Most slain boss: {{name}} ({{times}} times).",
+      "fastest": "Fastest full clears:",
+      "sampleNote": "Based on {{sampled}} of your {{total}} dungeon runs, spread across the year.",
+      "clearedCaption": "dungeons cleared"
+    },
+    "liveEvents": {
+      "title": "Live events",
+      "lead_one": "You completed {{done}} of the year's {{count}} live event.",
+      "lead_other": "You completed {{done}} of the year's {{count}} live events.",
+      "lead_account_one": "Your characters completed {{done}} of the year's {{count}} live event.",
+      "lead_account_other": "Your characters completed {{done}} of the year's {{count}} live events.",
+      "none": "No live events in {{year}}.",
+      "event": "Event",
+      "when": "When",
+      "completed": "Completed",
+      "reached": "Stages",
+      "completedOf": "{{done}} of {{count}}",
+      "stages": "{{reached}} / {{count}}",
+      "toCome": "To come"
+    },
+    "warStory": {
+      "prologue": {
+        "title": "Prologue",
+        "opening": "In {{year}} the war for the Old World raged on. From the passes of the Dwarf holds to the burning streets of Praag and the shores of Ulthuan, keeps changed hands, fortresses fell and the scenarios never went quiet.",
+        "server": "Across the Old World",
+        "kills": "Kills",
+        "scenarios": "Scenarios fought",
+        "dungeonRuns": "Dungeon runs completed",
+        "yours": "Of all those battles, these pages record yours.",
+        "yours_account": "Of all those battles, these pages record the ones your characters fought.",
+        "kill": "It began as a warrior would wish: the first blood you spilled was the enemy's.",
+        "kill_account": "It began as a warrior would wish: the first blood your characters spilled was the enemy's.",
+        "death": "It began as most wars do, face down in the mud. The first blood spilled was your own, but you rose again, and the war went on.",
+        "death_account": "It began as most wars do, face down in the mud. The first blood spilled was one of your own, but you rose again, and the war went on.",
+        "scenario": "It began not on the open field but in the scenarios, where the war is fought by rule and by score.",
+        "scenario_account": "It began not on the open field but in the scenarios, where the war is fought by rule and by score."
+      },
+      "kill": {
+        "title": "First blood",
+        "who": "Slain by",
+        "others": "Alongside",
+        "noPlayer": "Slain by no player."
+      },
+      "death": {
+        "title": "First fall",
+        "who": "Fallen",
+        "others": "Also attacking",
+        "noPlayer": "Struck down, and no player took the credit."
+      },
+      "with": "Struck with",
+      "auto": "Auto attack",
+      "readKill": "Read the kill",
+      "scenario": {
+        "title": "First scenario",
+        "who": "Fought as",
+        "won": "Victory",
+        "lost": "Defeat",
+        "unknown": "No victor recorded",
+        "wonIn_one": "Victory in {{count}} minute",
+        "wonIn_other": "Victory in {{count}} minutes",
+        "lostIn_one": "Defeat in {{count}} minute",
+        "lostIn_other": "Defeat in {{count}} minutes",
+        "unknownIn_one": "Fought for {{count}} minute",
+        "unknownIn_other": "Fought for {{count}} minutes",
+        "score": "{{ours}} to {{theirs}}",
+        "killedHere": "Your kills",
+        "fellHere": "Your deaths",
+        "kills": "Kills",
+        "deaths": "Deaths",
+        "damage": "Damage",
+        "healing": "Healing",
+        "read": "Read the scoreboard"
+      }
+    },
+    "tome": {
+      "title": "The Tome of War {{year}}",
+      "titleThe": "the",
+      "titleMain": "Tome",
+      "titleOf": "of",
+      "titleEnd": "War {{year}}",
+      "journalOf": "Journal and Compendium of",
+      "failed": "These pages could not be gathered. Try again later.",
+      "previous": "Previous page",
+      "next": "Next page",
+      "bookmarks": "Bookmarks",
+      "home": "Introduction",
+      "sections": {
+        "warStory": "War story",
+        "deeds": "Deeds of war",
+        "campaign": "The campaign",
+        "foes": "Foes",
+        "characters": "Your characters",
+        "scenarios": "Scenarios",
+        "dungeons": "Dungeons",
+        "hours": "The hours",
+        "liveEvents": "Live events"
+      },
+      "characterLine": "Level {{level}} {{career}} · Renown rank {{renown}}"
+    },
+    "account": {
+      "title": "Your {{year}} in Review",
+      "characterTitle": "{{name}}: {{year}} in Review",
+      "signInPrompt": "Sign in with your Return of Reckoning account to see your {{year}} across all your characters.",
+      "character": "Character",
+      "all": "All characters",
+      "back": "All your characters",
+      "characterPage": "{{name}}'s character page",
+      "notYours": "That character isn't on your account.",
+      "quietYear": "None of your characters fought in {{year}}.",
+      "war": "Your war",
+      "deeds": {
+        "damage": {
+          "name": "Damage"
+        },
+        "healingOthers": {
+          "name": "Healing"
+        },
+        "protectionOthers": {
+          "name": "Protection"
+        },
+        "deathBlows": {
+          "name": "Death blows",
+          "title": "The killing stroke",
+          "caption": "death blows struck",
+          "top": "Most death blows on your side in {{top}} of {{played}} scenarios.",
+          "share": "Your side's death blows",
+          "beat": "Out-struck their best"
+        },
+        "rvr": "In RvR",
+        "scenarios": "In scenarios",
+        "none": "No character's battles could be counted.",
+        "uncounted": "{{names}} could not be counted just now. Try again later.",
+        "games": "Best games: {{deed}}",
+        "noGames": "None of your scenarios had any."
+      },
+      "battlesCaption_one": "skirmishes fought by your character",
+      "battlesCaption_other": "skirmishes fought across {{count}} characters",
+      "characters": "Your characters",
+      "kills": "Kills",
+      "idle_one": "{{count}} more character didn't fight in {{year}}.",
+      "idle_other": "{{count}} more characters didn't fight in {{year}}.",
+      "hunted": "Most hunted career",
+      "nemesis": "Your nemesis career"
+    }
+  },
+  "myCharacters": {
+    "title": "My Characters",
+    "signInPrompt": "Sign in with your Return of Reckoning account to see your characters.",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "findItems": "Find items",
+    "noCharacters": "No characters on your accounts yet.",
+    "accountsUnavailable": "Your accounts can't be read right now. Try again shortly.",
+    "name": "Name",
+    "level": "Level",
+    "renownRank": "Renown Rank",
+    "views": "Character lists",
+    "view": {
+      "accounts": "By account",
+      "all": "All characters"
+    },
+    "unnamedAccount": "Account {{number}}",
+    "noCharactersOnAccount": "No characters on this account yet."
+  },
+  "myCharacter": {
+    "title": "Character",
+    "publicProfile": "Public profile",
+    "notYours": "This character isn't on your accounts.",
+    "level": "Level {{level}}",
+    "restXp": "Rested: {{restXp}}",
+    "renownRank": "Renown Rank {{renownRank}}",
+    "money": "Money",
+    "playedTime": "Time played",
+    "playedTimeValue": "{{hours}} h {{minutes}} min",
+    "slots": "Slots",
+    "slotsValue": "Backpack {{backpack}}, bank {{bank}}",
+    "lastLoggedIn": "Last logged in",
+    "online": "Online now",
+    "never": "Never",
+    "sections": "Character sections",
+    "tab": {
+      "items": "Items",
+      "quests": "Quests",
+      "influence": "Influence",
+      "tome": "Tome of Knowledge"
+    },
+    "quests": {
+      "active_one": "{{count}} active quest",
+      "active_other": "{{count}} active quests",
+      "done_one": "{{count}} completed quest",
+      "done_other": "{{count}} completed quests",
+      "noneActive": "No active quests.",
+      "noneDone": "No completed quests yet.",
+      "quest": "Quest",
+      "objectives": "Objectives",
+      "completedAt": "Completed",
+      "progress": "({{count}}/{{needed}})"
+    },
+    "influence": {
+      "none": "No influence gained yet.",
+      "chapter": "Chapter",
+      "influence": "Influence",
+      "tier": "Tier {{tier}}",
+      "claimed": "Claimed",
+      "ready": "Ready to claim",
+      "locked": "—"
+    },
+    "tome": {
+      "none": "No Tome of Knowledge unlocks yet.",
+      "count_one": "{{count}} unlock",
+      "count_other": "{{count}} unlocks",
+      "entry": "Entry",
+      "description": "Description",
+      "alsoUnlockedBy": "Your other characters"
+    }
+  },
+  "myItems": {
+    "title": "Find items",
+    "search": "Search",
+    "searchPlaceholder": "Item name",
+    "prompt": "Search the items of all your characters: equipped, carried and banked.",
+    "noMatches": "None of your characters has an item matching “{{search}}”.",
+    "noItems": "This character has no items.",
+    "icon": "Icon",
+    "item": "Item",
+    "count": "Count",
+    "character": "Character",
+    "where": "Where",
+    "location": {
+      "equipped": "Equipped",
+      "backpack": "Backpack",
+      "crafting": "Crafting bag",
+      "currency": "Currency bag",
+      "quest": "Quest bag",
+      "bank": "Bank",
+      "overflow": "Overflow"
+    }
+  },
+  "myLookups": {
+    "yourCharacters": "Your characters",
+    "noQuest": "None of your characters has this quest.",
+    "noItem": "None of your characters has this item.",
+    "completed": "Completed",
+    "completedAt": "Completed {{date}}"
+  },
+  "authCallback": {
+    "title": "Sign in",
+    "signingIn": "Signing in",
+    "denied": "Sign-in was cancelled.",
+    "expired": "This sign-in has expired. Start it again.",
+    "failed": "Signing in didn't work. Try again shortly.",
+    "tryAgain": "Sign in again"
   }
 }

@@ -134,7 +134,7 @@ const character = {
   career: Career.KnightOfTheBlazingSun,
   race: Race.Empire,
   gender: Gender.Male,
-  modelId: 30,
+  modelId: '30',
   appearanceTraits: [1, 1, 1, 1, 1],
   showHelm: false,
   showCloak: true,
@@ -146,11 +146,11 @@ describe('Armory profile preparation from the existing API record', () => {
   it('sets initial weapon placement from the same stance as the idle motion', () => {
     const sword = {
       equipSlot: EquipSlot.MainHand,
-      item: { id: '1', modelId: 110 },
+      item: { id: '1', modelId: '110' },
     };
     const ranged = {
       equipSlot: EquipSlot.RangedWeapon,
-      item: { id: '2', modelId: 220 },
+      item: { id: '2', modelId: '220' },
     };
     const weaponSources: ArmoryRenderSources = {
       ...sources,

@@ -1,11 +1,33 @@
+/**
+ * Dungeons the server records as several instances. `clearIds` are the
+ * instances that must all be completed for the whole dungeon to count as
+ * cleared: the Bastion Stair's own instance never completes, only its boss
+ * rooms do.
+ */
 export const INSTANCE_RUN_FAMILIES = [
-  { key: 'gunbad', name: 'Gunbad', ids: ['60', '63', '64', '65', '66'] },
-  { key: 'altdorf-sewers', name: 'Altdorf Sewers', ids: ['152', '153', '169'] },
-  { key: 'sacellum', name: 'Sacellum', ids: ['155', '156', '173'] },
+  {
+    key: 'gunbad',
+    name: 'Gunbad',
+    ids: ['60', '63', '64', '65', '66'],
+    clearIds: ['60', '65', '66'],
+  },
+  {
+    key: 'altdorf-sewers',
+    name: 'Altdorf Sewers',
+    ids: ['152', '153', '169'],
+    clearIds: ['152', '153', '169'],
+  },
+  {
+    key: 'sacellum',
+    name: 'Sacellum',
+    ids: ['155', '156', '173'],
+    clearIds: ['155', '156', '173'],
+  },
   {
     key: 'bastion-stair',
     name: 'Bastion Stair',
     ids: ['160', '163', '164', '165', '166'],
+    clearIds: ['163', '164', '165', '166'],
   },
 ] as const;
 

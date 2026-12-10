@@ -14,7 +14,18 @@ const PLAYER_FEUD = gql`
     $after: String
   ) {
     kills(
-      playerFeudFilter: { player1Id: $player1Id, player2Id: $player2Id }
+      where: {
+        or: [
+          {
+            killerCharacterId: { eq: $player1Id }
+            victimCharacterId: { eq: $player2Id }
+          }
+          {
+            killerCharacterId: { eq: $player2Id }
+            victimCharacterId: { eq: $player1Id }
+          }
+        ]
+      }
       first: $first
       last: $last
       before: $before

@@ -104,6 +104,19 @@ export enum AbilityType {
   TauntGuard = 'TAUNT_GUARD'
 }
 
+export type ActiveCharacterHourFilterInput = {
+  and?: InputMaybe<Array<ActiveCharacterHourFilterInput>>;
+  /** Career */
+  career?: InputMaybe<CareerLineOperationFilterInput>;
+  /** Character Id */
+  characterId?: InputMaybe<IdOperationFilterInput>;
+  /** Level during the hour */
+  level?: InputMaybe<UnsignedByteOperationFilterInput>;
+  or?: InputMaybe<Array<ActiveCharacterHourFilterInput>>;
+  /** Realm of the career */
+  realm?: InputMaybe<CareerRealmOperationFilterInput>;
+};
+
 export type ActiveCharactersPoint = {
   __typename?: 'ActiveCharactersPoint';
   /** Number of active Destruction characters */
@@ -116,6 +129,16 @@ export type ActiveCharactersPoint = {
   total: Scalars['Int']['output'];
 };
 
+/** Defines when a policy shall be executed. */
+export enum ApplyPolicy {
+  /** After the resolver was executed. */
+  AfterResolver = 'AFTER_RESOLVER',
+  /** Before the resolver was executed. */
+  BeforeResolver = 'BEFORE_RESOLVER',
+  /** The policy is applied in the validation step before the execution. */
+  Validation = 'VALIDATION'
+}
+
 /** Player Archetypes */
 export enum Archetype {
   Healer = 'HEALER',
@@ -123,6 +146,22 @@ export enum Archetype {
   RangedDps = 'RANGED_DPS',
   Tank = 'TANK'
 }
+
+/** An armor set in the Old World Armory, with one item set for each career */
+export type ArmorSet = {
+  __typename?: 'ArmorSet';
+  id: Scalars['ID']['output'];
+  /** The item sets of this armor set, lowest level first */
+  itemSets: Array<ItemSet>;
+  /** Armory tier of the set (1-4) */
+  tier: Scalars['UnsignedByte']['output'];
+};
+
+
+/** An armor set in the Old World Armory, with one item set for each career */
+export type ArmorSetItemSetsArgs = {
+  usableByCareer?: InputMaybe<Career>;
+};
 
 /** Holds information about one attacker in a kill */
 export type Attacker = {
@@ -252,6 +291,15 @@ export enum Career {
   Zealot = 'ZEALOT'
 }
 
+/** A career and the number of matching kills it took part in */
+export type CareerKillCount = {
+  __typename?: 'CareerKillCount';
+  /** Career */
+  career: Career;
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+};
+
 export type CareerLineOperationFilterInput = {
   eq?: InputMaybe<Career>;
   in?: InputMaybe<Array<Career>>;
@@ -320,12 +368,34 @@ export type CareerMaskOperationFilterInput = {
   nin?: InputMaybe<Array<CareerMaskFlagsInput>>;
 };
 
+export type CareerRealmOperationFilterInput = {
+  eq?: InputMaybe<Realm>;
+  in?: InputMaybe<Array<Realm>>;
+  neq?: InputMaybe<Realm>;
+  nin?: InputMaybe<Array<Realm>>;
+};
+
 export type Chapter = SearchContent & {
   __typename?: 'Chapter';
   id: Scalars['ID']['output'];
+  /** The signed-in user's characters with influence in the chapter, by name. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myCharacters?: Maybe<Array<CharacterInfluence>>;
   name?: Maybe<Scalars['String']['output']>;
   /** Rewards for reaching the chapter's influence tiers. At each tier the player picks one of the rewards their career can use */
   rewards: Array<ChapterInfluenceReward>;
+  /** Influence the chapter's first reward takes */
+  tier1Influence: Scalars['UnsignedInt']['output'];
+  /** Influence the chapter's second reward takes */
+  tier2Influence: Scalars['UnsignedInt']['output'];
+  /** Influence the chapter's third reward takes */
+  tier3Influence: Scalars['UnsignedInt']['output'];
+  /** War Journal entries the chapter's influence is earned in */
+  warJournalEntries: Array<WarJournalEntry>;
+};
+
+
+export type ChapterMyCharactersArgs = {
+  where?: InputMaybe<CharacterInfluenceFilterInput>;
 };
 
 
@@ -397,7 +467,7 @@ export type Character = SearchContent & {
   /** Current Level */
   level: Scalars['UnsignedByte']['output'];
   /** Body model chosen at character creation */
-  modelId: Scalars['Int']['output'];
+  modelId: Scalars['ID']['output'];
   /** First name */
   name: Scalars['String']['output'];
   /** Race */
@@ -412,6 +482,14 @@ export type Character = SearchContent & {
   showCloakHeraldry: Scalars['Boolean']['output'];
   /** Whether the character shows its helm */
   showHelm: Scalars['Boolean']['output'];
+  /** The character's skirmish scoreboard entries added up over the skirmishes matching `where`, for example a period, or only RvR with `scenarioId: { eq: "0" }`. */
+  skirmishTotals: SkirmishScoreboardTotals;
+};
+
+
+/** Info about a character */
+export type CharacterSkirmishTotalsArgs = {
+  where?: InputMaybe<SkirmishFilterInput>;
 };
 
 export type CharacterFilterInput = {
@@ -425,6 +503,42 @@ export type CharacterFilterInput = {
   or?: InputMaybe<Array<CharacterFilterInput>>;
   /** Character renown rank */
   renownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
+};
+
+/** A character's influence in one chapter, and which of its rewards it has claimed */
+export type CharacterInfluence = {
+  __typename?: 'CharacterInfluence';
+  /** The chapter; null if it is no longer in the world data */
+  chapter?: Maybe<Chapter>;
+  /** Id of the chapter, also when the chapter is no longer in the world data */
+  chapterId: Scalars['ID']['output'];
+  character: Character;
+  /** Influence gained in the chapter */
+  influence: Scalars['UnsignedInt']['output'];
+  /** Whether the character has claimed the chapter's first reward */
+  tier1Claimed: Scalars['Boolean']['output'];
+  /** Whether the character has claimed the chapter's second reward */
+  tier2Claimed: Scalars['Boolean']['output'];
+  /** Whether the character has claimed the chapter's third reward */
+  tier3Claimed: Scalars['Boolean']['output'];
+};
+
+/** Filters of a character's influence in chapters */
+export type CharacterInfluenceFilterInput = {
+  and?: InputMaybe<Array<CharacterInfluenceFilterInput>>;
+  /** Id of the chapter */
+  chapterId?: InputMaybe<IdOperationFilterInput>;
+  /** The character */
+  character?: InputMaybe<CharacterFilterInput>;
+  /** Influence gained in the chapter */
+  influence?: InputMaybe<UnsignedIntOperationFilterInput>;
+  or?: InputMaybe<Array<CharacterInfluenceFilterInput>>;
+  /** Whether the first reward is claimed */
+  tier1Claimed?: InputMaybe<BooleanOperationFilterInput>;
+  /** Whether the second reward is claimed */
+  tier2Claimed?: InputMaybe<BooleanOperationFilterInput>;
+  /** Whether the third reward is claimed */
+  tier3Claimed?: InputMaybe<BooleanOperationFilterInput>;
 };
 
 export type CharacterItem = {
@@ -444,6 +558,101 @@ export type CharacterItem = {
   trophyLocation?: Maybe<Scalars['Int']['output']>;
   /** Which attachment point of the trophy location it hangs from; null off trophy slots */
   trophyLocationIndex?: Maybe<Scalars['Int']['output']>;
+};
+
+/** A character and the number of matching kills they took part in */
+export type CharacterKillCount = {
+  __typename?: 'CharacterKillCount';
+  /** Character information, null if the character no longer exists */
+  character?: Maybe<Character>;
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+};
+
+/** A character's progress in a live event, as its live event window shows it in game */
+export type CharacterLiveEvent = {
+  __typename?: 'CharacterLiveEvent';
+  character: Character;
+  /** When the character last made progress in the event; null if that wasn't recorded */
+  lastProgressedAt?: Maybe<Scalars['DateTime']['output']>;
+  liveEvent: LiveEvent;
+  /** The character's progress: the share of the event's tasks it has done, out of the last stage's threshold, so a stage is reached when this is at least its threshold */
+  progress: Scalars['UnsignedInt']['output'];
+  /** The event's three reward stages, in order */
+  stages: Array<CharacterLiveEventStage>;
+  /** The event's tasks for the character's realm, career and race, by id */
+  tasks: Array<CharacterLiveEventTask>;
+  /** How many of the event's tasks (those that count) the character has done */
+  tasksCompleted: Scalars['UnsignedInt']['output'];
+  /** How many of the event's tasks count towards its progress for the character */
+  tasksTotal: Scalars['UnsignedInt']['output'];
+};
+
+/** A reward stage of a live event, and whether the character has reached and claimed it */
+export type CharacterLiveEventStage = {
+  __typename?: 'CharacterLiveEventStage';
+  /** Whether the character has claimed the stage's reward */
+  claimed: Scalars['Boolean']['output'];
+  /** Whether the character's progress has reached the stage */
+  reached: Scalars['Boolean']['output'];
+  /** The progress it takes to reach the stage */
+  threshold: Scalars['UnsignedInt']['output'];
+};
+
+/** A live event task, with how far the character has got */
+export type CharacterLiveEventTask = {
+  __typename?: 'CharacterLiveEventTask';
+  /** How far the character has got: times done for a task without sub-tasks, sub-tasks done for one with them */
+  current: Scalars['UnsignedInt']['output'];
+  /** Whether the character has done the task */
+  done: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** The sub-tasks shown to the character: some only once started or done, and hidden ones never */
+  subTasks: Array<CharacterLiveEventTask>;
+  /** What the task asks for; null until the task is revealed, some time into the event */
+  summary?: Maybe<Scalars['String']['output']>;
+  /** Whether the task is only shown, and doesn't count towards the event's progress */
+  textOnly: Scalars['Boolean']['output'];
+  /** The task's title; null until the task is revealed, some time into the event */
+  title?: Maybe<Scalars['String']['output']>;
+  /** What current goes up to: the times it takes (1 until the task is revealed), or the sub-tasks that count */
+  total: Scalars['UnsignedInt']['output'];
+};
+
+/** A quest a character is on or has handed in */
+export type CharacterQuest = {
+  __typename?: 'CharacterQuest';
+  character: Character;
+  /** When the character handed the quest in; null if it hasn't, or if that wasn't recorded */
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** Whether the character has handed the quest in */
+  done: Scalars['Boolean']['output'];
+  /** The quest's objectives in order, each with how far the character has got */
+  objectives: Array<CharacterQuestObjective>;
+  /** The quest; null if it is no longer in the world data */
+  quest?: Maybe<Quest>;
+};
+
+/** Filters of a character's quests */
+export type CharacterQuestFilterInput = {
+  and?: InputMaybe<Array<CharacterQuestFilterInput>>;
+  /** The character */
+  character?: InputMaybe<CharacterFilterInput>;
+  /** When the character handed the quest in */
+  completedAt?: InputMaybe<DateTimeOperationFilterInput>;
+  /** Whether the character has handed the quest in */
+  done?: InputMaybe<BooleanOperationFilterInput>;
+  or?: InputMaybe<Array<CharacterQuestFilterInput>>;
+  /** Id of the quest */
+  questId?: InputMaybe<IdOperationFilterInput>;
+};
+
+/** An objective of a character's quest, with how far the character has got */
+export type CharacterQuestObjective = {
+  __typename?: 'CharacterQuestObjective';
+  /** Times the character has done it so far (the objective's count is how many it takes) */
+  count: Scalars['Int']['output'];
+  objective: QuestObjective;
 };
 
 /** Info about a quest objective */
@@ -551,11 +760,49 @@ export type CharactersEdge = {
   node: Character;
 };
 
+/** A capital city, which can be sieged */
+export type City = {
+  __typename?: 'City';
+  /** The unique identifier of the city */
+  id: Scalars['ID']['output'];
+  /** The name of the city */
+  name: Scalars['String']['output'];
+  /** The realm the city belongs to */
+  realm: Realm;
+};
+
 export type CitySiegeEvent = Event & {
   __typename?: 'CitySiegeEvent';
   endTime?: Maybe<Scalars['DateTime']['output']>;
   name: Scalars['String']['output'];
   startTime: Scalars['DateTime']['output'];
+};
+
+/** A city siege started or ended. The realm that wins more of its instances wins it, the defenders on a tie */
+export type CitySiegeLogEntry = EventLogEntry & {
+  __typename?: 'CitySiegeLogEntry';
+  /** The city sieged */
+  city?: Maybe<City>;
+  /** Realm that defended the city */
+  defendingRealm?: Maybe<Realm>;
+  /** How many of the siege's instances Destruction won; null when it started */
+  destructionInstanceWins?: Maybe<Scalars['Int']['output']>;
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** How many of the siege's instances Order won; null when it started */
+  orderInstanceWins?: Maybe<Scalars['Int']['output']>;
+  /** The city's rating after the siege, 1 to 5; null when it started */
+  rating?: Maybe<Scalars['Byte']['output']>;
+  /** Realm that attacked, when it started; realm that won, when it ended */
+  realm?: Maybe<Realm>;
+  /** When the siege started, in its end's entry; null if the server restarted during it */
+  siegeStart?: Maybe<Scalars['DateTime']['output']>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
 };
 
 /** A colour as red, green and blue (0-255) and an intensity */
@@ -597,6 +844,8 @@ export enum CraftingItemType {
 export type Creature = SearchContent & {
   __typename?: 'Creature';
   id: Scalars['ID']['output'];
+  /** The loot groups that can drop from this creature, from the loot tables (not from drops seen), in the order they are rolled: when killed, then when butchered or scavenged. Groups that depend on the looter (a quest, a live event, a requirement) are included and say so */
+  lootTable: Array<LootTableGroup>;
   modelName: Scalars['String']['output'];
   name: Scalars['String']['output'];
   questsFinisher: Array<Quest>;
@@ -606,6 +855,11 @@ export type Creature = SearchContent & {
   title?: Maybe<CreatureTitle>;
   /** Items sold by this creature */
   vendorItems?: Maybe<VendorItemsConnection>;
+};
+
+
+export type CreatureLootTableArgs = {
+  includeGeneral?: Scalars['Boolean']['input'];
 };
 
 
@@ -905,6 +1159,35 @@ export type DateTimeOperationFilterInput = {
   nlte?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+/** How the values of a sample are spread, over the whole sample rather than a page of it */
+export type Distribution = {
+  __typename?: 'Distribution';
+  /** The sample counted in bins of a width, aligned to multiples of it, from the bin of the smallest value to the bin of the largest (empty bins between them included). At most 200 bins. */
+  histogram: Array<HistogramBin>;
+  /** Largest value; null if the sample is empty */
+  max?: Maybe<Scalars['Float']['output']>;
+  /** Mean of the values; null if the sample is empty */
+  mean?: Maybe<Scalars['Float']['output']>;
+  /** Smallest value; null if the sample is empty */
+  min?: Maybe<Scalars['Float']['output']>;
+  /** The value below which each fraction of the sample lies, interpolated linearly between the two closest values (as SQL's PERCENTILE_CONT). Empty if the sample is. */
+  percentiles: Array<Percentile>;
+  /** Number of values in the sample */
+  sampleCount: Scalars['Int']['output'];
+};
+
+
+/** How the values of a sample are spread, over the whole sample rather than a page of it */
+export type DistributionHistogramArgs = {
+  binWidth: Scalars['Float']['input'];
+};
+
+
+/** How the values of a sample are spread, over the whole sample rather than a page of it */
+export type DistributionPercentilesArgs = {
+  at?: Array<Scalars['Float']['input']>;
+};
+
 /** A connection to a list of items. */
 export type DropsFromCreaturesConnection = {
   __typename?: 'DropsFromCreaturesConnection';
@@ -1023,6 +1306,94 @@ export type Event = {
   startTime: Scalars['DateTime']['output'];
 };
 
+/** A connection to a list of items. */
+export type EventLogConnection = {
+  __typename?: 'EventLogConnection';
+  /** A list of edges. */
+  edges?: Maybe<Array<EventLogEdge>>;
+  /** A flattened list of the nodes. */
+  nodes?: Maybe<Array<EventLogEntry>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** Identifies the total count of items in the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** An edge in a connection. */
+export type EventLogEdge = {
+  __typename?: 'EventLogEdge';
+  /** A cursor for use in pagination. */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge. */
+  node: EventLogEntry;
+};
+
+/** Something that happened on the server, such as a keep taken or a scenario ended. Each kind of entry is a type of its own with what only it has */
+export type EventLogEntry = {
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** Realm that did it or won, if one did; each type of entry says which */
+  realm?: Maybe<Realm>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
+};
+
+export type EventLogEntryFilterInput = {
+  and?: InputMaybe<Array<EventLogEntryFilterInput>>;
+  /** Instance of the scenario it is about */
+  instanceId?: InputMaybe<IdOperationFilterInput>;
+  or?: InputMaybe<Array<EventLogEntryFilterInput>>;
+  /** Realm that did it or won */
+  realm?: InputMaybe<NullableOfRealmsOperationFilterInput>;
+  /** When it happened */
+  time?: InputMaybe<DateTimeOperationFilterInput>;
+  /** What happened */
+  type?: InputMaybe<EventLogTypeOperationFilterInput>;
+  /** Zone it happened in */
+  zoneId?: InputMaybe<IdOperationFilterInput>;
+};
+
+/** What an event log entry tells happened */
+export enum EventLogType {
+  /** A city siege ended; the entry's realm won */
+  CitySiegeEnded = 'CITY_SIEGE_ENDED',
+  /** A city siege started; the entry's realm attacks */
+  CitySiegeStarted = 'CITY_SIEGE_STARTED',
+  /** The siege of a fortress ended; the entry's realm won */
+  FortressSiegeEnded = 'FORTRESS_SIEGE_ENDED',
+  /** The siege of a fortress started; the entry's realm attacks */
+  FortressSiegeStarted = 'FORTRESS_SIEGE_STARTED',
+  /** A realm took a keep by killing its lord; the entry's realm took it */
+  KeepCaptured = 'KEEP_CAPTURED',
+  /** A live event ended */
+  LiveEventEnded = 'LIVE_EVENT_ENDED',
+  /** A live event started */
+  LiveEventStarted = 'LIVE_EVENT_STARTED',
+  /** A scenario ended; the entry's realm won, none for a draw */
+  ScenarioEnded = 'SCENARIO_ENDED',
+  /** A scenario started. It is logged when the scenario ends, so it can appear after entries newer than it */
+  ScenarioStarted = 'SCENARIO_STARTED',
+  /** A Zandri expedition ended; the entry's realm won, none if it closed without a winner */
+  ZandriExpeditionEnded = 'ZANDRI_EXPEDITION_ENDED',
+  /** A Zandri expedition started */
+  ZandriExpeditionStarted = 'ZANDRI_EXPEDITION_STARTED',
+  /** An RvR zone opened for capture */
+  ZoneContested = 'ZONE_CONTESTED',
+  /** An RvR zone locked; the entry's realm won it, none for a draw */
+  ZoneLocked = 'ZONE_LOCKED'
+}
+
+export type EventLogTypeOperationFilterInput = {
+  eq?: InputMaybe<EventLogType>;
+  in?: InputMaybe<Array<EventLogType>>;
+  neq?: InputMaybe<EventLogType>;
+  nin?: InputMaybe<Array<EventLogType>>;
+};
+
 /** A race as the map points name it: greenskins are one race */
 export enum Faction {
   Chaos = 'CHAOS',
@@ -1056,15 +1427,63 @@ export type FloatOperationFilterInput = {
   nlte?: InputMaybe<Scalars['Float']['input']>;
 };
 
+/** A fortress at the end of a tier 4 campaign */
+export type Fortress = {
+  __typename?: 'Fortress';
+  /** The unique identifier of the fortress */
+  id: Scalars['ID']['output'];
+  /** The name of the fortress */
+  name: Scalars['String']['output'];
+  /** The realm that defends the fortress */
+  realm: Realm;
+  /** The zone the fortress is in */
+  zone?: Maybe<Zone>;
+};
+
+/** The siege of a fortress started or ended */
+export type FortressSiegeLogEntry = EventLogEntry & {
+  __typename?: 'FortressSiegeLogEntry';
+  /** Realm that defended the fortress */
+  defendingRealm?: Maybe<Realm>;
+  /** The fortress sieged */
+  fortress?: Maybe<Fortress>;
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** Realm that attacked, when it started; realm that won, when it ended */
+  realm?: Maybe<Realm>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
+};
+
+/** One of the signed-in user's game accounts */
+export type GameAccount = {
+  __typename?: 'GameAccount';
+  /** The account's characters, by name */
+  characters: Array<Character>;
+  /** The name the user signs in to the game with, when their account gives it */
+  name?: Maybe<Scalars['String']['output']>;
+};
+
 export type GameObject = SearchContent & {
   __typename?: 'GameObject';
   id: Scalars['ID']['output'];
+  /** The loot groups that can drop from this game object when used, from the loot tables (not from drops seen), in the order they are rolled. Groups that depend on the looter (a quest, a live event, a requirement) are included and say so */
+  lootTable: Array<LootTableGroup>;
   modelName?: Maybe<Scalars['String']['output']>;
   /** The name of the Game Object */
   name: Scalars['String']['output'];
   questsFinisher: Array<Quest>;
   questsStarter: Array<Quest>;
   spawns: Array<GameObjectSpawn>;
+};
+
+
+export type GameObjectLootTableArgs = {
+  includeGeneral?: Scalars['Boolean']['input'];
 };
 
 export type GameObjectProtoFilterInput = {
@@ -1081,6 +1500,7 @@ export type GameObjectProtoSortInput = {
 
 export type GameObjectSpawn = {
   __typename?: 'GameObjectSpawn';
+  gameObject?: Maybe<GameObject>;
   id: Scalars['ID']['output'];
   /** Position Info */
   position: Position;
@@ -1206,6 +1626,15 @@ export type GuildInfoSortInput = {
   name?: InputMaybe<SortEnumType>;
 };
 
+/** A guild and the number of matching kills it took part in */
+export type GuildKillCount = {
+  __typename?: 'GuildKillCount';
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+  /** Guild information, null if the guild no longer exists */
+  guild?: Maybe<Guild>;
+};
+
 export type GuildMember = {
   __typename?: 'GuildMember';
   /** Character info */
@@ -1223,6 +1652,26 @@ export type GuildRank = {
   /** Rank id */
   rank: Scalars['UnsignedByte']['output'];
 };
+
+/** A guild that fought the guild asked about, with the kills between them */
+export type GuildRival = {
+  __typename?: 'GuildRival';
+  /** Members of the guild asked about killed by members of the rival guild */
+  deaths: Scalars['Int']['output'];
+  /** The rival guild, null if it no longer exists */
+  guild?: Maybe<Guild>;
+  /** Id of the rival guild */
+  guildId: Scalars['ID']['output'];
+  /** Members of the rival guild killed by members of the guild asked about */
+  kills: Scalars['Int']['output'];
+};
+
+export enum GuildRivalOrder {
+  /** The guilds that killed the guild asked about the most */
+  Deaths = 'DEATHS',
+  /** The guilds the guild asked about killed the most */
+  Kills = 'KILLS'
+}
 
 /** A connection to a list of items. */
 export type GuildsConnection = {
@@ -1265,7 +1714,7 @@ export type HeraldryColor = {
 export type HeraldryEmblem = {
   __typename?: 'HeraldryEmblem';
   /** Figleaf figure part the client draws for the emblem; null for one it doesn't offer */
-  figurePartId?: Maybe<Scalars['Int']['output']>;
+  figurePartId?: Maybe<Scalars['ID']['output']>;
   /** Groups the variants of one emblem (Ahriman - 01 to 04 share one); its use in the client is unconfirmed */
   group: Scalars['Int']['output'];
   /** Emblem id */
@@ -1280,7 +1729,7 @@ export type HeraldryEmblem = {
 export type HeraldryPattern = {
   __typename?: 'HeraldryPattern';
   /** Figleaf figure part the client draws for the pattern; null for one it doesn't offer */
-  figurePartId?: Maybe<Scalars['Int']['output']>;
+  figurePartId?: Maybe<Scalars['ID']['output']>;
   /** Pattern id */
   id: Scalars['ID']['output'];
   /** Internal name; not shown in game */
@@ -1289,6 +1738,16 @@ export type HeraldryPattern = {
   races: Array<Race>;
   /** Banner shape (1-5) the pattern is drawn on */
   shape: Scalars['Int']['output'];
+};
+
+export type HistogramBin = {
+  __typename?: 'HistogramBin';
+  /** Number of values in the bin */
+  count: Scalars['Int']['output'];
+  /** Smallest value in the bin */
+  from: Scalars['Float']['output'];
+  /** The bin's values are below this */
+  to: Scalars['Float']['output'];
 };
 
 /** A service a chapter's or war camp's map pin lists */
@@ -1489,6 +1948,31 @@ export type InstanceEncounterRunsEdge = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge. */
   node: InstanceEncounterRun;
+};
+
+/** How the recorded runs of an instance encounter over a period went, counted over all of them rather than a page of runs. A run is one attempt at the encounter, ending in a kill (completed) or a wipe. */
+export type InstanceEncounterSummary = {
+  __typename?: 'InstanceEncounterSummary';
+  /** Recorded runs in the period, completed or not */
+  attempts: Scalars['Int']['output'];
+  /** Recorded runs in the period that completed the encounter */
+  completed: Scalars['Int']['output'];
+  /** Deaths of all players in each summarised run */
+  deaths: Distribution;
+  /** Duration of the summarised runs, in seconds */
+  durationSeconds: Distribution;
+  /** The encounter */
+  encounter?: Maybe<InstanceEncounter>;
+  /** Id of the encounter within the instance */
+  encounterId: Scalars['ID']['output'];
+  /** Id of the instance */
+  instanceId: Scalars['ID']['output'];
+  /** Runs summarised: the completed ones, or every attempt when wipes are included */
+  runs: Scalars['Int']['output'];
+  /** Summarised runs without a recorded scoreboard, left out of deaths */
+  unknownDeaths: Scalars['Int']['output'];
+  /** Summarised runs without a recorded end, left out of durationSeconds */
+  unknownDurations: Scalars['Int']['output'];
 };
 
 export type InstanceFilterInput = {
@@ -1695,7 +2179,9 @@ export type Item = SearchContent & {
   /** Level requirement */
   levelRequirement: Scalars['UnsignedByte']['output'];
   /** Model ID */
-  modelId?: Maybe<Scalars['UnsignedShort']['output']>;
+  modelId?: Maybe<Scalars['ID']['output']>;
+  /** Where the signed-in user's characters have the item: equipped, carried or banked, by character. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myItems?: Maybe<Array<OwnedItem>>;
   /** Name */
   name: Scalars['String']['output'];
   raceRestriction: Array<Race>;
@@ -1724,7 +2210,7 @@ export type Item = SearchContent & {
   uniqueEquipped: Scalars['Boolean']['output'];
   /** Whether a character can use or equip the item, and the requirements it doesn't meet, as the game checks them; null when there is no such character */
   usableBy?: Maybe<ItemUsability>;
-  /** Vendors that trade this item */
+  /** Vendors that trade this item. What they sell can be narrowed with the where filter (for example where: { item: { slot: { eq: BODY } } }) */
   usedToPurchase?: Maybe<UsedToPurchaseConnection>;
 };
 
@@ -1742,6 +2228,11 @@ export type ItemDropsFromGameObjectsArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type ItemMyItemsArgs = {
+  where?: InputMaybe<OwnedItemFilterInput>;
 };
 
 
@@ -1779,8 +2270,8 @@ export type ItemUsedToPurchaseArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
-  slot?: InputMaybe<EquipSlot>;
   usableByCareer?: InputMaybe<Career>;
+  where?: InputMaybe<VendorItemFilterInput>;
 };
 
 export enum ItemBindType {
@@ -1842,12 +2333,32 @@ export type ItemFilterInput = {
   slot?: InputMaybe<EquipSlotOperationFilterInput>;
   /** Weapon speed */
   speed?: InputMaybe<UnsignedShortOperationFilterInput>;
+  /** Stats, for example stats: { some: { stat: { eq: STRENGTH } } }; items with several stats with and: [{ stats: ... }, { stats: ... }] */
+  stats?: InputMaybe<ListFilterInputTypeOfItemStatFilterInput>;
   /** Number of talisman slots */
   talismanSlots?: InputMaybe<UnsignedByteOperationFilterInput>;
   /** Type */
   type?: InputMaybe<ItemTypeOperationFilterInput>;
   /** Unique equipped */
   uniqueEquipped?: InputMaybe<BooleanOperationFilterInput>;
+};
+
+/** Where a character keeps an item */
+export enum ItemLocation {
+  Backpack = 'BACKPACK',
+  Bank = 'BANK',
+  Crafting = 'CRAFTING',
+  Currency = 'CURRENCY',
+  Equipped = 'EQUIPPED',
+  Overflow = 'OVERFLOW',
+  Quest = 'QUEST'
+}
+
+export type ItemLocationOperationFilterInput = {
+  eq?: InputMaybe<ItemLocation>;
+  in?: InputMaybe<Array<ItemLocation>>;
+  neq?: InputMaybe<ItemLocation>;
+  nin?: InputMaybe<Array<ItemLocation>>;
 };
 
 export enum ItemRarity {
@@ -1868,6 +2379,8 @@ export type ItemRarityOperationFilterInput = {
 
 export type ItemSet = SearchContent & {
   __typename?: 'ItemSet';
+  /** The Old World Armory armor set this item set belongs to, if any */
+  armorSet?: Maybe<ArmorSet>;
   bonuses: Array<ItemSetBonus>;
   id: Scalars['ID']['output'];
   items: Array<Item>;
@@ -1921,6 +2434,17 @@ export type ItemStat = {
   stat: Stat;
   /** Value */
   value: Scalars['Short']['output'];
+};
+
+export type ItemStatFilterInput = {
+  and?: InputMaybe<Array<ItemStatFilterInput>>;
+  or?: InputMaybe<Array<ItemStatFilterInput>>;
+  /** If the value is a percentage rather than a flat amount */
+  percentage?: InputMaybe<BooleanOperationFilterInput>;
+  /** Stat the item modifies */
+  stat?: InputMaybe<StatsOperationFilterInput>;
+  /** Amount added to the stat */
+  value?: InputMaybe<ShortOperationFilterInput>;
 };
 
 export enum ItemType {
@@ -2034,6 +2558,25 @@ export type Keep = Location & SearchContent & {
   realm: Realm;
 };
 
+/** A realm took a keep by killing its lord */
+export type KeepCapturedLogEntry = EventLogEntry & {
+  __typename?: 'KeepCapturedLogEntry';
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** The keep taken */
+  keep?: Maybe<Keep>;
+  /** The guild that had claimed the keep and lost it; null if none had */
+  lostByGuild?: Maybe<Guild>;
+  /** Realm that took the keep */
+  realm?: Maybe<Realm>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
+};
+
 /** A keep's pin on a zone's map */
 export type KeepMapPoint = Location & MapPoint & {
   __typename?: 'KeepMapPoint';
@@ -2059,7 +2602,7 @@ export type KeepMapPoint = Location & MapPoint & {
    * Objective whose state the pin shows
    * @deprecated Use objective instead
    */
-  objectiveId?: Maybe<Scalars['UnsignedShort']['output']>;
+  objectiveId?: Maybe<Scalars['ID']['output']>;
   /** Where the point is; its zone is not always the zone whose map lists it */
   position: Position;
 };
@@ -2175,6 +2718,21 @@ export type KillGuildLeaderboardEntry = {
   rank: Scalars['Int']['output'];
 };
 
+export type KillHourFilterInput = {
+  and?: InputMaybe<Array<KillHourFilterInput>>;
+  /** Career of the killer */
+  killerCareer?: InputMaybe<CareerLineOperationFilterInput>;
+  /** Realm of the killer */
+  killerRealm?: InputMaybe<CareerRealmOperationFilterInput>;
+  or?: InputMaybe<Array<KillHourFilterInput>>;
+  /** Whether the killer did all the damage */
+  solo?: InputMaybe<BooleanOperationFilterInput>;
+  /** Career of the victim */
+  victimCareer?: InputMaybe<CareerLineOperationFilterInput>;
+  /** Realm of the victim */
+  victimRealm?: InputMaybe<CareerRealmOperationFilterInput>;
+};
+
 export type KillLeaderboardEntry = {
   __typename?: 'KillLeaderboardEntry';
   /** Character information */
@@ -2192,12 +2750,62 @@ export type KillsConnection = {
   __typename?: 'KillsConnection';
   /** A list of edges. */
   edges?: Maybe<Array<KillsEdge>>;
+  /** The number of matching kills in each hour of the week, in UTC: 168 counts, where index `day * 24 + hour` holds day 0 (Sunday) to 6 (Saturday). Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  hourOfWeekHistogram?: Maybe<Array<Scalars['Int']['output']>>;
   /** A flattened list of the nodes. */
   nodes?: Maybe<Array<Kill>>;
   /** Information to aid in pagination. */
   pageInfo: PageInfo;
+  /** The careers of the characters who took part in the most matching kills, with the killing blow or an assist. A kill counts once for each attacker, so two attackers of one career count it twice. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  topAttackerCareers?: Maybe<Array<CareerKillCount>>;
+  /** The characters who took part in the most matching kills, with the killing blow or an assist, counted once per kill. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  topAttackers?: Maybe<Array<CharacterKillCount>>;
+  /** The careers killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  topVictimCareers?: Maybe<Array<CareerKillCount>>;
+  /** The guilds of the characters killed most often among the matching kills, leaving out victims without a guild. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  topVictimGuilds?: Maybe<Array<GuildKillCount>>;
+  /** The characters killed most often among the matching kills. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  topVictims?: Maybe<Array<CharacterKillCount>>;
+  /** The zones with the most matching kills. Null unless the filter limits the kills to one killer or victim character or guild, or with `in` to at most 100 of them. */
+  topZones?: Maybe<Array<ZoneKillCount>>;
   /** Identifies the total count of items in the connection. */
   totalCount: Scalars['Int']['output'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopAttackerCareersArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopAttackersArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopVictimCareersArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopVictimGuildsArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopVictimsArgs = {
+  first?: Scalars['Int']['input'];
+};
+
+
+/** A connection to a list of items. */
+export type KillsConnectionTopZonesArgs = {
+  first?: Scalars['Int']['input'];
 };
 
 /** An edge in a connection. */
@@ -2214,6 +2822,18 @@ export type KillsHeatmapPoint = {
   count: Scalars['UnsignedInt']['output'];
   x: Scalars['UnsignedInt']['output'];
   y: Scalars['UnsignedInt']['output'];
+};
+
+export type KillsPoint = {
+  __typename?: 'KillsPoint';
+  /** Number of kills made by Destruction characters */
+  destruction: Scalars['Int']['output'];
+  /** Start of the hour (UTC) */
+  hour: Scalars['DateTime']['output'];
+  /** Number of kills made by Order characters */
+  order: Scalars['Int']['output'];
+  /** Number of kills */
+  total: Scalars['Int']['output'];
 };
 
 /** Major or minor landmark */
@@ -2271,11 +2891,25 @@ export type LeaderboardEdge = {
   node: RankedLeaderboardCharacter;
 };
 
+export type ListFilterInputTypeOfItemStatFilterInput = {
+  all?: InputMaybe<ItemStatFilterInput>;
+  any?: InputMaybe<Scalars['Boolean']['input']>;
+  none?: InputMaybe<ItemStatFilterInput>;
+  some?: InputMaybe<ItemStatFilterInput>;
+};
+
 export type ListFilterInputTypeOfScenarioScoreboardEntryFilterInput = {
   all?: InputMaybe<ScenarioScoreboardEntryFilterInput>;
   any?: InputMaybe<Scalars['Boolean']['input']>;
   none?: InputMaybe<ScenarioScoreboardEntryFilterInput>;
   some?: InputMaybe<ScenarioScoreboardEntryFilterInput>;
+};
+
+export type ListFilterInputTypeOfSkirmishScoreboardEntryFilterInput = {
+  all?: InputMaybe<SkirmishScoreboardEntryFilterInput>;
+  any?: InputMaybe<Scalars['Boolean']['input']>;
+  none?: InputMaybe<SkirmishScoreboardEntryFilterInput>;
+  some?: InputMaybe<SkirmishScoreboardEntryFilterInput>;
 };
 
 export type ListIdOperationFilterInput = {
@@ -2291,6 +2925,38 @@ export type LiveEvent = Event & SearchContent & {
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   startTime: Scalars['DateTime']['output'];
+};
+
+export type LiveEventFilterInput = {
+  and?: InputMaybe<Array<LiveEventFilterInput>>;
+  /** When it ends */
+  endTime?: InputMaybe<DateTimeOperationFilterInput>;
+  /** Live event Id */
+  id?: InputMaybe<IdOperationFilterInput>;
+  /** Name */
+  name?: InputMaybe<StringOperationFilterInput>;
+  or?: InputMaybe<Array<LiveEventFilterInput>>;
+  /** When it starts */
+  startTime?: InputMaybe<DateTimeOperationFilterInput>;
+};
+
+/** A live event started or ended */
+export type LiveEventLogEntry = EventLogEntry & {
+  __typename?: 'LiveEventLogEntry';
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** The live event, if it is still there */
+  liveEvent?: Maybe<LiveEvent>;
+  /** Id of the live event, which is there even if the live event no longer is */
+  liveEventId: Scalars['ID']['output'];
+  /** No realm */
+  realm?: Maybe<Realm>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
 };
 
 export type Location = {
@@ -2313,6 +2979,63 @@ export type LongOperationFilterInput = {
   nin?: InputMaybe<Array<InputMaybe<Scalars['Long']['input']>>>;
   nlt?: InputMaybe<Scalars['Long']['input']>;
   nlte?: InputMaybe<Scalars['Long']['input']>;
+};
+
+export enum LootTableEvent {
+  /** Gathered from the corpse with the Butchering skill, after it has been looted */
+  Butcher = 'BUTCHER',
+  /** Got by using the game object */
+  Interact = 'INTERACT',
+  /** Looted from the corpse after a kill */
+  Kill = 'KILL',
+  /** Gathered from the corpse with the Scavenging skill, after it has been looted, if it can't be butchered */
+  Scavenge = 'SCAVENGE'
+}
+
+/** A loot group that can drop from a creature or game object. When it is looted, the group is rolled dropCount times plus 0 to dropCountRandomExtra more; each roll drops one of its items with the group's drop chance. */
+export type LootTableGroup = {
+  __typename?: 'LootTableGroup';
+  /** Chance (0-1) that a roll drops an item */
+  dropChance: Scalars['Float']['output'];
+  /** Number of rolls */
+  dropCount: Scalars['Int']['output'];
+  /** Up to this many more rolls, picked evenly from 0 */
+  dropCountRandomExtra: Scalars['Int']['output'];
+  /** How the items are got */
+  event: LootTableEvent;
+  /** When the group applies to the looter (it is rolled, whether or not it drops anything), the groups after it in the list aren't rolled */
+  exclusive: Scalars['Boolean']['output'];
+  /** Each item it drops is given to every member of the looter's group nearby who can use it */
+  grantedToWholeGroup: Scalars['Boolean']['output'];
+  /** The group drops only for looters who meet a further requirement */
+  hasRequirement: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** The items it can drop here, most likely first */
+  items: Array<LootTableItem>;
+  /** The group drops only while this live event runs */
+  liveEvent?: Maybe<LiveEvent>;
+  /** The group drops only for looters with this quest active */
+  requiredQuest?: Maybe<Quest>;
+  /** The group drops only for looters on this quest objective */
+  requiredQuestObjectiveId?: Maybe<Scalars['ID']['output']>;
+  /** True if the group is for this creature, one of its creature groups or this game object; false if it drops from any that its rank, level and zone allow */
+  specific: Scalars['Boolean']['output'];
+};
+
+/** An item a loot group can drop */
+export type LootTableItem = {
+  __typename?: 'LootTableItem';
+  /** Chance (0-1) that the item is the one picked when a roll of the group drops something, averaged over the levels the creature can have */
+  chance: Scalars['Float']['output'];
+  /** Chance (0-1) that a roll of the group gives this item: the group's drop chance times the item's chance. The looter's loot chance bonuses aren't included */
+  dropChance: Scalars['Float']['output'];
+  item: Item;
+  /** Highest level (capped at the level cap) of the looted unit the item drops from */
+  maxLevel: Scalars['UnsignedByte']['output'];
+  /** Lowest level (capped at the level cap) of the looted unit the item drops from */
+  minLevel: Scalars['UnsignedByte']['output'];
+  /** Weight of the item when the group picks one of the items for the looted unit's level */
+  weight: Scalars['Float']['output'];
 };
 
 /** A point of a zone's map (its mappoints.xml): a pin, a zone transition or a text point. Each kind is a type of its own */
@@ -2375,6 +3098,13 @@ export type NullableOfCreatureTitleOperationFilterInput = {
   nin?: InputMaybe<Array<InputMaybe<CreatureTitle>>>;
 };
 
+export type NullableOfRealmsOperationFilterInput = {
+  eq?: InputMaybe<Realm>;
+  in?: InputMaybe<Array<InputMaybe<Realm>>>;
+  neq?: InputMaybe<Realm>;
+  nin?: InputMaybe<Array<InputMaybe<Realm>>>;
+};
+
 export type NullableOfTomeSectionOperationFilterInput = {
   eq?: InputMaybe<TomeOfKnowledgeSection>;
   in?: InputMaybe<Array<InputMaybe<TomeOfKnowledgeSection>>>;
@@ -2403,6 +3133,117 @@ export type Objective = {
   zoneControlPercentOrder: Scalars['Int']['output'];
 };
 
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacter = {
+  __typename?: 'OwnedCharacter';
+  /** Slots in the backpack, those bought included */
+  backpackSlots: Scalars['Int']['output'];
+  /** Slots in the bank, those bought included */
+  bankSlots: Scalars['Int']['output'];
+  /** The character as anyone may see it */
+  character: Character;
+  /** Influence gained in each chapter the character has any, by chapter */
+  influences: Array<CharacterInfluence>;
+  /** The character's items, equipped, carried and banked, by name */
+  items: Array<OwnedItem>;
+  /** When the character last entered the world; null if it never has */
+  lastLoggedIn?: Maybe<Scalars['DateTime']['output']>;
+  /** The character's progress in the live events it has taken part in since they last started, latest first; live events that aren't enabled or are hidden are left out */
+  liveEvents: Array<CharacterLiveEvent>;
+  /** Money carried, in brass: 100 brass is a silver, 100 silver a gold */
+  money: Scalars['UnsignedInt']['output'];
+  /** Whether the character is in the world now */
+  online: Scalars['Boolean']['output'];
+  /** Time played, in seconds */
+  playedTime: Scalars['UnsignedInt']['output'];
+  /** The character's quests: those it is on by quest, then those it handed in, latest first */
+  quests: Array<CharacterQuest>;
+  /** Renown gained towards the next renown rank */
+  renown: Scalars['UnsignedInt']['output'];
+  /** Renown the current renown rank takes to the next; null at the last rank */
+  renownForRank?: Maybe<Scalars['UnsignedInt']['output']>;
+  /** Rested experience: experience the character gains doubled, up to this much */
+  restXp: Scalars['UnsignedInt']['output'];
+  /** Tome of Knowledge entries the character has unlocked, by id; an unlock of an entry no longer in the world data is left out */
+  tomeUnlocks?: Maybe<TomeUnlocksConnection>;
+  /** Experience gained towards the next level */
+  xp: Scalars['UnsignedInt']['output'];
+  /** Experience the current level takes to the next; null at the last level */
+  xpForLevel?: Maybe<Scalars['UnsignedInt']['output']>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterInfluencesArgs = {
+  where?: InputMaybe<CharacterInfluenceFilterInput>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterItemsArgs = {
+  where?: InputMaybe<OwnedItemFilterInput>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterQuestsArgs = {
+  where?: InputMaybe<CharacterQuestFilterInput>;
+};
+
+
+/** One of the signed-in user's characters, with what only its owner may see */
+export type OwnedCharacterTomeUnlocksArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  where?: InputMaybe<TomeOfKnowledgeEntryFilterInput>;
+};
+
+/** An item one of the signed-in user's characters has, and where it is */
+export type OwnedItem = {
+  __typename?: 'OwnedItem';
+  /** For an item in one of the character's extra banks, that bank's name; null otherwise */
+  bank?: Maybe<Scalars['String']['output']>;
+  /** Whether it is bound to the character */
+  bound: Scalars['Boolean']['output'];
+  /** The character that has it */
+  character: Character;
+  /** How many there are in the stack */
+  count: Scalars['Int']['output'];
+  /** The slot it is equipped in; null when it isn't equipped */
+  equipSlot?: Maybe<EquipSlot>;
+  item: Item;
+  /** Where the character keeps it */
+  location: ItemLocation;
+  /** Primary dye applied to it; null when undyed */
+  primaryDye?: Maybe<Dye>;
+  /** Secondary dye applied to it; null when undyed */
+  secondaryDye?: Maybe<Dye>;
+  /** Its slot there, from 0 (for an equipped item, its equipment slot) */
+  slot: Scalars['Int']['output'];
+  /** Talismans slotted in it */
+  talismans: Array<Item>;
+};
+
+/** Filters of the items the signed-in user's characters have */
+export type OwnedItemFilterInput = {
+  and?: InputMaybe<Array<OwnedItemFilterInput>>;
+  /** The extra bank it is in; null when it isn't in one */
+  bank?: InputMaybe<StringOperationFilterInput>;
+  /** Whether it is bound to the character */
+  bound?: InputMaybe<BooleanOperationFilterInput>;
+  /** The character that has it */
+  character?: InputMaybe<CharacterFilterInput>;
+  /** How many there are in the stack */
+  count?: InputMaybe<IntOperationFilterInput>;
+  /** The item */
+  item?: InputMaybe<ItemFilterInput>;
+  /** Where the character keeps it */
+  location?: InputMaybe<ItemLocationOperationFilterInput>;
+  or?: InputMaybe<Array<OwnedItemFilterInput>>;
+};
+
 /** Information about pagination in a connection. */
 export type PageInfo = {
   __typename?: 'PageInfo';
@@ -2414,6 +3255,14 @@ export type PageInfo = {
   hasPreviousPage: Scalars['Boolean']['output'];
   /** When paginating backwards, the cursor to continue. */
   startCursor?: Maybe<Scalars['String']['output']>;
+};
+
+export type Percentile = {
+  __typename?: 'Percentile';
+  /** Fraction of the sample, from 0 to 1 */
+  at: Scalars['Float']['output'];
+  /** The value below which that fraction of the sample lies */
+  value: Scalars['Float']['output'];
 };
 
 export type PlayerFeudFilterInput = {
@@ -2445,7 +3294,7 @@ export type Position = {
   /** Zone Info */
   zone?: Maybe<Zone>;
   /** ZoneId */
-  zoneId: Scalars['UnsignedShort']['output'];
+  zoneId: Scalars['ID']['output'];
 };
 
 export type PublicQuest = Location & SearchContent & {
@@ -2517,8 +3366,12 @@ export type Query = {
   __typename?: 'Query';
   /** Get an ability by its ID. */
   ability?: Maybe<AbilityInfo>;
-  /** Number of characters participating in one or more kills, per hour. The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been processed, which happens shortly after they end. */
+  /** Number of characters participating in one or more kills, per hour. The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been processed, which happens shortly after they end. The characters counted can be narrowed with the where filter (for example where: { realm: { eq: ORDER }, level: { gte: 40 } }). */
   activeCharactersSeries: Array<ActiveCharactersPoint>;
+  /** Get one Old World Armory armor set by Id */
+  armorSet?: Maybe<ArmorSet>;
+  /** The Old World Armory's armor sets, by tier */
+  armorSets: Array<ArmorSet>;
   /** Get one character */
   character?: Maybe<Character>;
   /** Query for CharacterRatings matching a filter */
@@ -2529,6 +3382,8 @@ export type Query = {
   creature?: Maybe<Creature>;
   /** Query for creatures matching a filter */
   creatures?: Maybe<CreaturesConnection>;
+  /** What has happened on the server, newest first: zones locked and contested, keeps taken, fortress and city sieges, live events, scenarios, Zandri expeditions. A cursor is its entry rather than a position, so new entries do not shift the pages after it */
+  eventLog?: Maybe<EventLogConnection>;
   events: Array<Event>;
   /** Get one game object */
   gameObject?: Maybe<GameObject>;
@@ -2536,6 +3391,8 @@ export type Query = {
   gameObjects?: Maybe<GameObjectsConnection>;
   /** Get one guild */
   guild?: Maybe<Guild>;
+  /** The guilds a guild fought over a period, with the kills each way between them, counted by the killer's and the victim's guild at the time of the kill (assists aren't counted). The period can be at most 366 days. */
+  guildRivals: Array<GuildRival>;
   /** Query for guilds matching a filter */
   guilds?: Maybe<GuildsConnection>;
   /** Get information on an instance */
@@ -2544,6 +3401,8 @@ export type Query = {
   instanceEncounterRun?: Maybe<InstanceEncounterRun>;
   /** Query for instance encounter runs matching a filter */
   instanceEncounterRuns?: Maybe<InstanceEncounterRunsConnection>;
+  /** How the runs of an instance's encounters that started in a period went: their counts, and how their durations and deaths are spread, over every recorded run rather than a page of them. One summary per encounter, in encounter order, including encounters without runs in the period. The period can be at most 366 days. */
+  instanceEncounterSummaries: Array<InstanceEncounterSummary>;
   /** Get information on an instance run */
   instanceRun?: Maybe<InstanceRun>;
   /** Query for instance runs matching a filter */
@@ -2558,7 +3417,16 @@ export type Query = {
   kill?: Maybe<Kill>;
   /** Query for kills matching a filter */
   kills?: Maybe<KillsConnection>;
+  /** Where kills happened on the map of a zone or a scenario instance, counted in a 64 by 64 grid over the map. Either zoneId or instanceId is needed; the kills counted can be narrowed with the where filter (for example where: { time: { gte: "2008-09-18T00:00:00Z" } }) */
   killsHeatmap: Array<KillsHeatmapPoint>;
+  /** Number of kills recorded per hour, counting every kill rather than the characters taking part in them (see activeCharactersSeries for those). The period is expanded to whole hours and can be at most 31 days. Recent hours are only included once they have been counted, which happens shortly after they end, so an hour without a point hasn't been counted yet, while a point with a total of 0 is an hour without kills. The kills counted can be narrowed with the where filter (for example where: { killerRealm: { eq: ORDER }, victimCareer: { eq: CHOSEN }, solo: { eq: true } }). */
+  killsSeries: Array<KillsPoint>;
+  /** Get one live event, if it is enabled */
+  liveEvent?: Maybe<LiveEvent>;
+  /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. The live events returned can be narrowed with the where filter (for example where: { name: { contains: "warfront" } }). */
+  liveEvents: Array<LiveEvent>;
+  /** The signed-in user. Needs a WarAccounts access token with the game_accounts:read scope (Authorization: Bearer). */
+  me: Viewer;
   monthlyGuildKillLeaderboard: Array<KillGuildLeaderboardEntry>;
   monthlyKillLeaderboard: Array<KillLeaderboardEntry>;
   /** Get one guild */
@@ -2614,12 +3482,19 @@ export type QueryAbilityArgs = {
 
 
 export type QueryActiveCharactersSeriesArgs = {
-  career?: InputMaybe<Career>;
   from: Scalars['DateTime']['input'];
-  maxLevel?: InputMaybe<Scalars['Byte']['input']>;
-  minLevel?: InputMaybe<Scalars['Byte']['input']>;
-  realm?: InputMaybe<Realm>;
   to: Scalars['DateTime']['input'];
+  where?: InputMaybe<ActiveCharacterHourFilterInput>;
+};
+
+
+export type QueryArmorSetArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryArmorSetsArgs = {
+  tier?: InputMaybe<Scalars['UnsignedByte']['input']>;
 };
 
 
@@ -2663,6 +3538,15 @@ export type QueryCreaturesArgs = {
 };
 
 
+export type QueryEventLogArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  where?: InputMaybe<EventLogEntryFilterInput>;
+};
+
+
 export type QueryGameObjectArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2680,6 +3564,16 @@ export type QueryGameObjectsArgs = {
 
 export type QueryGuildArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryGuildRivalsArgs = {
+  from: Scalars['DateTime']['input'];
+  guildId: Scalars['ID']['input'];
+  limit?: Scalars['Int']['input'];
+  orderBy?: GuildRivalOrder;
+  rivalGuildId?: InputMaybe<Scalars['ID']['input']>;
+  to: Scalars['DateTime']['input'];
 };
 
 
@@ -2713,6 +3607,15 @@ export type QueryInstanceEncounterRunsArgs = {
 };
 
 
+export type QueryInstanceEncounterSummariesArgs = {
+  encounterIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  from: Scalars['DateTime']['input'];
+  includeWipes?: Scalars['Boolean']['input'];
+  instanceId: Scalars['ID']['input'];
+  to: Scalars['DateTime']['input'];
+};
+
+
 export type QueryInstanceRunArgs = {
   id: Scalars['ID']['input'];
 };
@@ -2721,6 +3624,7 @@ export type QueryInstanceRunArgs = {
 export type QueryInstanceRunsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
+  characterId?: InputMaybe<Scalars['ID']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<Array<InstanceRunSortInput>>;
@@ -2747,7 +3651,6 @@ export type QueryItemsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
-  hasStats?: InputMaybe<Array<Stat>>;
   last?: InputMaybe<Scalars['Int']['input']>;
   order?: InputMaybe<Array<ItemSortInput>>;
   usableByCareer?: InputMaybe<Career>;
@@ -2766,26 +3669,35 @@ export type QueryKillsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
-  guildFeudFilter?: InputMaybe<GuildFeudFilterInput>;
   includeAssists?: InputMaybe<Scalars['Boolean']['input']>;
-  instanceId?: InputMaybe<Scalars['String']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
-  playerFeudFilter?: InputMaybe<PlayerFeudFilterInput>;
-  soloOnly?: Scalars['Boolean']['input'];
   where?: InputMaybe<KillFilterInput>;
 };
 
 
 export type QueryKillsHeatmapArgs = {
-  from?: InputMaybe<Scalars['Long']['input']>;
   instanceId?: InputMaybe<Scalars['ID']['input']>;
-  killerGuildId?: InputMaybe<Scalars['ID']['input']>;
-  killerId?: InputMaybe<Scalars['ID']['input']>;
-  soloOnly?: Scalars['Boolean']['input'];
-  to?: InputMaybe<Scalars['Long']['input']>;
-  victimGuildId?: InputMaybe<Scalars['ID']['input']>;
-  victimId?: InputMaybe<Scalars['ID']['input']>;
+  where?: InputMaybe<KillFilterInput>;
   zoneId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryKillsSeriesArgs = {
+  from: Scalars['DateTime']['input'];
+  to: Scalars['DateTime']['input'];
+  where?: InputMaybe<KillHourFilterInput>;
+};
+
+
+export type QueryLiveEventArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryLiveEventsArgs = {
+  from: Scalars['DateTime']['input'];
+  to: Scalars['DateTime']['input'];
+  where?: InputMaybe<LiveEventFilterInput>;
 };
 
 
@@ -2852,9 +3764,7 @@ export type QuerySkirmishArgs = {
 export type QuerySkirmishesArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
-  characterId?: InputMaybe<Scalars['ID']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
-  guildId?: InputMaybe<Scalars['ID']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   where?: InputMaybe<SkirmishFilterInput>;
 };
@@ -2959,6 +3869,8 @@ export type Quest = SearchContent & {
   minLevel: Scalars['UnsignedByte']['output'];
   /** Minimum renown */
   minRenown: Scalars['UnsignedByte']['output'];
+  /** The signed-in user's characters that are on the quest or have handed it in, by name. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myCharacters?: Maybe<Array<CharacterQuest>>;
   /** Name */
   name: Scalars['String']['output'];
   /** Objectives */
@@ -2979,6 +3891,12 @@ export type Quest = SearchContent & {
   type: QuestTypeFlagsFlags;
   /** XP Reward */
   xp: Scalars['UnsignedInt']['output'];
+};
+
+
+/** Info about a quest */
+export type QuestMyCharactersArgs = {
+  where?: InputMaybe<CharacterQuestFilterInput>;
 };
 
 export type QuestFilterInput = {
@@ -3170,7 +4088,7 @@ export type RankedLeaderboardCharacter = {
   /** Renown rank after last match in season */
   renownRank: Scalars['UnsignedByte']['output'];
   /** Season ID */
-  seasonId: Scalars['UnsignedShort']['output'];
+  seasonId: Scalars['ID']['output'];
   /** Wins */
   wins: Scalars['UnsignedInt']['output'];
 };
@@ -3294,6 +4212,35 @@ export enum ScenarioEnabledType {
   Disabled = 'DISABLED',
   Normal = 'NORMAL'
 }
+
+/** A scenario started or ended. Both are logged when it ends, so its start can appear after newer entries */
+export type ScenarioLogEntry = EventLogEntry & {
+  __typename?: 'ScenarioLogEntry';
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** Destruction's points at the end; null when it started */
+  pointsDestruction?: Maybe<Scalars['UnsignedInt']['output']>;
+  /** Order's points at the end; null when it started */
+  pointsOrder?: Maybe<Scalars['UnsignedInt']['output']>;
+  /** Queue the match was made from */
+  queueType?: Maybe<ScenarioQueueType>;
+  /** Realm that won, when it ended; none for a draw */
+  realm?: Maybe<Realm>;
+  /** The scenario played */
+  scenario?: Maybe<Scenario>;
+  /** The match's record with its scoreboard, if it was recorded */
+  scenarioRecord?: Maybe<ScenarioRecord>;
+  /** Tier the match was played in */
+  tier?: Maybe<Scalars['Byte']['output']>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Whether a team surrendered; null when it started */
+  wasSurrender?: Maybe<Scalars['Boolean']['output']>;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
+};
 
 export enum ScenarioQueueType {
   /** City Sieges */
@@ -3571,6 +4518,21 @@ export type SearchEdge = {
   node: SearchContent;
 };
 
+export type ShortOperationFilterInput = {
+  eq?: InputMaybe<Scalars['Short']['input']>;
+  gt?: InputMaybe<Scalars['Short']['input']>;
+  gte?: InputMaybe<Scalars['Short']['input']>;
+  in?: InputMaybe<Array<InputMaybe<Scalars['Short']['input']>>>;
+  lt?: InputMaybe<Scalars['Short']['input']>;
+  lte?: InputMaybe<Scalars['Short']['input']>;
+  neq?: InputMaybe<Scalars['Short']['input']>;
+  ngt?: InputMaybe<Scalars['Short']['input']>;
+  ngte?: InputMaybe<Scalars['Short']['input']>;
+  nin?: InputMaybe<Array<InputMaybe<Scalars['Short']['input']>>>;
+  nlt?: InputMaybe<Scalars['Short']['input']>;
+  nlte?: InputMaybe<Scalars['Short']['input']>;
+};
+
 export type Skirmish = {
   __typename?: 'Skirmish';
   /** UTC Timestamp of Skirmish end */
@@ -3662,6 +4624,8 @@ export type SkirmishFilterInput = {
   primaryZoneId?: InputMaybe<IdOperationFilterInput>;
   /** Scenario Id */
   scenarioId?: InputMaybe<IdOperationFilterInput>;
+  /** Scoreboard entries, for example scoreboardEntries: { some: { characterId: { eq: 1 } } } */
+  scoreboardEntries?: InputMaybe<ListFilterInputTypeOfSkirmishScoreboardEntryFilterInput>;
   /** Start time */
   startTime?: InputMaybe<DateTimeOperationFilterInput>;
 };
@@ -3731,6 +4695,23 @@ export type SkirmishScoreboardEntry = {
   resurrectionsDone: Scalars['UnsignedInt']['output'];
 };
 
+export type SkirmishScoreboardEntryFilterInput = {
+  and?: InputMaybe<Array<SkirmishScoreboardEntryFilterInput>>;
+  /** Career */
+  career?: InputMaybe<CareerLineOperationFilterInput>;
+  /** Character Id */
+  characterId?: InputMaybe<IdOperationFilterInput>;
+  /** Guild Id */
+  guildId?: InputMaybe<IdOperationFilterInput>;
+  /** Level */
+  level?: InputMaybe<UnsignedByteOperationFilterInput>;
+  or?: InputMaybe<Array<SkirmishScoreboardEntryFilterInput>>;
+  /** Realm */
+  realm?: InputMaybe<RealmsOperationFilterInput>;
+  /** Renown rank */
+  renownRank?: InputMaybe<UnsignedByteOperationFilterInput>;
+};
+
 export type SkirmishScoreboardEntrySortInput = {
   creatureKillDamage?: InputMaybe<SortEnumType>;
   damage?: InputMaybe<SortEnumType>;
@@ -3744,6 +4725,39 @@ export type SkirmishScoreboardEntrySortInput = {
   renownRank?: InputMaybe<SortEnumType>;
 };
 
+/** One character's skirmish scoreboard entries added up */
+export type SkirmishScoreboardTotals = {
+  __typename?: 'SkirmishScoreboardTotals';
+  /** Damage */
+  damage: Scalars['Long']['output'];
+  /** Damage received */
+  damageReceived: Scalars['Long']['output'];
+  /** Death blows */
+  deathBlows: Scalars['Long']['output'];
+  /** Deaths */
+  deaths: Scalars['Long']['output'];
+  /** Healing */
+  healing: Scalars['Long']['output'];
+  /** Healing of others */
+  healingOthers: Scalars['Long']['output'];
+  /** Healing received */
+  healingReceived: Scalars['Long']['output'];
+  /** Healing of self */
+  healingSelf: Scalars['Long']['output'];
+  /** Kills */
+  kills: Scalars['Long']['output'];
+  /** Damage prevented */
+  protection: Scalars['Long']['output'];
+  /** Protection of others */
+  protectionOthers: Scalars['Long']['output'];
+  /** Protection of self */
+  protectionSelf: Scalars['Long']['output'];
+  /** Resurrections */
+  resurrectionsDone: Scalars['Long']['output'];
+  /** Number of skirmishes the character has an entry in */
+  skirmishes: Scalars['Int']['output'];
+};
+
 export type SkirmishTopGuild = {
   __typename?: 'SkirmishTopGuild';
   /** Value */
@@ -3755,6 +4769,11 @@ export type SkirmishTopGuild = {
 /** A connection to a list of items. */
 export type SkirmishesConnection = {
   __typename?: 'SkirmishesConnection';
+  /**
+   * The scoreboard entries of the character given as `characterId`, added up across all matching skirmishes. Null without `characterId`.
+   * @deprecated Use Character.skirmishTotals instead
+   */
+  characterScoreboardTotals?: Maybe<SkirmishScoreboardTotals>;
   /** A list of edges. */
   edges?: Maybe<Array<SkirmishesEdge>>;
   /** A flattened list of the nodes. */
@@ -3895,6 +4914,13 @@ export enum Stat {
   XpWorth = 'XP_WORTH'
 }
 
+export type StatsOperationFilterInput = {
+  eq?: InputMaybe<Stat>;
+  in?: InputMaybe<Array<Stat>>;
+  neq?: InputMaybe<Stat>;
+  nin?: InputMaybe<Array<Stat>>;
+};
+
 export type StringOperationFilterInput = {
   and?: InputMaybe<Array<StringOperationFilterInput>>;
   contains?: InputMaybe<Scalars['String']['input']>;
@@ -3987,7 +5013,7 @@ export type TomeOfKnowledgeAchievementEntryFilterInput = {
   description?: InputMaybe<StringOperationFilterInput>;
   or?: InputMaybe<Array<TomeOfKnowledgeAchievementEntryFilterInput>>;
   /** SubType */
-  tomeAchievementSubTypeId?: InputMaybe<UnsignedIntOperationFilterInput>;
+  tomeAchievementSubTypeId?: InputMaybe<IdOperationFilterInput>;
 };
 
 export type TomeOfKnowledgeAchievementReward = {
@@ -4059,9 +5085,16 @@ export type TomeOfKnowledgeEntry = SearchContent & {
   __typename?: 'TomeOfKnowledgeEntry';
   description: Scalars['String']['output'];
   id: Scalars['ID']['output'];
+  /** The signed-in user's characters that have unlocked it, by name. Needs a signed-in user with the game_accounts:read and character_data:read scopes. */
+  myCharacters?: Maybe<Array<Character>>;
   name: Scalars['String']['output'];
   realm: Realm;
   xp: Scalars['UnsignedInt']['output'];
+};
+
+
+export type TomeOfKnowledgeEntryMyCharactersArgs = {
+  where?: InputMaybe<CharacterFilterInput>;
 };
 
 export type TomeOfKnowledgeEntryFilterInput = {
@@ -4096,6 +5129,28 @@ export enum TomeOfKnowledgeSection {
   WarJournal = 'WAR_JOURNAL',
   ZoneMaps = 'ZONE_MAPS'
 }
+
+/** A connection to a list of items. */
+export type TomeUnlocksConnection = {
+  __typename?: 'TomeUnlocksConnection';
+  /** A list of edges. */
+  edges?: Maybe<Array<TomeUnlocksEdge>>;
+  /** A flattened list of the nodes. */
+  nodes?: Maybe<Array<TomeOfKnowledgeEntry>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** Identifies the total count of items in the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** An edge in a connection. */
+export type TomeUnlocksEdge = {
+  __typename?: 'TomeUnlocksEdge';
+  /** A cursor for use in pagination. */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of the edge. */
+  node: TomeOfKnowledgeEntry;
+};
 
 export enum TradeSkill {
   Apothecary = 'APOTHECARY',
@@ -4230,6 +5285,17 @@ export type VendorItem = {
   soldBy: Array<Creature>;
 };
 
+export type VendorItemFilterInput = {
+  and?: InputMaybe<Array<VendorItemFilterInput>>;
+  /** Number of the item sold per purchase */
+  count?: InputMaybe<UnsignedShortOperationFilterInput>;
+  /** The item sold */
+  item?: InputMaybe<ItemFilterInput>;
+  or?: InputMaybe<Array<VendorItemFilterInput>>;
+  /** Cost in copper coins */
+  price?: InputMaybe<UnsignedIntOperationFilterInput>;
+};
+
 export type VendorItemRequiredItem = {
   __typename?: 'VendorItemRequiredItem';
   /** Amount needed */
@@ -4270,6 +5336,31 @@ export type Victim = {
   level: Scalars['UnsignedByte']['output'];
   /** Renown rank at the time of the kill */
   renownRank: Scalars['UnsignedByte']['output'];
+};
+
+/** The signed-in user */
+export type Viewer = {
+  __typename?: 'Viewer';
+  /** One of the user's characters, with what only its owner may see; null if it isn't theirs. Needs the character_data:read scope too. */
+  character?: Maybe<OwnedCharacter>;
+  /** The characters of all the user's game accounts on this server, in one list by name */
+  characters: Array<Character>;
+  /** The user's game accounts on this server, in the order their account lists them, each with its characters by name */
+  gameAccounts: Array<GameAccount>;
+  /** The items of all the user's characters, equipped, carried and banked, by name. Needs the character_data:read scope too. */
+  items: Array<OwnedItem>;
+};
+
+
+/** The signed-in user */
+export type ViewerCharacterArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The signed-in user */
+export type ViewerItemsArgs = {
+  where?: InputMaybe<OwnedItemFilterInput>;
 };
 
 /** Activities in a War Journal entry */
@@ -4380,12 +5471,35 @@ export type ZandriExpeditionEvent = Event & {
   startTime: Scalars['DateTime']['output'];
 };
 
+/** A Zandri expedition started or ended */
+export type ZandriExpeditionLogEntry = EventLogEntry & {
+  __typename?: 'ZandriExpeditionLogEntry';
+  /** When the expedition started, the same in its start and end entries */
+  expeditionStart?: Maybe<Scalars['DateTime']['output']>;
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** Destruction's points at the end; null when it started */
+  pointsDestruction?: Maybe<Scalars['UnsignedInt']['output']>;
+  /** Order's points at the end; null when it started */
+  pointsOrder?: Maybe<Scalars['UnsignedInt']['output']>;
+  /** Realm that won, when it ended; none if it closed without a winner */
+  realm?: Maybe<Realm>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
+};
+
 export type Zone = SearchContent & {
   __typename?: 'Zone';
   /** The areas of the zone */
   areas: Array<ZoneArea>;
   /** Creatures in the zone */
   creatureSpawns: Array<CreatureSpawn>;
+  /** Game objects in the zone */
+  gameObjectSpawns: Array<GameObjectSpawn>;
   /** The unique id of the zone */
   id: Scalars['ID']['output'];
   /** Locations in the zone */
@@ -4410,6 +5524,36 @@ export type ZoneArea = {
   name?: Maybe<Scalars['String']['output']>;
   /** Zone information */
   zone: Zone;
+};
+
+/** A zone and the number of matching kills in it */
+export type ZoneKillCount = {
+  __typename?: 'ZoneKillCount';
+  /** Number of matching kills */
+  count: Scalars['Int']['output'];
+  /** Zone information */
+  zone?: Maybe<Zone>;
+  /** Zone Id */
+  zoneId: Scalars['ID']['output'];
+};
+
+/** An RvR zone locked or opened for capture. A pairing that locks or opens as a whole (tiers 1 to 3) has an entry for each of its zones */
+export type ZoneLogEntry = EventLogEntry & {
+  __typename?: 'ZoneLogEntry';
+  /** Unique identifier of the entry */
+  id: Scalars['ID']['output'];
+  /** Realm that won the zone, when it locked; none for a draw or when it opened */
+  realm?: Maybe<Realm>;
+  /** Region the zone's battlefront is in */
+  regionId?: Maybe<Scalars['ID']['output']>;
+  /** Tier of the campaign the zone is in */
+  tier?: Maybe<Scalars['Byte']['output']>;
+  /** When it happened */
+  time: Scalars['DateTime']['output'];
+  /** What happened */
+  type: EventLogType;
+  /** Zone it happened in, if it happened in one */
+  zone?: Maybe<Zone>;
 };
 
 /** A zone transition on a zone's map; its name is the text the map shows */

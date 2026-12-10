@@ -9,7 +9,6 @@ import type { ReactElement } from 'react';
 
 const LATEST_SKIRMISHES = gql`
   query GetCharacterLatestSkirmishes(
-    $characterId: ID
     $where: SkirmishFilterInput
     $first: Int
     $last: Int
@@ -17,7 +16,6 @@ const LATEST_SKIRMISHES = gql`
     $after: String
   ) {
     skirmishes(
-      characterId: $characterId
       where: $where
       first: $first
       last: $last
@@ -95,7 +93,18 @@ export const CharacterLatestSkirmishes = ({
       <SkirmishList
         query={LATEST_SKIRMISHES}
         queryOptions={{
-          variables: { characterId, where: getskirmishFilters(search) },
+          variables: {
+            where: {
+              ...getskirmishFilters(search),
+              ...(characterId == null
+                ? {}
+                : {
+                    scoreboardEntries: {
+                      some: { characterId: { eq: characterId } },
+                    },
+                  }),
+            },
+          },
         }}
         perPage={perPage}
       />

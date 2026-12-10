@@ -3,9 +3,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { withGearPreviewBrowser } = require('./gear-preview-browser.cjs');
 
-const catalogue = require('../src/data/armorSetCatalogue.json');
+const { ARMOR_SET_CAREERS: careers } = require('./armor-set-catalogue.cjs');
 const baseUrl = process.env.GEAR_PREVIEW_BASE_URL ?? 'http://127.0.0.1:3000';
-const careers = Object.keys(catalogue.sets[0].itemIdsByCareer);
 const compare = (left, right) =>
   left.renown - right.renown ||
   left.setLevel - right.setLevel ||
