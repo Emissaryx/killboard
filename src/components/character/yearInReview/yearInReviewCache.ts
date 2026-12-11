@@ -13,7 +13,7 @@ export type PartStore = {
  * Change when what a part holds changes, so parts kept by an earlier
  * version of the page are not read as the new shape.
  */
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 /** How long a kept part is shown before it is loaded again. */
 export const KEEP_PARTS_MS = 12 * 60 * 60 * 1000;

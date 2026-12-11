@@ -399,7 +399,6 @@ export const BattleSplitCard = ({
 export const ScenariosCard = ({
   scenarios,
   total,
-  sampled,
   children,
 }: {
   scenarios: Pick<
@@ -412,9 +411,8 @@ export const ScenariosCard = ({
     | 'favourite'
     | 'topAllies'
   >;
-  /** Every scenario of the year, when the rest are counted from a sample. */
+  /** Every scenario of the year. */
   total: number;
-  sampled: boolean;
   children?: ReactNode;
 }): ReactElement => {
   const { t } = useTranslation(['pages']);
@@ -424,14 +422,6 @@ export const ScenariosCard = ({
     <YearInReviewCard
       title={t('pages:yearInReview.scenarios')}
       className="is-wide"
-      note={
-        sampled
-          ? t('pages:yearInReview.scenarioSampleNote', {
-              sampled: formatNumber(scenarios.played),
-              total: formatNumber(total),
-            })
-          : null
-      }
     >
       {/* First, as it names the scenario pictured across the spread. */}
       {scenarios.favourite[0] && (
@@ -885,12 +875,9 @@ const YearInReviewReport = ({
   const hoursFromFights =
     kills.hours.some((count) => count > 0) || scenarios.played === 0;
   const hourValues = hoursFromFights ? kills.hours : scenarios.hours;
-  const scenarioNote = data.scenariosSampled
-    ? t('pages:yearInReview.scenarioSampleNote', {
-        sampled: formatNumber(scenarios.played),
-        total: formatNumber(totals.scenarios),
-      })
-    : t('pages:yearInReview.role.source', { count: scenarios.played });
+  const scenarioNote = t('pages:yearInReview.role.source', {
+    count: scenarios.played,
+  });
   // Kills on a scenario scoreboard are mostly shared by the whole side, so
   // the best game is the one with the most of the character's role stat.
   const bestGame = scenarios.roles[roleFocusMetric[focus]].best;
@@ -1101,11 +1088,7 @@ const YearInReviewReport = ({
     'scenarios',
     'scenarios',
     t('pages:yearInReview.scenarios'),
-    <ScenariosCard
-      scenarios={scenarios}
-      total={totals.scenarios}
-      sampled={data.scenariosSampled}
-    >
+    <ScenariosCard scenarios={scenarios} total={totals.scenarios}>
       {bestGame && (
         <p className="year-in-review-aside">
           {t(`pages:yearInReview.role.${focus}.best`, {

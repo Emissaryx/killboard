@@ -980,7 +980,6 @@
     "favouriteScenarioName_other": "{{name}} ({{count}} games).",
     "viewScoreboard": "View scoreboard",
     "allKills": "See every kill",
-    "scenarioSampleNote": "Based on {{sampled}} of your {{total}} scenarios, spread across the year.",
     "role": {
       "source_one": "Counted from your {{count}} scenario.",
       "source_other": "Counted from your {{count}} scenarios.",

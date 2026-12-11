@@ -476,14 +476,32 @@ export type Character = SearchContent & {
   ratings: Array<CharacterRating>;
   /** Current Renown Rank */
   renownRank: Scalars['UnsignedByte']['output'];
+  /** The scenarios the character played that started from `from` up to `to`, at most 366 days, each with the character's own scoreboard entry and how their side and the enemy did, and the teammates they played with most. */
+  scenarioGames: CharacterScenarioGames;
   /** Whether the character shows its cloak */
   showCloak: Scalars['Boolean']['output'];
   /** Whether the character's cloak shows its guild's heraldry */
   showCloakHeraldry: Scalars['Boolean']['output'];
   /** Whether the character shows its helm */
   showHelm: Scalars['Boolean']['output'];
+  /** The character's skirmish scoreboard entries added up a month at a time (UTC), RvR and scenarios apart, over the days from `from` up to `to`. A skirmish counts on the day it ended, a few minutes after it is listed. Days are taken whole, so pass UTC midnights, such as the first of a month. Only months with skirmishes are listed, in order. */
+  skirmishMonths: Array<CharacterSkirmishMonth>;
   /** The character's skirmish scoreboard entries added up over the skirmishes matching `where`, for example a period, or only RvR with `scenarioId: { eq: "0" }`. */
   skirmishTotals: SkirmishScoreboardTotals;
+};
+
+
+/** Info about a character */
+export type CharacterScenarioGamesArgs = {
+  from: Scalars['DateTime']['input'];
+  to: Scalars['DateTime']['input'];
+};
+
+
+/** Info about a character */
+export type CharacterSkirmishMonthsArgs = {
+  from: Scalars['DateTime']['input'];
+  to: Scalars['DateTime']['input'];
 };
 
 
@@ -708,9 +726,52 @@ export type CharacterRatingsEdge = {
   node: CharacterRating;
 };
 
+/** One of a character's scenarios, with how their side and the enemy did */
+export type CharacterScenarioGame = {
+  __typename?: 'CharacterScenarioGame';
+  /** Damage */
+  damage: ScenarioSide;
+  /** Death blows */
+  deathBlows: ScenarioSide;
+  /** The character's own scoreboard entry */
+  entry: ScenarioScoreboardEntry;
+  /** Healing of others */
+  healingOthers: ScenarioSide;
+  /** Protection of others */
+  protectionOthers: ScenarioSide;
+  /** The scenario */
+  scenario: ScenarioRecord;
+};
+
+/** A character's scenarios over a period */
+export type CharacterScenarioGames = {
+  __typename?: 'CharacterScenarioGames';
+  /** The character's teammates in the most of the scenarios, most first */
+  allies: Array<ScenarioAlly>;
+  /** The scenarios, in the order they started */
+  games: Array<CharacterScenarioGame>;
+};
+
+
+/** A character's scenarios over a period */
+export type CharacterScenarioGamesAlliesArgs = {
+  first?: Scalars['Int']['input'];
+};
+
 export type CharacterSeasonStatsFilterInput = {
   and?: InputMaybe<Array<CharacterSeasonStatsFilterInput>>;
   or?: InputMaybe<Array<CharacterSeasonStatsFilterInput>>;
+};
+
+/** A character's skirmish scoreboard entries of one month added up */
+export type CharacterSkirmishMonth = {
+  __typename?: 'CharacterSkirmishMonth';
+  /** Start of the month (UTC) */
+  month: Scalars['DateTime']['output'];
+  /** The month's RvR skirmishes */
+  rvr: SkirmishScoreboardTotals;
+  /** The month's scenario skirmishes */
+  scenarios: SkirmishScoreboardTotals;
 };
 
 export type CharacterSortInput = {
@@ -4205,6 +4266,15 @@ export type Scenario = SearchContent & {
   zone: Zone;
 };
 
+/** A teammate and how many of a character's scenarios they were in */
+export type ScenarioAlly = {
+  __typename?: 'ScenarioAlly';
+  /** Character information, null if the character no longer exists */
+  character?: Maybe<Character>;
+  /** Number of the scenarios */
+  count: Scalars['Int']['output'];
+};
+
 export enum ScenarioEnabledType {
   AlwaysEnabled = 'ALWAYS_ENABLED',
   ByCommand = 'BY_COMMAND',
@@ -4439,6 +4509,17 @@ export type ScenarioScoreboardEntryFilterInput = {
   or?: InputMaybe<Array<ScenarioScoreboardEntryFilterInput>>;
   /** How many players in the scenario queued in the player's group: 1 if alone, null if recorded before premades were */
   premadeSize?: InputMaybe<UnsignedByteOperationFilterInput>;
+};
+
+/** A score on a scenario's scoreboard, as a character's side and the enemy had it */
+export type ScenarioSide = {
+  __typename?: 'ScenarioSide';
+  /** The most on the other side */
+  enemyBest: Scalars['Long']['output'];
+  /** The most of the character's teammates, them left out */
+  teamBest: Scalars['Long']['output'];
+  /** The character's side added up, them included */
+  teamTotal: Scalars['Long']['output'];
 };
 
 export enum ScenarioType {

@@ -4,13 +4,8 @@ import { useCallback, useMemo } from 'react';
 import type {
   GetAccountYearInReviewCharacterQuery,
   GetAccountYearInReviewFoesQuery,
-  GetAccountYearInReviewMonthsQuery,
-  GetCharacterYearInReviewBattleTotalsQuery,
   GetCharacterYearInReviewInstanceRunPageQuery,
-  GetCharacterYearInReviewScenarioPageQuery,
   InstanceRunFilterInput,
-  ScenarioRecordFilterInput,
-  SkirmishFilterInput,
 } from '@/__generated__/graphql';
 import {
   type AccountCharacter,
@@ -36,27 +31,22 @@ import { type WarStory, loadWarStory } from './warStory';
 import { keptLoaders } from './yearInReviewCache';
 import {
   MAX_INSTANCE_RUN_PAGES,
-  YEAR_IN_REVIEW_BATTLE_TOTALS,
   YEAR_IN_REVIEW_INSTANCE_RUN_PAGE,
-  YEAR_IN_REVIEW_SCENARIO_PAGE,
+  loadBattleMonths,
+  loadScenarioGames,
   rankCharacters,
   toYearInReviewInstanceRun,
-  toYearInReviewScenario,
   withDeadline,
   withRetry,
 } from './useCharacterYearInReview';
 import {
-  type YearInReviewBattleTotals,
   addHourOfWeek,
-  emptyBattleTotals,
   offsetCursor,
   samplePageIndexes,
 } from './yearInReviewStats';
 
 // Careers and zones are few enough that 50 entries hold every one a
 // character killed, so adding them up over characters stays exact.
-// The battle totals are asked for on their own: the server can take long
-// over them, and the rest of the character's year need not wait.
 const ACCOUNT_YEAR_IN_REVIEW_CHARACTER = gql`
   query GetAccountYearInReviewCharacter(
     $kills: KillFilterInput!
@@ -101,60 +91,6 @@ const ACCOUNT_YEAR_IN_REVIEW_CHARACTER = gql`
   }
 `;
 
-const ACCOUNT_YEAR_IN_REVIEW_MONTHS = gql`
-  query GetAccountYearInReviewMonths(
-    $m0: SkirmishFilterInput!
-    $m1: SkirmishFilterInput!
-    $m2: SkirmishFilterInput!
-    $m3: SkirmishFilterInput!
-    $m4: SkirmishFilterInput!
-    $m5: SkirmishFilterInput!
-    $m6: SkirmishFilterInput!
-    $m7: SkirmishFilterInput!
-    $m8: SkirmishFilterInput!
-    $m9: SkirmishFilterInput!
-    $m10: SkirmishFilterInput!
-    $m11: SkirmishFilterInput!
-  ) {
-    m0: skirmishes(where: $m0, first: 0) {
-      totalCount
-    }
-    m1: skirmishes(where: $m1, first: 0) {
-      totalCount
-    }
-    m2: skirmishes(where: $m2, first: 0) {
-      totalCount
-    }
-    m3: skirmishes(where: $m3, first: 0) {
-      totalCount
-    }
-    m4: skirmishes(where: $m4, first: 0) {
-      totalCount
-    }
-    m5: skirmishes(where: $m5, first: 0) {
-      totalCount
-    }
-    m6: skirmishes(where: $m6, first: 0) {
-      totalCount
-    }
-    m7: skirmishes(where: $m7, first: 0) {
-      totalCount
-    }
-    m8: skirmishes(where: $m8, first: 0) {
-      totalCount
-    }
-    m9: skirmishes(where: $m9, first: 0) {
-      totalCount
-    }
-    m10: skirmishes(where: $m10, first: 0) {
-      totalCount
-    }
-    m11: skirmishes(where: $m11, first: 0) {
-      totalCount
-    }
-  }
-`;
-
 // Counted on its own: the server reads every kill's assists for it, which
 // takes longest. Over all the account's characters at once, so a player
 // killed by several of them is counted exactly.
@@ -193,10 +129,8 @@ const ACCOUNT_YEAR_IN_REVIEW_FOES = gql`
 `;
 
 const CONCURRENCY = 4;
-/** Scenario pages, dungeon run pages and killers fetched at once. */
+/** Scenarios, dungeon run pages and killers fetched at once. */
 const QUEUE_CONCURRENCY = 4;
-/** Pages fetched at most per character, so very active ones get a sample. */
-const MAX_SCENARIO_PAGES = 40;
 /**
  * How long the page waits for one character's scenarios, dungeon runs or
  * killers, queueing included.
@@ -228,10 +162,6 @@ const yearRange = (year: number, month?: number) => {
   const end = new Date(Date.UTC(year, month == null ? 12 : month + 1, 1));
   return { gte: start.toISOString(), lt: end.toISOString() };
 };
-
-const toBattleTotals = (
-  totals: YearInReviewBattleTotals | null | undefined,
-): YearInReviewBattleTotals => ({ ...emptyBattleTotals(), ...totals });
 
 /** A character's year as their one query counts it. */
 type AccountCharacterBase = Omit<
@@ -313,30 +243,12 @@ const accountYearLoaders = (
   const time = yearRange(year);
   const queue = limiter(QUEUE_CONCURRENCY);
 
-  // Null when they could not be counted: a busy server can time out on a
-  // character with a long year, and the deeds then leave them out.
+  // Null when they could not be counted, and the deeds then leave them out.
   const loadBattle = (
     characterId: string,
   ): Promise<AccountCharacterBase['battle']> =>
-    withRetry(() =>
-      client.query<GetCharacterYearInReviewBattleTotalsQuery>({
-        query: YEAR_IN_REVIEW_BATTLE_TOTALS,
-        variables: {
-          characterId,
-          rvr: { startTime: time, scenarioId: { eq: '0' } },
-          scenarios: { startTime: time, scenarioId: { neq: '0' } },
-        },
-      }),
-    ).then(
-      ({ data: result }) => {
-        const totals = result?.character;
-        return totals
-          ? {
-              rvr: toBattleTotals(totals.rvr),
-              scenarios: toBattleTotals(totals.scenarios),
-            }
-          : null;
-      },
+    loadBattleMonths(client, characterId, year).then(
+      ({ battle }) => battle,
       () => null,
     );
 
@@ -400,58 +312,18 @@ const accountYearLoaders = (
     };
   };
 
-  const loadMonths = async (characterId: string) => {
-    const variables: Record<string, SkirmishFilterInput> = {};
-    for (let month = 0; month < 12; month += 1) {
-      variables[`m${month}`] = {
-        startTime: yearRange(year, month),
-        scoreboardEntries: inScenario(characterId),
-      };
-    }
-    const { data: result } =
-      await client.query<GetAccountYearInReviewMonthsQuery>({
-        query: ACCOUNT_YEAR_IN_REVIEW_MONTHS,
-        variables,
-      });
-    if (!result) throw new Error('Battles per month were not counted');
-    return Array.from(
-      { length: 12 },
-      (_, month) =>
-        result[`m${month}` as keyof GetAccountYearInReviewMonthsQuery]
-          ?.totalCount ?? 0,
-    );
-  };
-
-  const loadScenarioGames = async (
+  const loadScenarios = async (
     { expect, tick }: PartContext<AccountYearParts>,
     characterId: string,
     played: number,
   ): Promise<AccountScenarioGames> => {
-    const where: ScenarioRecordFilterInput = {
-      startTime: time,
-      scoreboardEntries: inScenario(characterId),
-    };
-    const pages = samplePageIndexes(played, MAX_SCENARIO_PAGES);
-    expect(pages.length);
-    const chunks = await Promise.all(
-      pages.map((page) =>
-        queue(() =>
-          withRetry(() =>
-            client.query<GetCharacterYearInReviewScenarioPageQuery>({
-              query: YEAR_IN_REVIEW_SCENARIO_PAGE,
-              variables: { where, after: offsetCursor(page) },
-            }),
-          ),
-        ).then(({ data: result }) => {
-          tick();
-          return (result?.scenarios?.nodes ?? []).map(toYearInReviewScenario);
-        }),
-      ),
+    if (played === 0) return { games: [], allies: [] };
+    expect(1);
+    const games = await queue(() =>
+      loadScenarioGames(client, characterId, year),
     );
-    return {
-      games: chunks.flat(),
-      sampled: pages.length < Math.ceil(played / 50),
-    };
+    tick();
+    return games;
   };
 
   const runWhere: InstanceRunFilterInput = { start: time };
@@ -542,7 +414,9 @@ const accountYearLoaders = (
       expect(characters.length);
       return eachCharacter(characters, (character) =>
         withDeadline(
-          withRetry(() => loadMonths(character.id)),
+          loadBattleMonths(client, character.id, year).then(
+            ({ months }) => months,
+          ),
           MONTHS_DEADLINE_MS,
         ).then((months) => {
           tick();
@@ -555,7 +429,7 @@ const accountYearLoaders = (
       return Promise.all(
         base.map((entry) =>
           withDeadline(
-            loadScenarioGames(context, entry.character.id, entry.scenarios),
+            loadScenarios(context, entry.character.id, entry.scenarios),
             QUEUED_DEADLINE_MS,
           ),
         ),

@@ -441,11 +441,7 @@ const AccountYearInReviewReport = ({
       'scenarios',
       'scenarios',
       t('pages:yearInReview.scenarios'),
-      <ScenariosCard
-        scenarios={data.scenarioStats}
-        total={data.scenarios}
-        sampled={data.scenarioStats.sampled}
-      />,
+      <ScenariosCard scenarios={data.scenarioStats} total={data.scenarios} />,
     );
   }
   if (data.dungeons) {
