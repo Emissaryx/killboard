@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "schedule": ["* 0-6 * * 1"],
+  "prConcurrentLimit": 5,
+  "rangeStrategy": "bump",
+  "major": {
+    "dependencyDashboardApproval": true
+  },
+  "packageRules": [
+    {
+      "description": "React and its types move together",
+      "groupName": "React",
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ]
+    },
+    {
+      "description": "The GraphQL code generator's packages are released together",
+      "groupName": "graphql-codegen",
+      "matchPackageNames": ["@graphql-codegen/**"]
+    },
+    {
+      "description": "The oxc linter, its type-aware backend and the formatter are released together and share a config",
+      "groupName": "oxc",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint", "oxfmt"]
+    },
+    {
+      "description": "The test tooling is updated as one",
+      "groupName": "test packages",
+      "matchPackageNames": [
+        "vitest",
+        "@vitest/**",
+        "@testing-library/**",
+        "jsdom"
+      ]
+    },
+    {
+      "description": "three.js and the React bindings for it move together",
+      "groupName": "three.js",
+      "matchPackageNames": ["three", "@types/three", "@react-three/**"]
+    },
+    {
+      "description": "Leaflet, its types and the React bindings for it move together",
+      "groupName": "Leaflet",
+      "matchPackageNames": ["leaflet", "@types/leaflet", "react-leaflet"]
+    }
+  ]
+}
