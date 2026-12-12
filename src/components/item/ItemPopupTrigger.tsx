@@ -8,7 +8,7 @@ export const ItemPopupTrigger = ({
   children,
   placement = 'top',
   offset,
-  lazy = false,
+  lazy = true,
 }: {
   itemId: string;
   children: ReactElement;

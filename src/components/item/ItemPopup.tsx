@@ -36,7 +36,7 @@ export const ItemPopup = ({
 }: {
   itemId: string;
 }): ReactElement | null => {
-  const { loading, error, data } = useQuery<GetItemPopupInfoQuery>(
+  const { loading, error, data, refetch } = useQuery<GetItemPopupInfoQuery>(
     ITEM_POPUP_INFO,
     {
       variables: {
@@ -49,7 +49,13 @@ export const ItemPopup = ({
     return null;
   }
   if (error) {
-    return <ErrorMessage name={error.name} message={error.message} />;
+    return (
+      <ErrorMessage
+        name={error.name}
+        message={error.message}
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   if (data?.item == null) {

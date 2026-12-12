@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ErrorMessage } from './ErrorMessage';
 
 describe('ErrorMessage', () => {
@@ -16,5 +16,14 @@ describe('ErrorMessage', () => {
 
     expect(screen.getByText('Try again later')).toBeInTheDocument();
     expect(container.querySelectorAll('pre')).toHaveLength(0);
+  });
+
+  it('offers a manual retry action when one is available', () => {
+    const onRetry = vi.fn();
+    render(<ErrorMessage customText="Try again later" onRetry={onRetry} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });
