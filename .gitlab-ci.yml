@@ -1,0 +1,72 @@
+# Killboard CI/CD on gitlab.waremu.com.
+#
+#   validate — every merge request and every push to main: format check,
+#              `npm test` (typecheck, Vitest, Vite build, oxlint) and a check
+#              that src/__generated__ matches the live GraphQL schema. The same
+#              checks the GitHub Actions CI workflow ran.
+#   deploy   — main only: publishes the build/ directory that validate already
+#              produced to Netlify, like Tools/wartool2 does. SPA routing comes
+#              from public/_redirects (`/* /index.html 200`).
+#
+# Project CI/CD variables this needs (Settings → CI/CD → Variables):
+#   NETLIFY_AUTH_TOKEN — Netlify personal access token. Protected + masked.
+#   NETLIFY_SITE_ID    — the Netlify site's API ID. Protected.
+
+default:
+  image: node:22
+  tags:
+    - docker
+  interruptible: true
+
+stages:
+  - validate
+  - deploy
+
+workflow:
+  # Run for merge requests and for main; skip the duplicate branch pipeline
+  # when a branch has an open merge request.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  auto_cancel:
+    on_new_commit: interruptible
+
+validate:
+  stage: validate
+  timeout: 15 minutes
+  variables:
+    npm_config_cache: $CI_PROJECT_DIR/.npm
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run format:check
+    - npm test
+    - npm run codegen:check
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - build/
+
+deploy:
+  stage: deploy
+  needs:
+    - validate
+  resource_group: production
+  # A deploy that has started must finish, even if a newer commit lands.
+  interruptible: false
+  environment:
+    name: production
+    url: https://killboard.returnofreckoning.com
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - test -n "$NETLIFY_AUTH_TOKEN" || { echo "NETLIFY_AUTH_TOKEN is not set"; exit 1; }
+    - test -n "$NETLIFY_SITE_ID" || { echo "NETLIFY_SITE_ID is not set"; exit 1; }
+    - npx --yes netlify-cli@27 deploy --prod --no-build --dir build --site "$NETLIFY_SITE_ID" --message "${CI_COMMIT_SHORT_SHA} ${CI_COMMIT_TITLE}"
