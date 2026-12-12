@@ -133,9 +133,6 @@
     "loadMore": "Next",
     "loadPrevious": "Previous"
   },
-  "latestKills": {
-    "title": "Recent Kills"
-  },
   "latestSkirmishes": {
     "title": "Recent Skirmishes"
   },

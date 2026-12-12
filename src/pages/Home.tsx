@@ -1,4 +1,3 @@
-import { LatestKills } from '@/components/kill/LatestKills';
 import { WeeklyLeaderboard } from '@/components/kill/WeeklyLeaderboard';
 import { SearchBox } from '@/components/global/SearchBox';
 import { MonthlyLeaderboard } from '@/components/kill/MonthlyLeaderboard';
@@ -38,7 +37,6 @@ export const Home = ({
               <WeeklyLeaderboard />
             </div>
           </div>
-          <LatestKills />
         </>
       )}
       {tab === 'guilds' && (
@@ -63,7 +61,6 @@ export const Home = ({
               <WeeklyLeaderboardGuild />
             </div>
           </div>
-          <LatestKills />
         </>
       )}
       {tab === 'skirmishes' && (
