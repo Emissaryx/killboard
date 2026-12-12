@@ -18,6 +18,7 @@ import {
   WarhammerSelect,
 } from '@/components/global/WarhammerFormControls';
 import { itemNameClass } from '@/itemUtils';
+import { armourSetDisplayLabel } from '@/components/character/gearPreviewArmourSetLabel';
 import {
   type EquipmentStatTotal,
   type EquipmentStatsItem,
@@ -130,7 +131,9 @@ type Candidate = {
   renownRankRequirement: number;
 };
 
-const compactSetName = (name: string): string => {
+export const compactSetName = (name: string): string => {
+  const displayName = armourSetDisplayLabel([name]);
+  if (displayName !== name) return displayName;
   const suffix = /\bof\s+(?:the\s+)?(.+)$/i.exec(name)?.[1]?.trim();
   if (suffix) return suffix;
 
