@@ -61,6 +61,7 @@ export const WarhammerSelect = ({
   onChange,
   disabled = false,
   layout = 'stacked',
+  hideLabel = false,
 }: {
   id: string;
   label: string;
@@ -69,6 +70,8 @@ export const WarhammerSelect = ({
   onChange: (value: string) => void;
   disabled?: boolean;
   layout?: 'stacked' | 'inline';
+  /** Keeps the label for screen readers but doesn't show it. */
+  hideLabel?: boolean;
 }): ReactElement => {
   const generatedId = useId();
   const listboxId = `${id}-${generatedId}-listbox`;
@@ -213,7 +216,10 @@ export const WarhammerSelect = ({
     <div
       className={`warhammer-form-field${layout === 'inline' ? ' is-inline' : ''}`}
     >
-      <label className="warhammer-form-label" id={`${id}-label`}>
+      <label
+        className={hideLabel ? 'is-sr-only' : 'warhammer-form-label'}
+        id={`${id}-label`}
+      >
         {label}
       </label>
       <div className="warhammer-select" ref={rootRef}>
