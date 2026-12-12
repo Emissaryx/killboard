@@ -9,6 +9,7 @@ import App from './App';
 import { createCache } from './apolloCache';
 import { startSessionRenewal } from './auth/auth';
 import { createAuthLink } from './auth/authLink';
+import { graphqlFetch } from './graphqlFetch';
 
 startSessionRenewal();
 
@@ -16,7 +17,10 @@ const client = new ApolloClient({
   cache: createCache(),
   link: ApolloLink.from([
     createAuthLink(),
-    new HttpLink({ uri: 'https://production-api.waremu.com/graphql' }),
+    new HttpLink({
+      uri: 'https://production-api.waremu.com/graphql',
+      fetch: graphqlFetch,
+    }),
   ]),
 });
 
