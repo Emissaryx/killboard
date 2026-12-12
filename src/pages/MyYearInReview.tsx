@@ -114,6 +114,7 @@ export const MyYearInReview = (): ReactElement => {
               <WarhammerSelect
                 id="year-in-review-character"
                 label={t('pages:yearInReview.account.character')}
+                hideLabel
                 layout="inline"
                 value={selected?.id ?? ALL}
                 options={[
