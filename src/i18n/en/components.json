@@ -133,9 +133,6 @@
     "loadMore": "Next",
     "loadPrevious": "Previous"
   },
-  "latestKills": {
-    "title": "Recent Kills"
-  },
   "latestSkirmishes": {
     "title": "Recent Skirmishes"
   },
@@ -166,7 +163,13 @@
   },
   "searchBox": {
     "placeholder": "Search",
-    "submit": "Search"
+    "submit": "Search",
+    "scope": "Search in",
+    "scopes": {
+      "all": "Everything",
+      "players": "Players",
+      "guilds": "Guilds"
+    }
   },
   "global": {
     "errorMessage": {
