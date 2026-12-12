@@ -8,6 +8,7 @@ import { isAuthError, useSignedInQuery } from '@/auth/useSignedInQuery';
 import { CareerIcon } from '@/components/CareerIcon';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { WarhammerPanel } from '@/components/global/WarhammerPanel';
+import { YEAR_IN_REVIEW_YEAR } from '@/components/character/yearInReview/yearInReviewStats';
 import { SignInPanel } from '@/components/me/SignInPanel';
 import '@/components/global/WarhammerProfileStyles.scss';
 
@@ -102,6 +103,11 @@ export const MyCharacters = (): ReactElement => {
           <div className="buttons">
             <Link className="button" to="/profile/items">
               {t('pages:myCharacters.findItems')}
+            </Link>
+            <Link className="button" to="/profile/year-in-review">
+              {t('pages:myCharacters.yearInReview', {
+                year: YEAR_IN_REVIEW_YEAR,
+              })}
             </Link>
             <button type="button" className="button" onClick={handleSignOut}>
               {t('pages:myCharacters.signOut')}

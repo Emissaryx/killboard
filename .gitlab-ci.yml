@@ -9,6 +9,10 @@
 #   preview  — merge requests only: publishes the same build/ to a Netlify
 #              preview at https://mr-<iid>--<site>.netlify.app. The MR page links
 #              to it through the review/mr-<iid> environment ("View app").
+#   stop_preview — the environment's stop action: deletes the MR's preview
+#              deploys from Netlify. GitLab runs it when the MR is merged or
+#              closed, or when the environment auto-stops after 2 weeks; it can
+#              also be run by hand from the environment or the pipeline.
 #
 # Project CI/CD variables this needs (Settings → CI/CD → Variables):
 #   NETLIFY_AUTH_TOKEN — Netlify personal access token. Masked. Not protected,
@@ -16,7 +20,7 @@
 #   NETLIFY_SITE_ID    — the Netlify site's API ID. Not protected.
 
 default:
-  image: node:22
+  image: node:26.15.0
   tags:
     - docker
   interruptible: true
@@ -83,6 +87,7 @@ preview:
     name: review/mr-$CI_MERGE_REQUEST_IID
     url: $PREVIEW_URL
     auto_stop_in: 2 weeks
+    on_stop: stop_preview
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
@@ -96,3 +101,48 @@ preview:
   artifacts:
     reports:
       dotenv: preview.env
+
+stop_preview:
+  stage: deploy
+  needs:
+    - job: preview
+      artifacts: false
+  resource_group: preview-mr-$CI_MERGE_REQUEST_IID
+  interruptible: false
+  variables:
+    # The source branch may already be deleted when the MR is merged.
+    GIT_STRATEGY: none
+  environment:
+    name: review/mr-$CI_MERGE_REQUEST_IID
+    action: stop
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  script:
+    - test -n "$NETLIFY_AUTH_TOKEN" || { echo "NETLIFY_AUTH_TOKEN is not set"; exit 1; }
+    - test -n "$NETLIFY_SITE_ID" || { echo "NETLIFY_SITE_ID is not set"; exit 1; }
+    - |
+      node --input-type=module -e '
+        const branch = `mr-${process.env.CI_MERGE_REQUEST_IID}`;
+        const site = process.env.NETLIFY_SITE_ID;
+        const api = async (path, method = "GET") => {
+          const response = await fetch(`https://api.netlify.com/api/v1${path}`, {
+            method,
+            headers: { Authorization: `Bearer ${process.env.NETLIFY_AUTH_TOKEN}` },
+          });
+          if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
+          return method === "GET" ? response.json() : null;
+        };
+        const deploys = [];
+        for (let page = 1; ; page += 1) {
+          const batch = await api(`/sites/${site}/deploys?branch=${branch}&per_page=100&page=${page}`);
+          deploys.push(...batch.filter((deploy) => deploy.branch === branch));
+          if (batch.length < 100) break;
+        }
+        for (const deploy of deploys) {
+          await api(`/sites/${site}/deploys/${deploy.id}`, "DELETE");
+          console.log(`Deleted deploy ${deploy.id} (${deploy.created_at})`);
+        }
+        console.log(`Deleted ${deploys.length} preview deploy(s) for ${branch}.`);
+      '

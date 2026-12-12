@@ -1236,7 +1236,8 @@
       "all": "All characters"
     },
     "unnamedAccount": "Account {{number}}",
-    "noCharactersOnAccount": "No characters on this account yet."
+    "noCharactersOnAccount": "No characters on this account yet.",
+    "yearInReview": "Your {{year}} in Review"
   },
   "myCharacter": {
     "title": "Character",
