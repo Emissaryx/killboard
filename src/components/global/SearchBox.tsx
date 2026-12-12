@@ -12,23 +12,27 @@ import './SearchBox.scss';
 
 export const SearchBox = ({
   initialQuery,
-  scope: initialScope = 'all',
+  scope: initialScope,
 }: {
   /** The query being shown, on a results page. */
   initialQuery?: string;
+  /**
+   * The type being shown, on a results page. Only then is the type dropdown
+   * shown; searches started anywhere else cover everything.
+   */
   scope?: SearchScope;
 }): ReactElement => {
   const { t } = useTranslation('components');
   const navigate = useNavigate();
   const location = useLocation();
   const [query, setQuery] = useState(initialQuery ?? '');
-  const [scope, setScope] = useState<SearchScope>(initialScope);
+  const [scope, setScope] = useState<SearchScope>(initialScope ?? 'all');
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     setQuery(initialQuery ?? '');
   }, [initialQuery]);
   useEffect(() => {
-    setScope(initialScope);
+    setScope(initialScope ?? 'all');
   }, [initialScope]);
 
   useEffect(() => {
@@ -94,23 +98,22 @@ export const SearchBox = ({
             <i className="fas fa-search" />
           </button>
         </p>
-        <div className="search-box-scope">
-          <WarhammerSelect
-            id="search-box-scope"
-            label={t('searchBox.scope')}
-            hideLabel
-            value={scope}
-            options={scopeOptions}
-            onChange={(value) => {
-              const nextScope = value as SearchScope;
-              setScope(nextScope);
-              // On a results page, switching type re-runs the shown search.
-              if (initialQuery !== undefined) {
+        {initialScope !== undefined && (
+          <div className="search-box-scope">
+            <WarhammerSelect
+              id="search-box-scope"
+              label={t('searchBox.scope')}
+              hideLabel
+              value={scope}
+              options={scopeOptions}
+              onChange={(value) => {
+                const nextScope = value as SearchScope;
+                setScope(nextScope);
                 applyQuery(query, nextScope);
-              }
-            }}
-          />
-        </div>
+              }}
+            />
+          </div>
+        )}
       </div>
     </form>
   );

@@ -43,7 +43,7 @@ export const Home = ({
       )}
       {tab === 'guilds' && (
         <>
-          <SearchBox scope="guilds" />
+          <SearchBox />
           <div
             className="is-flex is-justify-content-flex-end is-flex-wrap-wrap mb-4"
             style={{ gap: '0.5rem' }}

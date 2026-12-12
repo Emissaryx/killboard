@@ -52,7 +52,7 @@ describe('SearchBox explicit submission', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/');
   });
 
-  it('searches everything by default', async () => {
+  it('searches everything from outside the search page, with no type dropdown', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -60,9 +60,7 @@ describe('SearchBox explicit submission', () => {
         <SearchBox />
       </MemoryRouter>,
     );
-    expect(
-      screen.getByRole('combobox', { name: 'Search in' }),
-    ).toHaveTextContent('Everything');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     await user.type(screen.getByRole('searchbox'), 'Sacellum');
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('location')).toHaveTextContent(
@@ -70,35 +68,16 @@ describe('SearchBox explicit submission', () => {
     );
   });
 
-  it('submits the chosen type when the search icon is clicked', async () => {
-    const user = userEvent.setup();
+  it('keeps the shown type when searching again from the search page', () => {
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/search/Goblin?scope=guilds']}>
         <Location />
-        <SearchBox />
+        <SearchBox initialQuery="Goblin" scope="guilds" />
       </MemoryRouter>,
     );
-
-    await chooseScope(user, 'Players');
-    // Choosing a type away from a results page doesn't search by itself.
-    expect(screen.getByTestId('location')).toHaveTextContent('/');
-    fireEvent.change(screen.getByRole('searchbox'), {
-      target: { value: 'Bright Wizard' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/search/Bright%20Wizard?scope=players',
-    );
-  });
-
-  it('submits guild searches with the guild scope', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <Location />
-        <SearchBox scope="guilds" />
-      </MemoryRouter>,
-    );
+    expect(
+      screen.getByRole('combobox', { name: 'Search in' }),
+    ).toHaveTextContent('Guilds');
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'Goblin Workers Union' },
     });
@@ -113,16 +92,19 @@ describe('SearchBox explicit submission', () => {
     render(
       <MemoryRouter initialEntries={['/search/Sacellum']}>
         <Location />
-        <SearchBox initialQuery="Sacellum" />
+        <SearchBox initialQuery="Sacellum" scope="all" />
       </MemoryRouter>,
     );
+    expect(
+      screen.getByRole('combobox', { name: 'Search in' }),
+    ).toHaveTextContent('Everything');
     await chooseScope(user, 'Guilds');
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/search/Sacellum?scope=guilds',
     );
-    await chooseScope(user, 'Everything');
+    await chooseScope(user, 'Players');
     expect(screen.getByTestId('location')).toHaveTextContent(
-      '/search/Sacellum',
+      '/search/Sacellum?scope=players',
     );
   });
 });
