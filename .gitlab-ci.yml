@@ -16,7 +16,7 @@
 #   NETLIFY_SITE_ID    — the Netlify site's API ID. Not protected.
 
 default:
-  image: node:22
+  image: node:26.15.0
   tags:
     - docker
   interruptible: true
