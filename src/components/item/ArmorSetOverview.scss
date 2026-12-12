@@ -369,6 +369,23 @@
   }
 }
 
+.armor-set-cost-cell {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+.armor-set-cost-partial {
+  border: 0;
+  color: #ffe28a;
+  cursor: help;
+  font-size: 0.75em;
+  font-weight: 700;
+  margin-inline-start: 0.12rem;
+  text-decoration: none;
+  vertical-align: super;
+}
+
 .armor-set-currency {
   align-items: center;
   color: inherit;

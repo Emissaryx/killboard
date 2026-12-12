@@ -359,17 +359,7 @@ const ArmorSetTable = ({
         }
       : summary;
   const columnWidths = armorSetTableColumnWidths(layout);
-  const { main, off } = sovereignSets[career];
-  let title = armourSetDisplayLabel([set.name]);
-  if (set.id === main) title = t('pages:armorSets.mainSovereign');
-  if (set.id === off) {
-    const renamed = [set.name, ...set.pieces.map((piece) => piece.name)].some(
-      (name) => /^Monarch\b/i.test(name),
-    );
-    title = renamed
-      ? t('pages:armorSets.monarch')
-      : t('pages:armorSets.offSovereign');
-  }
+  const title = armourSetDisplayLabel([set.name]);
 
   return (
     <article className="armor-set" id={`set-${set.id}`}>
@@ -450,7 +440,11 @@ const ArmorSetTable = ({
                     </th>
                   ))}
                   {showOther && <th>{t('pages:armorSets.other')}</th>}
-                  {showCost && <th>{t('pages:armorSets.cost')}</th>}
+                  {showCost && (
+                    <th className="armor-set-cost-cell">
+                      {t('pages:armorSets.cost')}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -529,7 +523,7 @@ const ArmorSetTable = ({
                         </td>
                       )}
                       {showCost && (
-                        <td>
+                        <td className="armor-set-cost-cell">
                           {cost ? (
                             <CostCell
                               price={cost.price}
@@ -576,7 +570,7 @@ const ArmorSetTable = ({
                     </th>
                   )}
                   {showCost && (
-                    <th>
+                    <th className="armor-set-cost-cell">
                       {set.totals.price === 0 &&
                       set.totals.currencies.length === 0 ? (
                         <span
@@ -594,13 +588,15 @@ const ArmorSetTable = ({
                             )}
                           />
                           {set.totals.costIncomplete && (
-                            <span
-                              className="armor-set-muted"
-                              title={t('pages:armorSets.unknownCost')}
+                            <abbr
+                              className="armor-set-cost-partial"
+                              title={t('pages:armorSets.costPartialTooltip')}
+                              aria-label={t(
+                                'pages:armorSets.costPartialTooltip',
+                              )}
                             >
-                              {' '}
-                              {t('pages:armorSets.costPartial')}
-                            </span>
+                              *
+                            </abbr>
                           )}
                         </>
                       )}

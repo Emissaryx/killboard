@@ -143,6 +143,79 @@ const renderOverview = (career?: Career) =>
   );
 
 describe('ArmorSetOverview', () => {
+  it('marks partial totals with a compact explanatory asterisk', async () => {
+    const set = {
+      __typename: 'ItemSet',
+      id: '7119',
+      name: 'Vanquisher High Mage Robes',
+      level: 60,
+      items: [
+        item('1', 'Vanquisher Body', EquipSlot.Body, [Career.SwordMaster], {
+          soldByVendors: {
+            __typename: 'VendorItemConnection',
+            nodes: [
+              {
+                __typename: 'VendorItem',
+                price: 25,
+                requiredItems: [
+                  {
+                    __typename: 'VendorItemRequiredItem',
+                    count: 1,
+                    item: {
+                      __typename: 'Item',
+                      id: '208470',
+                      name: 'War Crest',
+                      iconUrl: 'crest.png',
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+        item('3348', 'Vanquisher Wrap', EquipSlot.Boots, [Career.SwordMaster]),
+      ],
+      bonuses: [],
+    };
+    render(
+      <MockedProvider
+        mocks={[
+          {
+            request: {
+              query: ARMOR_SET_OVERVIEW,
+              variables: {
+                career: Career.SwordMaster,
+                secondaryItem: '436440',
+              },
+            },
+            result: {
+              data: {
+                armorSets: [
+                  {
+                    __typename: 'ArmorSet',
+                    id: '19',
+                    tier: 4,
+                    itemSets: [set],
+                  },
+                ],
+                secondary: null,
+              },
+            },
+          },
+        ]}
+      >
+        <MemoryRouter>
+          <ArmorSetOverview career={Career.SwordMaster} />
+        </MemoryRouter>
+      </MockedProvider>,
+    );
+    const tooltip = 'Partial total — one or more items have no listed cost.';
+    const marker = await screen.findByLabelText(tooltip);
+    expect(marker).toHaveTextContent('*');
+    expect(screen.queryByText('(partial)')).toBeNull();
+    expect(marker.closest('th')).toHaveClass('armor-set-cost-cell');
+  });
+
   it('switches both image sizes and falls back only to a matching hosted model', async () => {
     renderOverview(Career.SwordMaster);
     const controls = await screen.findByRole('group', {
@@ -251,10 +324,8 @@ describe('ArmorSetOverview', () => {
       );
       const cards = await screen.findAllByRole('article');
       expect(cards).toHaveLength(2);
-      const main = screen.getByText('Main Sovereign').closest('article')!;
-      const off = screen
-        .getByText(published ? 'Monarch' : 'Off Sovereign (Monarch)')
-        .closest('article')!;
+      const main = screen.getByText('Sovereign').closest('article')!;
+      const off = screen.getByText('Monarch').closest('article')!;
       expect(main.id).toBe('set-4492');
       expect(off.id).toBe('set-4684');
       expect(within(off).getByRole('link')).toHaveAttribute(
