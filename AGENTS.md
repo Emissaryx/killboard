@@ -4,17 +4,26 @@
 
 A killboard / statistics frontend for the Return of Reckoning (Warhammer Online private server). It is a Vite + React 19 + TypeScript SPA that talks to a remote GraphQL API at `https://production-api.waremu.com/graphql` (configured in `src/index.tsx` and `codegen.ts`). There is no backend in this repo — everything is read-only queries against the production API.
 
-## Pull requests
+## Source hosting and merge requests
 
-- Make every change on a branch and open a pull request against `main`. Do not commit or push directly to `main`.
+- The source lives on GitLab at https://gitlab.waremu.com/ReturnOfReckoning/Website/Killboard.
+- Make every change on a branch and open a merge request against `main`. Do not commit or push directly to `main`; it is protected.
+- Use `glab` for MRs, pipelines and issues. It is authenticated for this host, so set `GITLAB_HOST=gitlab.waremu.com` (or pass `-R ReturnOfReckoning/Website/Killboard`).
+
+## CI and deployment
+
+- `.gitlab-ci.yml` defines two jobs on the instance's shared `docker` runner:
+  - `validate` runs on every merge request and on `main`: `npm ci`, `npm run format:check`, `npm test` and `npm run codegen:check`.
+  - `deploy` runs on `main` only. It publishes the `build/` folder from `validate` to Netlify with `netlify-cli`, using the project CI/CD variables `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID`. SPA routing comes from `public/_redirects`.
+- Merging an MR to `main` deploys production. There is no separate release step.
 
 ## Commands
 
 - `npm start` — Vite dev server on http://localhost:3000
 - `npm run build` — production build to `./build`
 - `npm run lint` / `npm run lint:fix` — oxlint with `--type-aware` over `src`
-- `npm run format` / `npm run format:check` — oxfmt (config in `.oxfmtrc.json`; Prettier is no longer used). CI runs `format:check` as its own step, separate from `npm test`. `.git-blame-ignore-revs` lists the bulk reformat commit.
-- `npm test` — full verification: `tsc -p .` (typecheck), then `vitest run` (unit tests), then `vite build`, then `oxlint --type-aware src`. CI runs this.
+- `npm run format` / `npm run format:check` — oxfmt (config in `.oxfmtrc.json`; Prettier is no longer used). The GitLab CI `validate` job runs `format:check` as its own step, separate from `npm test`. `.git-blame-ignore-revs` lists the bulk reformat commit.
+- `npm test` — full verification: `tsc -p .` (typecheck), then `vitest run` (unit tests), then `vite build`, then `oxlint --type-aware src`. The GitLab CI `validate` job runs this.
 - `npm run test:unit` — Vitest in watch mode. `npx vitest run src/utils.test.ts` runs one file.
 - `npm run codegen` — regenerate `src/__generated__/` from the live remote schema. Run this after editing any `gql` template in `src/**/*.{ts,tsx}`. `npm run codegen-watch` watches.
 
@@ -87,11 +96,11 @@ Path alias: `@/*` → `src/*` (see `tsconfig.json` and `vite.config.ts` `tsconfi
 
 - Treat each fully verified numbered requirement as its own release milestone. When one requirement has independently verified substantial slices, prepare a bounded candidate for approval without counting the row complete until all its acceptance criteria pass.
 - Before presenting a candidate, run focused automated and headless-browser checks and verify prior completed behavior relevant to the change. Keep unrelated work, experimental candidates, and other projects' files out of its release scope.
-- The owner has standing authorization for routine verified work within the existing Gear Preview workload, including functional improvements, fixes, equipment selection/cycling, persistence/share links, filters/search/navigation, galleries/discovery, exports/downloads, routine UI improvements, tests and documentation. Once such a bounded change passes its release checks, open a pull request against `main` for it.
+- The owner has standing authorization for routine verified work within the existing Gear Preview workload, including functional improvements, fixes, equipment selection/cycling, persistence/share links, filters/search/navigation, galleries/discovery, exports/downloads, routine UI improvements, tests and documentation. Once such a bounded change passes its release checks, open a merge request against `main` for it.
 - Explicit owner approval is still required for major UI redesigns/layout concepts, significant renderer-pipeline or character-appearance changes, destructive/irreversible actions, work outside the numbered workload, and the separately preserved NPC loading candidate.
 - Do not accumulate completed milestones behind unrelated unfinished work. Synchronize to the latest verified shared `main` at safe release boundaries. Preserve all approved functionality and unreleased candidates.
 - After each verification or release boundary, update the Development Command Center, workload, regression record, handoff and verified completion count. Keep `Verified and Complete` status separate from implemented, awaiting approval, released and externally blocked states.
-- Deployment observation is non-blocking: after a pull request is merged, record commit SHA and CI/deploy run IDs, confirm both repository tips, record `deployed-pending-verification`, and immediately continue the next independent task. At a natural checkpoint, query run status with non-blocking `gh run view` and verify production after deployment succeeds. Do not wait with `gh run watch`. If a workflow fails, correct and verify it before releasing dependent work.
+- Deployment observation is non-blocking: after a merge request is merged, record the merge commit SHA and the `main` pipeline ID, confirm the GitLab `main` tip, record `deployed-pending-verification`, and immediately continue the next independent task. At a natural checkpoint, check the pipeline once without waiting (`glab ci get --branch main` or `glab api projects/ReturnOfReckoning%2FWebsite%2FKillboard/pipelines/<id>`) and verify production after the `deploy` job succeeds. Do not block on a live pipeline watch. If a pipeline fails, correct and verify it before releasing dependent work.
 
 ## Automated testing and upstream baseline
 
@@ -99,12 +108,12 @@ Path alias: `@/*` → `src/*` (see `tsconfig.json` and `vite.config.ts` `tsconfi
 - Run the complete `npm test` script before each release candidate and record its result in `RELEASE_SUMMARY.md` and the release verification record. It runs TypeScript, `vitest run`, the Vite production build and type-aware Oxlint.
 - Add coverage where applicable for filter/reset behavior, date ranges and time calculations, pagination/sorting, Guild Feud calculations, equipment statistics/set bonuses, dungeon/instance classification, API response/missing-data handling, and navigation/URL persistence.
 - Automated tests supplement rendered browser verification; they do not replace populated desktop, tablet and phone checks or normal-browser production verification when a release requires it.
-- Preserve merged upstream PRs #1084–#1092, including zero spacing between Warhammer-style tabs, daily peak-hour chart information, Vitest/Testing Library, refreshed generated GraphQL types, React Router 8 and dependency updates. Do not restore older styling/dependencies or stale generated types while releasing unrelated work.
+- Preserve the merged upstream changes, including zero spacing between Warhammer-style tabs, daily peak-hour chart information, Vitest/Testing Library, refreshed generated GraphQL types, React Router 8 and dependency updates. Do not restore older styling/dependencies or stale generated types while releasing unrelated work.
 
 ## Shared API request tracking
 
-- Use the GitHub issue tracker in `dalen/killboard` as the shared source of truth for API requests, server dependencies, bugs and feature requests. Keep `DALEN_API_REQUESTS.md` as the internal technical specification/history and link each published request to its issue. Keep `KILLBOARD_CORE_MASTER_WORKLOAD.json` and the Command Center authoritative for DEV-02 requirement status, assignments and coordination; do not substitute one tracker for another.
-- Before proposing an issue, reconcile the relevant workload/request against all existing open and closed GitHub issues and repository labels, then recheck production API support before publication when overlap is plausible. Link an existing issue when it already covers the same request; do not create duplicates, or edit/close another contributor's issue without authorization.
+- Use the GitLab issue tracker in `ReturnOfReckoning/Website/Killboard` as the shared source of truth for API requests, server dependencies, bugs and feature requests. Keep `DALEN_API_REQUESTS.md` as the internal technical specification/history and link each published request to its issue. Keep `KILLBOARD_CORE_MASTER_WORKLOAD.json` and the Command Center authoritative for DEV-02 requirement status, assignments and coordination; do not substitute one tracker for another.
+- Before proposing an issue, reconcile the relevant workload/request against all existing open and closed GitLab issues and project labels, then recheck production API support before publication when overlap is plausible. Link an existing issue when it already covers the same request; do not create duplicates, or edit/close another contributor's issue without authorization.
 - Prepare concrete issue drafts and proposed labels for Trevor's approval before publishing an issue or creating labels. An explicit approval of a draft authorizes only that draft and its stated labels.
 - Each API issue must state the player use case, minimum required data/fields, filters the existing or explicitly planned UI uses, bounded query/pagination or aggregation semantics where needed, and testable acceptance criteria. Keep public issue text contributor-focused; do not include internal agent coordination instructions, private assignment details or workload bookkeeping. Do not request speculative dimensions, redundant precomputation or server work the client can accurately and cheaply do.
 - Distinguish implemented and production-verified fields, partial existing contracts, merged upstream changes awaiting deployment, development-only fields and unfulfilled requests. A merge or schema field alone does not complete a workload requirement; verify production behavior before integrating or updating status.
@@ -113,7 +122,7 @@ Path alias: `@/*` → `src/*` (see `tsconfig.json` and `vite.config.ts` `tsconfi
 ## Cross-agent communication
 
 - DEV-03 independently owns Gear Preview. Do not interrupt, supervise, audit or routinely update that work. Contact DEV-03 only when newly verified API functionality directly unblocks a Gear Preview requirement, a genuine shared-code conflict needs resolution, a breaking API/dependency change affects Gear Preview, or DEV-03 requests help.
-- Send routine coordination and status directly to DEV-01. Do not send DEV-03 routine updates about upstream commits, documentation, checkpoints, PR status, CI or unrelated Killboard releases. Do not investigate DEV-03's authorization, release decisions, workload or progress.
+- Send routine coordination and status directly to DEV-01. Do not send DEV-03 routine updates about upstream commits, documentation, checkpoints, MR status, CI or unrelated Killboard releases. Do not investigate DEV-03's authorization, release decisions, workload or progress.
 - Keep development responsibilities separate and communicate only on a material dependency or explicit request. Do not initiate periodic synchronization or integration cycles without a concrete shared change.
 
 ## Small, frequent releases
@@ -319,7 +328,7 @@ For each significant recurring failure or important discovery, record a new less
 ## Current owner-authorized consolidation gate
 
 - The authorized objective is to consolidate the extracted WarTool renderer as the sole Gear Preview renderer in the restricted developer preview. Remove confirmed obsolete Gear Preview renderer selection, legacy-only controls and code only after dependency/reference checks. Keep shared Killboard features and any asset used outside Gear Preview.
-- This does not authorize a direct push to Dalen's main, public deployment, removing preview access restrictions, or deleting uncertain functionality. Prepare the restricted-preview PR and present its exact diff, tests and browser verification for owner review.
+- This does not authorize a direct push to Dalen's main, public deployment, removing preview access restrictions, or deleting uncertain functionality. Prepare the restricted-preview MR and present its exact diff, tests and browser verification for owner review.
 - Keep the existing unlisted/noindex Gear Preview route behavior intact; this client route has no authentication gate, so retain the repository/developer-preview access boundary and do not expose it to the general player population. Do not assume merged upstream API additions are available until the target schema/runtime confirms them.
 - Preserve Wholdar's state-mask technical research verbatim in WARTOOL_TECHNICAL_HANDOFF.md; treat the Knight 6009 explanation as a hypothesis until demonstrated. Validate mask extraction, state reconstruction, geometry ownership, shared texture canvases and underwear restoration before custom workarounds.
 - Do not repeat accepted appearance verification or generate appearance screenshots without a demonstrated defect. Use prior approved evidence and only test functionality affected by a code change.
