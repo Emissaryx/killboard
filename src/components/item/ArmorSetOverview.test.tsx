@@ -1,9 +1,19 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Career, EquipSlot, ItemRarity, Stat } from '@/__generated__/graphql';
 import { ARMOR_SET_OVERVIEW, ArmorSetOverview } from './ArmorSetOverview';
+
+vi.mock('@/data/armorSetVariants.json', () => ({
+  default: {
+    SWORD_MASTER: {
+      MALE: { '4008': 'sword-master/male/4008.png' },
+      FEMALE: { '4008': 'sword-master/female/4008.png' },
+    },
+    BLACK_ORC: { MALE: { '4492': 'black-orc/4492.png' } },
+  },
+}));
 
 const item = (
   id: string,
@@ -16,6 +26,9 @@ const item = (
   id,
   name,
   iconUrl: `${id}.png`,
+  modelId: id,
+  basePrimaryDye: null,
+  baseSecondaryDye: null,
   slot,
   rarity: ItemRarity.Rare,
   armor: 100,
@@ -37,6 +50,7 @@ const item = (
 // Apollo's cache asks for __typename, so the mocked response includes it.
 const result = {
   data: {
+    secondary: null,
     armorSets: [
       {
         __typename: 'ArmorSet',
@@ -116,7 +130,7 @@ const renderOverview = (career?: Career) =>
         {
           request: {
             query: ARMOR_SET_OVERVIEW,
-            variables: { career: Career.SwordMaster },
+            variables: { career: Career.SwordMaster, secondaryItem: '436440' },
           },
           result,
         },
@@ -129,6 +143,192 @@ const renderOverview = (career?: Career) =>
   );
 
 describe('ArmorSetOverview', () => {
+  it('switches both image sizes and falls back only to a matching hosted model', async () => {
+    renderOverview(Career.SwordMaster);
+    const controls = await screen.findByRole('group', {
+      name: 'Preview model',
+    });
+    const male = within(controls).getByRole('button', { name: 'Male' });
+    const female = within(controls).getByRole('button', { name: 'Female' });
+    expect(male).toHaveAttribute('aria-pressed', 'true');
+    const card = screen.getByText('Decimator').closest('article')!;
+    const image = () =>
+      within(card).getByAltText('Decimator armor preview for Swordmaster');
+    expect(image()).toHaveAttribute('loading', 'lazy');
+    fireEvent.error(image());
+    expect(image()).toHaveAttribute(
+      'src',
+      'https://images.returnofreckoning.com/killboard/armor-sets/sword-master/4008.png',
+    );
+    fireEvent.click(female);
+    expect(female).toHaveAttribute('aria-pressed', 'true');
+    expect(male).toHaveAttribute('aria-pressed', 'false');
+    const url =
+      'https://images.returnofreckoning.com/killboard/armor-sets/sword-master/female/4008.png';
+    expect(image()).toHaveAttribute('src', url);
+    fireEvent.load(image());
+    fireEvent.click(image());
+    expect(within(screen.getByRole('dialog')).getByRole('img')).toHaveAttribute(
+      'src',
+      url,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Close armor preview' }),
+    );
+    fireEvent.error(image());
+    expect(
+      screen.getByRole('img', {
+        name: 'Decimator armor preview for Swordmaster',
+      }),
+    ).toHaveTextContent('Rendered preview unavailable');
+  });
+  it.each([false, true])(
+    'keeps both Sovereign specializations distinct when Monarch is published: %s',
+    async (published) => {
+      const primary = {
+        __typename: 'ItemSet',
+        id: '4492',
+        name: "King's Ransom War Boyz' Kit",
+        level: 80,
+        items: [
+          item('435380', 'Sovereign Eadplate of da Warboss', EquipSlot.Helm, [
+            Career.BlackOrc,
+          ]),
+        ],
+        bonuses: [],
+      };
+      const secondary = {
+        ...primary,
+        id: '4684',
+        name: published
+          ? "Monarch War Boyz' Kit"
+          : "King's Bounty War Boyz' Kit",
+        items: [
+          item(
+            '436528',
+            `${published ? 'Monarch' : 'Sovereign'} Feetsplate of da Painboss`,
+            EquipSlot.Boots,
+            [Career.BlackOrc],
+            { armor: 245 },
+          ),
+        ],
+      };
+      const armorSets = [
+        { __typename: 'ArmorSet', id: '19', tier: 4, itemSets: [primary] },
+      ];
+      if (published)
+        armorSets.push({
+          __typename: 'ArmorSet',
+          id: '42',
+          tier: 4,
+          itemSets: [secondary],
+        });
+      render(
+        <MockedProvider
+          mocks={[
+            {
+              request: {
+                query: ARMOR_SET_OVERVIEW,
+                variables: { career: Career.BlackOrc, secondaryItem: '436528' },
+              },
+              result: {
+                data: {
+                  armorSets,
+                  secondary: {
+                    __typename: 'Item',
+                    id: '436528',
+                    itemSet: secondary,
+                  },
+                },
+              },
+            },
+          ]}
+        >
+          <MemoryRouter>
+            <ArmorSetOverview career={Career.BlackOrc} />
+          </MemoryRouter>
+        </MockedProvider>,
+      );
+      const cards = await screen.findAllByRole('article');
+      expect(cards).toHaveLength(2);
+      const main = screen.getByText('Main Sovereign').closest('article')!;
+      const off = screen
+        .getByText(published ? 'Monarch' : 'Off Sovereign (Monarch)')
+        .closest('article')!;
+      expect(main.id).toBe('set-4492');
+      expect(off.id).toBe('set-4684');
+      expect(within(off).getByRole('link')).toHaveAttribute(
+        'href',
+        '/item/436528',
+      );
+      expect(within(main).getByRole('link')).toHaveAttribute(
+        'href',
+        '/item/435380',
+      );
+      expect(within(off).getByRole('img')).toHaveAttribute(
+        'src',
+        within(main).getByRole('img').getAttribute('src'),
+      );
+      expect(within(off).getByRole('cell', { name: '245' })).toBeVisible();
+      expect(screen.queryByRole('group', { name: 'Preview model' })).toBeNull();
+    },
+  );
+
+  it('counts the selected cloak in the totals without hiding its alternative', async () => {
+    const set = {
+      __typename: 'ItemSet',
+      id: '3104',
+      name: 'Beastlord',
+      level: 40,
+      bonuses: [],
+      items: [
+        item('1981', 'Cloak', EquipSlot.Back, [Career.BlackOrc]),
+        item('1982', 'Mantle', EquipSlot.Back, [Career.BlackOrc], {
+          armor: 300,
+        }),
+      ],
+    };
+    render(
+      <MockedProvider
+        mocks={[
+          {
+            request: {
+              query: ARMOR_SET_OVERVIEW,
+              variables: { career: Career.BlackOrc, secondaryItem: '436528' },
+            },
+            result: {
+              data: {
+                armorSets: [
+                  {
+                    __typename: 'ArmorSet',
+                    id: '26',
+                    tier: 4,
+                    itemSets: [set],
+                  },
+                ],
+                secondary: null,
+              },
+            },
+          },
+        ]}
+      >
+        <MemoryRouter>
+          <ArmorSetOverview career={Career.BlackOrc} />
+        </MemoryRouter>
+      </MockedProvider>,
+    );
+    const cloak = await screen.findByRole('radio', {
+      name: 'Include Cloak in totals',
+    });
+    expect(cloak).toBeChecked();
+    const footer = screen.getByText('Total').closest('tr')!;
+    expect(within(footer).getByText('100')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'Include Mantle in totals' }),
+    );
+    expect(within(footer).getByText('300')).toBeVisible();
+    expect(cloak).not.toBeChecked();
+  });
   it('asks for a career before loading sets', () => {
     renderOverview();
     expect(
