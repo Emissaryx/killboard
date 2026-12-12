@@ -166,7 +166,13 @@
   },
   "searchBox": {
     "placeholder": "Search",
-    "submit": "Search"
+    "submit": "Search",
+    "scope": "Search in",
+    "scopes": {
+      "all": "Everything",
+      "players": "Players",
+      "guilds": "Guilds"
+    }
   },
   "global": {
     "errorMessage": {

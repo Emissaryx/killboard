@@ -8,7 +8,7 @@ import { Kill } from '@/pages/Kill';
 import { Guild } from '@/pages/Guild';
 import { GuildRegister } from '@/pages/GuildRegister';
 import { Search } from '@/pages/Search';
-import { SearchGuild } from '@/pages/SearchGuild';
+import { SearchGuildRedirect } from '@/pages/SearchGuild';
 import { PlayerFeudPage } from '@/pages/PlayerFeudPage';
 import { GuildFeudPage } from '@/pages/GuildFeudPage';
 import { GuildFeudStart } from '@/pages/GuildFeudStart';
@@ -172,7 +172,7 @@ const App = () => {
         <Route path="/quest/:id" element={<Quest />} />
 
         <Route path="/search/:query" element={<Search />} />
-        <Route path="/search/guild/:query" element={<SearchGuild />} />
+        <Route path="/search/guild/:query" element={<SearchGuildRedirect />} />
 
         <Route path="/scenario/:id" element={<Scenario tab="scoreboard" />} />
         <Route path="/scenario/:id/kills" element={<Scenario tab="kills" />} />

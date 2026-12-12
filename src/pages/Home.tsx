@@ -29,7 +29,7 @@ export const Home = ({
       )}
       {tab === 'players' && (
         <>
-          <SearchBox scope="players" />
+          <SearchBox />
           <div className="columns home-leaderboard-columns">
             <div className="column is-6">
               <MonthlyLeaderboard />
