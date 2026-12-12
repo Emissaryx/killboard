@@ -1,14 +1,14 @@
 import { gql } from '@apollo/client';
 import { skipToken, useLazyQuery, useQuery } from '@apollo/client/react';
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type {
   ArmorSetOverviewQuery,
   ArmorSetOverviewQueryVariables,
-  Career,
   FindArmorSetPreviewCharacterQuery,
 } from '@/__generated__/graphql';
+import { Career } from '@/__generated__/graphql';
 import { GoldPrice } from '@/components/GoldPrice';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { WarhammerFilterPanel } from '@/components/global/WarhammerFormControls';
@@ -18,12 +18,20 @@ import {
   type ArmorSetStatLine,
   type ArmorSetSummary,
   type ArmorSetTableLayout,
+  armorSetImages,
   armorSetTableColumnWidths,
   armorSetTableLayout,
   isPercentStat,
+  sumTotals,
   summarizeArmorSets,
 } from '@/components/armorSets/armorSetSummary';
-import armorSetPreviewImages from '@/data/armorSetPreviewImages.json';
+import armorSetVariants from '@/data/armorSetVariants.json';
+import originalImages from '@/data/armorSetPreviewImages.json';
+import originalGenders from '@/data/armorSetOriginalGenders.json';
+import {
+  sovereignSets,
+  withSecondarySovereign,
+} from '@/components/armorSets/sovereign';
 import { itemNameClass, statMultiplier } from '@/itemUtils';
 import { armourSetDisplayLabel } from '@/components/character/gearPreviewArmourSetLabel';
 import { armorSetGearPreviewUrl } from '@/components/armorSets/armorSetPreview';
@@ -31,56 +39,73 @@ import { playerAccessibleItemOffers } from '@/utils/publicItemCosts';
 import './ArmorSetOverview.scss';
 
 export const ARMOR_SET_OVERVIEW = gql`
-  query ArmorSetOverview($career: Career!) {
+  query ArmorSetOverview($career: Career!, $secondaryItem: ID!) {
     armorSets {
       id
       tier
       itemSets(usableByCareer: $career) {
+        ...GalleryItemSet
+      }
+    }
+    secondary: item(id: $secondaryItem) {
+      id
+      itemSet {
+        ...GalleryItemSet
+      }
+    }
+  }
+
+  fragment GalleryItemSet on ItemSet {
+    id
+    name
+    level
+    items {
+      id
+      name
+      modelId
+      basePrimaryDye {
         id
-        name
-        level
-        items {
-          id
-          name
-          iconUrl
-          slot
-          rarity
-          armor
-          levelRequirement
-          renownRankRequirement
-          careerRestriction
-          stats {
-            stat
-            value
-            percentage
-          }
-          soldByVendors(first: 2) {
-            nodes {
-              price
-              requiredItems {
-                count
-                item {
-                  id
-                  name
-                  iconUrl
-                }
-              }
+      }
+      baseSecondaryDye {
+        id
+      }
+      iconUrl
+      slot
+      rarity
+      armor
+      levelRequirement
+      renownRankRequirement
+      careerRestriction
+      stats {
+        stat
+        value
+        percentage
+      }
+      soldByVendors(first: 2) {
+        nodes {
+          price
+          requiredItems {
+            count
+            item {
+              id
+              name
+              iconUrl
             }
           }
         }
-        bonuses {
-          itemsRequired
-          bonus {
-            __typename
-            ... on ItemStat {
-              stat
-              value
-              percentage
-            }
-            ... on Ability {
-              description
-            }
-          }
+      }
+    }
+    bonuses {
+      itemsRequired
+      bonus {
+        __typename
+        ... on ItemStat {
+          stat
+          value
+          percentage
+        }
+        ... on Ability {
+          description
         }
       }
     }
@@ -89,9 +114,20 @@ export const ARMOR_SET_OVERVIEW = gql`
 
 // Keep the Gear Preview destination wired, but hidden until its public release is approved.
 const ARMOR_SET_GEAR_PREVIEW_PUBLIC_RELEASED = false;
-const ARMOR_SET_PREVIEW_IMAGES = armorSetPreviewImages as Partial<
-  Record<Career, Record<string, string>>
->;
+const singleModelCareers = new Set([
+  Career.Slayer,
+  Career.BlackOrc,
+  Career.Choppa,
+  Career.Shaman,
+  Career.SquigHerder,
+  Career.Chosen,
+  Career.Marauder,
+  Career.WitchElf,
+]);
+const variants: Record<
+  Career,
+  Partial<Record<'MALE' | 'FEMALE', Record<string, string>>>
+> = armorSetVariants;
 
 const FIND_ARMOR_SET_PREVIEW_CHARACTER = gql`
   query FindArmorSetPreviewCharacter($career: Career!) {
@@ -133,34 +169,50 @@ export const ArmorSetPreview = ({
   career,
   set,
   image,
+  fallback,
   pending,
   onPreview,
 }: {
   career: Career;
   set: Pick<ArmorSetSummary, 'name'>;
   image?: string;
+  fallback?: string;
   pending: boolean;
   onPreview: () => void;
 }): ReactElement => {
   const { t } = useTranslation('pages');
   const [expanded, setExpanded] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const closePreview = () => {
+    setExpanded(false);
+    opener.current?.focus();
+  };
+  useEffect(() => {
+    if (expanded) closeButton.current?.focus();
+  }, [expanded]);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
+  const source = useFallback ? fallback : image;
   useEffect(() => {
+    setExpanded(false);
     setImageLoaded(false);
     setImageFailed(false);
-  }, [image]);
+    setUseFallback(false);
+  }, [image, fallback]);
   const careerName = t(`enums:career.${career}`);
   const imageAlt = t('armorSets.previewImageAlt', {
-    set: armourSetDisplayLabel([set.name]),
+    set: set.name,
     career: careerName,
   });
 
   return (
     <aside className="armor-set-preview-column">
-      {image && !imageFailed ? (
+      {source && !imageFailed ? (
         <button
           className="armor-set-preview-image-button"
+          ref={opener}
           type="button"
           aria-label={t('armorSets.enlargePreview')}
           aria-busy={!imageLoaded}
@@ -175,12 +227,16 @@ export const ArmorSetPreview = ({
             )}
             <img
               className={imageLoaded ? 'is-loaded' : undefined}
-              src={image}
+              src={source}
               alt={imageAlt}
               loading="lazy"
               onLoad={() => setImageLoaded(true)}
               onError={() => {
                 setImageLoaded(false);
+                if (fallback && source !== fallback) {
+                  setUseFallback(true);
+                  return;
+                }
                 setImageFailed(true);
                 setExpanded(false);
               }}
@@ -210,28 +266,30 @@ export const ArmorSetPreview = ({
           {pending ? t('armorSets.previewingSet') : t('armorSets.previewSet')}
         </button>
       )}
-      {expanded && image && (
+      {expanded && source && (
         <div
           className="armor-set-preview-lightbox"
           role="dialog"
           aria-modal="true"
           aria-label={imageAlt}
           onClick={(event) => {
-            if (event.target === event.currentTarget) setExpanded(false);
+            if (event.target === event.currentTarget) closePreview();
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setExpanded(false);
+            if (event.key === 'Escape') closePreview();
+            if (event.key === 'Tab') event.preventDefault();
           }}
         >
           <button
             className="button is-small armor-set-preview-close"
+            ref={closeButton}
             type="button"
             aria-label={t('armorSets.closePreview')}
-            onClick={() => setExpanded(false)}
+            onClick={closePreview}
           >
             ×
           </button>
-          <img src={image} alt={imageAlt} />
+          <img src={source} alt={imageAlt} />
         </div>
       )}
     </aside>
@@ -267,34 +325,66 @@ const CostCell = ({
 
 const ArmorSetTable = ({
   career,
-  set,
+  set: summary,
+  image,
+  fallback,
   layout,
   pending,
   onPreview,
 }: {
   career: Career;
   set: ArmorSetSummary;
+  image?: string;
+  fallback?: string;
   layout: ArmorSetTableLayout;
   pending: boolean;
   onPreview: () => void;
 }): ReactElement => {
   const { t } = useTranslation(['pages', 'enums']);
   const { statColumns, showRenown, showArmor, showOther, showCost } = layout;
+  const [backId, setBackId] = useState<string>();
+  const { backOptions } = summary;
+  const selected =
+    backOptions.find((piece) => piece.id === backId) ?? backOptions[0];
+  const set =
+    selected && selected !== backOptions[0]
+      ? {
+          ...summary,
+          totals: sumTotals(
+            summary.pieces.filter(
+              (piece) => !backOptions.includes(piece) || piece === selected,
+            ),
+            summary.statColumns,
+          ),
+        }
+      : summary;
   const columnWidths = armorSetTableColumnWidths(layout);
+  const { main, off } = sovereignSets[career];
+  let title = armourSetDisplayLabel([set.name]);
+  if (set.id === main) title = t('pages:armorSets.mainSovereign');
+  if (set.id === off) {
+    const renamed = [set.name, ...set.pieces.map((piece) => piece.name)].some(
+      (name) => /^Monarch\b/i.test(name),
+    );
+    title = renamed
+      ? t('pages:armorSets.monarch')
+      : t('pages:armorSets.offSovereign');
+  }
 
   return (
     <article className="armor-set" id={`set-${set.id}`}>
       <div className="armor-set-preview-layout">
         <ArmorSetPreview
           career={career}
-          set={set}
-          image={ARMOR_SET_PREVIEW_IMAGES[career]?.[set.id]}
+          set={{ name: title }}
+          image={image}
+          fallback={fallback}
           pending={pending}
           onPreview={onPreview}
         />
         <div className="armor-set-details">
           <header className="armor-set-header">
-            <h3>{armourSetDisplayLabel([set.name])}</h3>
+            <h3>{title}</h3>
             <span className="armor-set-meta">
               {t('pages:armorSets.setLevel', { level: set.level })}
               {' · '}
@@ -306,9 +396,14 @@ const ArmorSetTable = ({
                   rank: set.renownRankRequirement,
                 })}`}
               {' · '}
-              {t('pages:armorSets.pieceCount', { count: set.pieces.length })}
+              {t('pages:armorSets.pieceCount', {
+                count: set.pieces.length - Math.max(0, backOptions.length - 1),
+              })}
             </span>
           </header>
+          {backOptions.length > 1 && (
+            <p className="armor-set-muted">{t('pages:armorSets.chooseBack')}</p>
+          )}
           <div className="table-container">
             <table className="table is-narrow is-fullwidth armor-set-table">
               <colgroup>
@@ -366,6 +461,18 @@ const ArmorSetTable = ({
                   return (
                     <tr key={piece.id}>
                       <td>
+                        {backOptions.length > 1 &&
+                          backOptions.includes(piece) && (
+                            <input
+                              type="radio"
+                              name={`back-${set.id}`}
+                              checked={selected === piece}
+                              aria-label={t('pages:armorSets.includeBack', {
+                                name: piece.name,
+                              })}
+                              onChange={() => setBackId(piece.id)}
+                            />
+                          )}
                         <ItemPopupTrigger
                           itemId={piece.id}
                           placement="right-start"
@@ -540,7 +647,7 @@ export const ArmorSetOverview = ({
     ARMOR_SET_OVERVIEW,
     career
       ? {
-          variables: { career },
+          variables: { career, secondaryItem: sovereignSets[career].item },
           // Some vendor offers need items the API can't resolve; keep the
           // partial data and only report a failure when nothing loaded.
           errorPolicy: 'all',
@@ -554,6 +661,7 @@ export const ArmorSetOverview = ({
     );
   const [previewingSetId, setPreviewingSetId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState(false);
+  const [gender, setGender] = useState<'MALE' | 'FEMALE'>('MALE');
   const { hash } = useLocation();
   // Tier links can be shared, but the sections only exist once data has loaded.
   useEffect(() => {
@@ -561,9 +669,19 @@ export const ArmorSetOverview = ({
       document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [loading, hash]);
   const tiers =
-    career && data ? summarizeArmorSets(data.armorSets, career) : [];
+    career && data
+      ? summarizeArmorSets(
+          withSecondarySovereign(
+            data.armorSets,
+            career,
+            data.secondary?.itemSet,
+          ),
+          career,
+        )
+      : [];
   // One shared column layout keeps every set's table aligned on the page.
-  const layout = armorSetTableLayout(tiers.flatMap(({ sets }) => sets));
+  const allSets = tiers.flatMap(({ sets }) => sets);
+  const layout = armorSetTableLayout(allSets);
   const previewSet = async (set: ArmorSetSummary) => {
     if (!career) return;
     setPreviewingSetId(set.id);
@@ -601,17 +719,62 @@ export const ArmorSetOverview = ({
     return <p className="armor-set-muted">{t('pages:armorSets.noSets')}</p>;
   }
 
+  const available = variants[career];
+  const selectedGender = available[gender]
+    ? gender
+    : available.MALE
+      ? 'MALE'
+      : 'FEMALE';
+  const images = armorSetImages(allSets, career, available[selectedGender]);
+  const fallbacks =
+    originalGenders[career] === selectedGender
+      ? armorSetImages(allSets, career, originalImages[career])
+      : undefined;
   return (
     <div className="armor-sets-overview">
       {tiers.length > 1 && (
-        <nav className="armor-sets-tier-nav">
-          {tiers.map(({ tier, sets }) => (
-            <a key={tier} href={`#tier-${tier}`}>
-              {t('pages:armorSets.tier', { tier })}
-              <span>{sets.length}</span>
-            </a>
-          ))}
-        </nav>
+        <div className="armor-set-controls">
+          <nav className="armor-sets-tier-nav">
+            {tiers.map(({ tier, sets }) => (
+              <a key={tier} href={`#tier-${tier}`}>
+                {t('pages:armorSets.tier', { tier })}
+                <span>{sets.length}</span>
+              </a>
+            ))}
+          </nav>
+          {!singleModelCareers.has(career) && (
+            <div
+              className="armor-set-gender"
+              role="group"
+              aria-label={t('pages:armorSets.previewGender')}
+            >
+              {(['MALE', 'FEMALE'] as const).map((model) => (
+                <button
+                  key={model}
+                  type="button"
+                  disabled={!available[model]}
+                  title={
+                    available[model]
+                      ? undefined
+                      : t('pages:armorSets.previewImageUnavailable')
+                  }
+                  aria-pressed={selectedGender === model}
+                  onClick={() => setGender(model)}
+                >
+                  <i
+                    aria-hidden="true"
+                    className={
+                      model === 'MALE' ? 'fas fa-mars' : 'fas fa-venus'
+                    }
+                  />
+                  {model === 'MALE'
+                    ? t('pages:armorSets.male')
+                    : t('pages:armorSets.female')}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
       {previewError && (
         <p className="help is-danger" role="alert">
@@ -629,6 +792,8 @@ export const ArmorSetOverview = ({
               career={career}
               key={set.id}
               set={set}
+              image={images.get(set.id) ?? fallbacks?.get(set.id)}
+              fallback={fallbacks?.get(set.id)}
               layout={layout}
               pending={
                 previewingSetId === set.id || previewCharacterSearch.loading

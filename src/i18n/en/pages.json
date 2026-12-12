@@ -863,10 +863,18 @@
     "questGiver": "Quest giver"
   },
   "armorSets": {
+    "mainSovereign": "Main Sovereign",
+    "previewGender": "Preview model",
+    "male": "Male",
+    "female": "Female",
+    "offSovereign": "Off Sovereign (Monarch)",
+    "monarch": "Monarch",
     "selectCareerPrompt": "Choose a career to see its armor sets by tier.",
     "previewImageAlt": "{{set}} armor preview for {{career}}",
     "previewImageLoading": "Loading armor preview…",
     "previewImageUnavailable": "Rendered preview unavailable",
+    "chooseBack": "Choose one cloak for the stat and cost totals.",
+    "includeBack": "Include {{name}} in totals",
     "enlargePreview": "Enlarge rendered armor preview",
     "closePreview": "Close armor preview",
     "previewSet": "Preview Set",
