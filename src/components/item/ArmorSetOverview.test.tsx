@@ -429,7 +429,10 @@ describe('ArmorSetOverview', () => {
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(['Obliterator']);
-    expect(within(tierTwo).getByText('Obliterator Taen')).toBeInTheDocument();
+    const setPiece = within(tierTwo).getByText('Obliterator Taen');
+    expect(setPiece).toBeInTheDocument();
+    expect(setPiece).toHaveClass('item-name-item-set');
+    expect(setPiece).not.toHaveClass('item-name-rare');
     expect(
       within(tierTwo).getByText('2 pieces', { exact: false }),
     ).toBeTruthy();
