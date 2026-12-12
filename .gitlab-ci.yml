@@ -2,15 +2,18 @@
 #
 #   validate — every merge request and every push to main: format check,
 #              `npm test` (typecheck, Vitest, Vite build, oxlint) and a check
-#              that src/__generated__ matches the live GraphQL schema. The same
-#              checks the GitHub Actions CI workflow ran.
+#              that src/__generated__ matches the live GraphQL schema.
 #   deploy   — main only: publishes the build/ directory that validate already
 #              produced to Netlify, like Tools/wartool2 does. SPA routing comes
 #              from public/_redirects (`/* /index.html 200`).
+#   preview  — merge requests only: publishes the same build/ to a Netlify
+#              preview at https://mr-<iid>--<site>.netlify.app. The MR page links
+#              to it through the review/mr-<iid> environment ("View app").
 #
 # Project CI/CD variables this needs (Settings → CI/CD → Variables):
-#   NETLIFY_AUTH_TOKEN — Netlify personal access token. Protected + masked.
-#   NETLIFY_SITE_ID    — the Netlify site's API ID. Protected.
+#   NETLIFY_AUTH_TOKEN — Netlify personal access token. Masked. Not protected,
+#                        so that merge request pipelines can deploy previews.
+#   NETLIFY_SITE_ID    — the Netlify site's API ID. Not protected.
 
 default:
   image: node:22
@@ -70,3 +73,26 @@ deploy:
     - test -n "$NETLIFY_AUTH_TOKEN" || { echo "NETLIFY_AUTH_TOKEN is not set"; exit 1; }
     - test -n "$NETLIFY_SITE_ID" || { echo "NETLIFY_SITE_ID is not set"; exit 1; }
     - npx --yes netlify-cli@27 deploy --prod --no-build --dir build --site "$NETLIFY_SITE_ID" --message "${CI_COMMIT_SHORT_SHA} ${CI_COMMIT_TITLE}"
+
+preview:
+  stage: deploy
+  needs:
+    - validate
+  resource_group: preview-mr-$CI_MERGE_REQUEST_IID
+  environment:
+    name: review/mr-$CI_MERGE_REQUEST_IID
+    url: $PREVIEW_URL
+    auto_stop_in: 2 weeks
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - test -n "$NETLIFY_AUTH_TOKEN" || { echo "NETLIFY_AUTH_TOKEN is not set"; exit 1; }
+    - test -n "$NETLIFY_SITE_ID" || { echo "NETLIFY_SITE_ID is not set"; exit 1; }
+    - npx --yes netlify-cli@27 deploy --no-build --dir build --site "$NETLIFY_SITE_ID" --alias "mr-$CI_MERGE_REQUEST_IID" --message "!${CI_MERGE_REQUEST_IID} ${CI_COMMIT_SHORT_SHA} ${CI_COMMIT_TITLE}" --json > netlify.json
+    # The alias URL stays the same for every push to the MR, unlike the
+    # per-deploy URL, so the environment link keeps working.
+    - echo "PREVIEW_URL=https://mr-${CI_MERGE_REQUEST_IID}--$(node -p "require('./netlify.json').site_name").netlify.app" > preview.env
+    - cat preview.env
+  artifacts:
+    reports:
+      dotenv: preview.env
