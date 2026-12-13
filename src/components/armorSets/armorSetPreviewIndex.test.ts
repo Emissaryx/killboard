@@ -6,6 +6,50 @@ import { sovereignSets } from './sovereign';
 import catalogueGaps from '../../../public/armor-set-previews/catalogue-gaps.json';
 
 describe('armor set preview index', () => {
+  it('covers the expanded hosted gender catalogue and preserves restricted careers', () => {
+    const singleModel = new Set<Career>([
+      Career.Slayer,
+      Career.BlackOrc,
+      Career.Choppa,
+      Career.Shaman,
+      Career.SquigHerder,
+      Career.Chosen,
+      Career.Marauder,
+      Career.WitchElf,
+    ]);
+    expect(Object.keys(variants).toSorted()).toEqual(
+      Object.values(Career).toSorted(),
+    );
+    let entries = 0;
+    let dualGenderCareers = 0;
+    for (const career of Object.values(Career)) {
+      const genders = variants[career] as Partial<
+        Record<'MALE' | 'FEMALE', Record<string, string>>
+      >;
+      expect(Object.keys(genders).toSorted()).toEqual(
+        (singleModel.has(career)
+          ? [career === Career.WitchElf ? 'FEMALE' : 'MALE']
+          : ['MALE', 'FEMALE']
+        ).toSorted() as ('MALE' | 'FEMALE')[],
+      );
+      if (Object.keys(genders).length === 2) dualGenderCareers += 1;
+      const { main, off } = sovereignSets[career];
+      expect(genders.MALE?.[main] ?? genders.FEMALE?.[main]).toBeTruthy();
+      for (const [gender, images] of Object.entries(genders)) {
+        expect(Object.keys(images)).toHaveLength(
+          career === Career.Zealot && gender === 'FEMALE' ? 38 : 39,
+        );
+        expect(images[off]).toBe(images[main]);
+        for (const path of Object.values(images)) {
+          expect(path).toMatch(/^[a-z-]+\/(male\/|female\/)?\d+\.png$/);
+          entries += 1;
+        }
+      }
+    }
+    expect(dualGenderCareers).toBe(16);
+    expect(entries).toBe(1559);
+  });
+
   it('resolves only career-relative hosted paths and shares specialization artwork', () => {
     for (const career of Object.values(Career)) {
       const { main, off } = sovereignSets[career];
