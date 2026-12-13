@@ -68,6 +68,27 @@ describe('SearchBox explicit submission', () => {
     );
   });
 
+  it('reports submitted searches to analytics', async () => {
+    const gtag = vi.fn();
+    globalThis.gtag = gtag;
+    try {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <SearchBox />
+        </MemoryRouter>,
+      );
+      await user.type(screen.getByRole('searchbox'), '  Sacellum ');
+      await user.keyboard('{Enter}');
+      expect(gtag).toHaveBeenCalledWith('event', 'search', {
+        search_term: 'Sacellum',
+        search_scope: 'all',
+      });
+    } finally {
+      globalThis.gtag = undefined;
+    }
+  });
+
   it('keeps the shown type when searching again from the search page', () => {
     render(
       <MemoryRouter initialEntries={['/search/Goblin?scope=guilds']}>

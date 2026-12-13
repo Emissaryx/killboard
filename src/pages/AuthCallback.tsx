@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { SignInError, beginSignIn, completeSignIn } from '@/auth/auth';
 import { WarhammerPanel } from '@/components/global/WarhammerPanel';
+import { trackLogin } from '@/analytics';
 
 // Where WarAccounts sends the user back after signing in.
 export const AuthCallback = (): ReactElement => {
@@ -18,6 +19,7 @@ export const AuthCallback = (): ReactElement => {
     )
       .then((returnTo) => {
         if (active) {
+          trackLogin();
           void navigate(returnTo, { replace: true });
         }
       })

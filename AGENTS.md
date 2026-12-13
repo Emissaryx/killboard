@@ -45,7 +45,7 @@ Path alias: `@/*` → `src/*` (see `tsconfig.json` and `vite.config.ts` `tsconfi
 
 **i18n.** `react-i18next` configured in `src/i18n/config.ts`, with English resources in `src/i18n/en/{common,components,enums,pages}.json`. Use `useTranslation()` in components rather than inline strings.
 
-**Analytics.** `src/App.tsx` declares a global `gtag` and fires `pageview` events on every `useLocation` change. The `gtag` script itself is injected elsewhere (likely `index.html`); the code is a no-op if `globalThis.gtag` is missing.
+**Analytics.** GA4 (`G-QJ9VX08435`) loads from `index.html` with `send_page_view: false` (and `debug_mode` on localhost). `src/analytics.ts` holds every event helper; all are no-ops without `globalThis.gtag`. `src/App.tsx` sends one `page_view` per navigation with the matched route pattern as `page_title` (e.g. `/character/:id/kills`) and its first segment as `content_group`, so reports group pages by type. Other events: `search` (SearchBox), `login`/`logout`, `share` (Tome of War), `filter_reset` (`WarhammerResetFilters`), `exception` for failed API requests (an Apollo `ErrorLink` in `src/index.tsx`), and the `signed_in` user property. Enhanced Measurement's history-based page views must stay off in the GA web stream, or in-app navigations count twice. Add new events as helpers in `src/analytics.ts`.
 
 ## Code conventions
 

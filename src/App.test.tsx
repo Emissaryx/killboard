@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetPageViewTracking } from './analytics';
 import App from './App';
 
 vi.mock('@/components/global/MainNav', () => ({ MainNav: () => null }));
@@ -100,5 +101,29 @@ describe('character routes', () => {
       'data-tab',
       tab,
     );
+  });
+});
+
+describe('page views', () => {
+  beforeEach(() => resetPageViewTracking());
+  afterEach(() => {
+    globalThis.gtag = undefined;
+    resetPageViewTracking();
+  });
+
+  it('names the matched route, once per navigation', () => {
+    const gtag = vi.fn();
+    globalThis.gtag = gtag;
+    render(
+      <MemoryRouter initialEntries={['/character/1655455']}>
+        <App />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Kills' }));
+
+    const titles = gtag.mock.calls
+      .filter((call) => call[0] === 'event' && call[1] === 'page_view')
+      .map((call) => (call[2] as { page_title: string }).page_title);
+    expect(titles).toEqual(['/character/:id', '/character/:id/kills']);
   });
 });

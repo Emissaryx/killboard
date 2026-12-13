@@ -72,4 +72,4 @@ The path alias `@/*` maps to `src/*` (see `tsconfig.json`).
 
 - This project was migrated from Create React App to Vite.
 - There is no backend in this repository — all data comes from the public RoR GraphQL API.
-- Page views are sent to Google Analytics via `gtag` if the script is present on the page.
+- Page views and a few interaction events (search, sign-in, sharing, filter resets, failed API requests) are sent to Google Analytics via `gtag`, if the script is present on the page. See `src/analytics.ts`.

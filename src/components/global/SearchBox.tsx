@@ -2,6 +2,7 @@ import type { FormEvent, ReactElement } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
+import { trackSearch } from '@/analytics';
 import { WarhammerSelect } from '@/components/global/WarhammerFormControls';
 import {
   SEARCH_SCOPES,
@@ -52,6 +53,7 @@ export const SearchBox = ({
     if (!normalized) {
       return;
     }
+    trackSearch(normalized, nextScope);
     void navigate(searchPath(normalized, nextScope), {
       state: { focusSearch: true },
     });
