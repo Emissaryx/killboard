@@ -1,4 +1,10 @@
-import { Route, Routes, useLocation } from 'react-router';
+import {
+  Route,
+  Routes,
+  createRoutesFromChildren,
+  matchRoutes,
+  useLocation,
+} from 'react-router';
 
 import './i18n/config';
 import React from 'react';
@@ -48,26 +54,172 @@ import { MyItems } from '@/pages/MyItems';
 import { AuthCallback } from '@/pages/AuthCallback';
 import { MainNav } from '@/components/global/MainNav';
 import { RedirectKeepingSearch } from '@/components/global/RedirectKeepingSearch';
+import { trackPageView } from '@/analytics';
 const GearPreviewPage = React.lazy(() =>
   import('@/pages/GearPreviewPage').then((module) => ({
     default: module.GearPreviewPage,
   })),
 );
 
-// Extend the Window interface to include gtag
-declare global {
-  var gtag: (...args: any[]) => void;
-}
+// Every route, kept apart from <Routes> so page views can name the pattern
+// they matched.
+const appRoutes = (
+  <>
+    <Route path="/" element={<Home tab="players" />} />
+    <Route path="/guilds" element={<Home tab="guilds" />} />
+    <Route path="/guild-feud" element={<GuildFeudStart />} />
+    <Route path="/guild-register" element={<GuildRegister />} />
+    <Route path="/scenarios" element={<Home tab="scenarios" />} />
+    <Route path="/kill/:id" element={<Kill />} />
+    <Route path="/kills" element={<Kills />} />
+    <Route path="/zone-comparison" element={<ZoneComparison />} />
+    <Route path="/activity" element={<Activity />} />
+    <Route path="/profile" element={<MyCharacters />} />
+    <Route path="/profile/items" element={<MyItems />} />
+    <Route path="/profile/:id" element={<MyCharacter tab="items" />} />
+    <Route path="/profile/:id/quests" element={<MyCharacter tab="quests" />} />
+    <Route
+      path="/profile/:id/influence"
+      element={<MyCharacter tab="influence" />}
+    />
+    <Route path="/profile/:id/tome" element={<MyCharacter tab="tome" />} />
+    <Route path="/profile/year-in-review" element={<MyYearInReview />} />
+    <Route
+      path="/profile/year-in-review/:position"
+      element={<MyYearInReview />}
+    />
+    <Route path="/auth/callback" element={<AuthCallback />} />
+    <Route path="/character/:id" element={<Character tab="armory" />} />
+    <Route path="/character/:id/kills" element={<Character tab="kills" />} />
+    <Route
+      path="/character/:id/scenarios"
+      element={<Character tab="scenarios" />}
+    />
+    <Route
+      path="/character/:id/skirmishes"
+      element={<Character tab="skirmishes" />}
+    />
+    <Route path="/character/:id/armory" element={<Character tab="armory" />} />
+    <Route
+      path="/character/:id/gear-preview"
+      element={
+        <React.Suspense fallback={<progress className="progress" />}>
+          <GearPreviewPage />
+        </React.Suspense>
+      }
+    />
+    <Route
+      path="/character/:playerId1/feud/:playerId2"
+      element={<PlayerFeudPage />}
+    />
 
-// Send page views to google analytics
+    <Route path="/creatures" element={<Creatures />} />
+    <Route path="/creature/:id" element={<Creature />} />
+    <Route path="/creature/:id/quests" element={<Creature tab="quests" />} />
+    <Route
+      path="/creature/:id/vendorItems"
+      element={<Creature tab="vendorItems" />}
+    />
+    <Route path="/creature/:id/zone/:zoneId" element={<Creature />} />
+
+    <Route path="/gameobject/:id" element={<GameObject />} />
+    <Route path="/gameobject/:id/quests" element={<GameObject />} />
+    <Route path="/gameobject/:id/zone/:zoneId" element={<GameObject />} />
+
+    <Route path="/guild/:id" element={<Guild tab="overview" />} />
+    <Route path="/guild/:id/kills" element={<Guild tab="kills" />} />
+    <Route path="/guild/:id/members" element={<Guild tab="members" />} />
+    <Route path="/guild/:id/scenarios" element={<Guild tab="scenarios" />} />
+    <Route path="/guild/:id/skirmishes" element={<Guild tab="skirmishes" />} />
+    <Route path="/guild/:guildId1/feud/:guildId2" element={<GuildFeudPage />} />
+
+    <Route path="/quests" element={<Quests />} />
+    <Route path="/quest/:id" element={<Quest />} />
+
+    <Route path="/search/:query" element={<Search />} />
+    <Route path="/search/guild/:query" element={<SearchGuildRedirect />} />
+
+    <Route path="/scenario/:id" element={<Scenario tab="scoreboard" />} />
+    <Route path="/scenario/:id/kills" element={<Scenario tab="kills" />} />
+    <Route
+      path="/scenario/:id/skirmishes"
+      element={<Scenario tab="skirmishes" />}
+    />
+    <Route path="/scenario/:id/map" element={<Scenario tab="map" />} />
+    <Route path="/skirmishes" element={<Home tab="skirmishes" />} />
+    <Route path="/skirmish/:id" element={<Skirmish tab="scoreboard" />} />
+    <Route path="/skirmish/:id/kills" element={<Skirmish tab="kills" />} />
+    <Route
+      path="/skirmish/:id/damage/:characterId"
+      element={<Skirmish tab="characterDamage" />}
+    />
+    <Route path="/skirmish/:id/damage" element={<Skirmish tab="damage" />} />
+    <Route path="/zone_heatmap/:id" element={<ZoneMap />} />
+    <Route path="/zones" element={<Zones />} />
+    <Route path="/zone/:id" element={<Zone />} />
+
+    <Route path="/items" element={<Items />} />
+    <Route path="/items/armor-sets" element={<Items armorSets />} />
+    <Route path="/equipment" element={<RedirectKeepingSearch to="/items" />} />
+    <Route
+      path="/equipment/armor-sets"
+      element={<RedirectKeepingSearch to="/items/armor-sets" />}
+    />
+    <Route path="/item-compare" element={<ItemCompare />} />
+    <Route path="/gameobjects" element={<GameObjects />} />
+    <Route path="/item/:id" element={<Item tab="vendors" />} />
+    <Route path="/item/:id/purchase" element={<Item tab="purchase" />} />
+    <Route path="/item/:id/quests" element={<Item tab="quests" />} />
+    <Route
+      path="/item/:id/drops/creatures"
+      element={<Item tab="creatures" />}
+    />
+    <Route
+      path="/item/:id/drops/objects"
+      element={<Item tab="gameObjects" />}
+    />
+    <Route path="/item/:id/chapters" element={<Item tab="chapters" />} />
+
+    <Route path="/instance-runs" element={<InstanceRuns />} />
+    <Route path="/instance-run/:id" element={<InstanceRun />} />
+    <Route
+      path="/instance-run/:instanceRunId/:id"
+      element={<InstanceEncounterRun />}
+    />
+
+    <Route path="/instances" element={<Instances />} />
+    <Route path="/events" element={<Events />} />
+    <Route path="/instance/:id" element={<Instance />} />
+    <Route path="/instance-statistics/:id" element={<InstanceStatistics />} />
+
+    <Route path="/storylines" element={<Storylines />} />
+    <Route path="/storylines/:id" element={<Storyline />} />
+    <Route path="/storylines/:storylineId/:id" element={<StorylineEntry />} />
+    <Route
+      path="/storylines/:storylineId/:storylineEntryId/:id"
+      element={<StorylineActivity />}
+    />
+
+    <Route path="/ranked-leaderboard" element={<RankedLeaderboard />} />
+  </>
+);
+
+const routeObjects = createRoutesFromChildren(appRoutes);
+
+/** The pattern of the deepest route matching a path, e.g. `/kill/:id`. */
+const routePatternFor = (pathname: string): string => {
+  const matches = matchRoutes(routeObjects, pathname);
+  const path = matches?.at(-1)?.route.path;
+  return path ?? '(not found)';
+};
+
+// Sends a page view to Google Analytics on every navigation.
 const usePageViews = () => {
   const location = useLocation();
   React.useEffect(() => {
-    if (globalThis.gtag == null) {
-      return;
-    }
-    globalThis.gtag('event', 'pageview', {
-      page_location: location.pathname,
+    trackPageView({
+      key: location.key,
+      routePattern: routePatternFor(location.pathname),
     });
   }, [location]);
 };
@@ -78,177 +230,7 @@ const App = () => {
   return (
     <>
       <MainNav />
-      <Routes>
-        <Route path="/" element={<Home tab="players" />} />
-        <Route path="/guilds" element={<Home tab="guilds" />} />
-        <Route path="/guild-feud" element={<GuildFeudStart />} />
-        <Route path="/guild-register" element={<GuildRegister />} />
-        <Route path="/scenarios" element={<Home tab="scenarios" />} />
-        <Route path="/kill/:id" element={<Kill />} />
-        <Route path="/kills" element={<Kills />} />
-        <Route path="/zone-comparison" element={<ZoneComparison />} />
-        <Route path="/activity" element={<Activity />} />
-        <Route path="/profile" element={<MyCharacters />} />
-        <Route path="/profile/items" element={<MyItems />} />
-        <Route path="/profile/:id" element={<MyCharacter tab="items" />} />
-        <Route
-          path="/profile/:id/quests"
-          element={<MyCharacter tab="quests" />}
-        />
-        <Route
-          path="/profile/:id/influence"
-          element={<MyCharacter tab="influence" />}
-        />
-        <Route path="/profile/:id/tome" element={<MyCharacter tab="tome" />} />
-        <Route path="/profile/year-in-review" element={<MyYearInReview />} />
-        <Route
-          path="/profile/year-in-review/:position"
-          element={<MyYearInReview />}
-        />
-        <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/character/:id" element={<Character tab="armory" />} />
-        <Route
-          path="/character/:id/kills"
-          element={<Character tab="kills" />}
-        />
-        <Route
-          path="/character/:id/scenarios"
-          element={<Character tab="scenarios" />}
-        />
-        <Route
-          path="/character/:id/skirmishes"
-          element={<Character tab="skirmishes" />}
-        />
-        <Route
-          path="/character/:id/armory"
-          element={<Character tab="armory" />}
-        />
-        <Route
-          path="/character/:id/gear-preview"
-          element={
-            <React.Suspense fallback={<progress className="progress" />}>
-              <GearPreviewPage />
-            </React.Suspense>
-          }
-        />
-        <Route
-          path="/character/:playerId1/feud/:playerId2"
-          element={<PlayerFeudPage />}
-        />
-
-        <Route path="/creatures" element={<Creatures />} />
-        <Route path="/creature/:id" element={<Creature />} />
-        <Route
-          path="/creature/:id/quests"
-          element={<Creature tab="quests" />}
-        />
-        <Route
-          path="/creature/:id/vendorItems"
-          element={<Creature tab="vendorItems" />}
-        />
-        <Route path="/creature/:id/zone/:zoneId" element={<Creature />} />
-
-        <Route path="/gameobject/:id" element={<GameObject />} />
-        <Route path="/gameobject/:id/quests" element={<GameObject />} />
-        <Route path="/gameobject/:id/zone/:zoneId" element={<GameObject />} />
-
-        <Route path="/guild/:id" element={<Guild tab="overview" />} />
-        <Route path="/guild/:id/kills" element={<Guild tab="kills" />} />
-        <Route path="/guild/:id/members" element={<Guild tab="members" />} />
-        <Route
-          path="/guild/:id/scenarios"
-          element={<Guild tab="scenarios" />}
-        />
-        <Route
-          path="/guild/:id/skirmishes"
-          element={<Guild tab="skirmishes" />}
-        />
-        <Route
-          path="/guild/:guildId1/feud/:guildId2"
-          element={<GuildFeudPage />}
-        />
-
-        <Route path="/quests" element={<Quests />} />
-        <Route path="/quest/:id" element={<Quest />} />
-
-        <Route path="/search/:query" element={<Search />} />
-        <Route path="/search/guild/:query" element={<SearchGuildRedirect />} />
-
-        <Route path="/scenario/:id" element={<Scenario tab="scoreboard" />} />
-        <Route path="/scenario/:id/kills" element={<Scenario tab="kills" />} />
-        <Route
-          path="/scenario/:id/skirmishes"
-          element={<Scenario tab="skirmishes" />}
-        />
-        <Route path="/scenario/:id/map" element={<Scenario tab="map" />} />
-        <Route path="/skirmishes" element={<Home tab="skirmishes" />} />
-        <Route path="/skirmish/:id" element={<Skirmish tab="scoreboard" />} />
-        <Route path="/skirmish/:id/kills" element={<Skirmish tab="kills" />} />
-        <Route
-          path="/skirmish/:id/damage/:characterId"
-          element={<Skirmish tab="characterDamage" />}
-        />
-        <Route
-          path="/skirmish/:id/damage"
-          element={<Skirmish tab="damage" />}
-        />
-        <Route path="/zone_heatmap/:id" element={<ZoneMap />} />
-        <Route path="/zones" element={<Zones />} />
-        <Route path="/zone/:id" element={<Zone />} />
-
-        <Route path="/items" element={<Items />} />
-        <Route path="/items/armor-sets" element={<Items armorSets />} />
-        <Route
-          path="/equipment"
-          element={<RedirectKeepingSearch to="/items" />}
-        />
-        <Route
-          path="/equipment/armor-sets"
-          element={<RedirectKeepingSearch to="/items/armor-sets" />}
-        />
-        <Route path="/item-compare" element={<ItemCompare />} />
-        <Route path="/gameobjects" element={<GameObjects />} />
-        <Route path="/item/:id" element={<Item tab="vendors" />} />
-        <Route path="/item/:id/purchase" element={<Item tab="purchase" />} />
-        <Route path="/item/:id/quests" element={<Item tab="quests" />} />
-        <Route
-          path="/item/:id/drops/creatures"
-          element={<Item tab="creatures" />}
-        />
-        <Route
-          path="/item/:id/drops/objects"
-          element={<Item tab="gameObjects" />}
-        />
-        <Route path="/item/:id/chapters" element={<Item tab="chapters" />} />
-
-        <Route path="/instance-runs" element={<InstanceRuns />} />
-        <Route path="/instance-run/:id" element={<InstanceRun />} />
-        <Route
-          path="/instance-run/:instanceRunId/:id"
-          element={<InstanceEncounterRun />}
-        />
-
-        <Route path="/instances" element={<Instances />} />
-        <Route path="/events" element={<Events />} />
-        <Route path="/instance/:id" element={<Instance />} />
-        <Route
-          path="/instance-statistics/:id"
-          element={<InstanceStatistics />}
-        />
-
-        <Route path="/storylines" element={<Storylines />} />
-        <Route path="/storylines/:id" element={<Storyline />} />
-        <Route
-          path="/storylines/:storylineId/:id"
-          element={<StorylineEntry />}
-        />
-        <Route
-          path="/storylines/:storylineId/:storylineEntryId/:id"
-          element={<StorylineActivity />}
-        />
-
-        <Route path="/ranked-leaderboard" element={<RankedLeaderboard />} />
-      </Routes>
+      <Routes>{appRoutes}</Routes>
     </>
   );
 };

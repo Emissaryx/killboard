@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackFilterReset } from '@/analytics';
 import { WarhammerScrollPane } from '@/components/global/WarhammerScrollPane';
 import './WarhammerFormControls.scss';
 
@@ -46,7 +47,10 @@ export const WarhammerResetFilters = ({
       className="button is-small"
       type="button"
       disabled={disabled}
-      onClick={onClick}
+      onClick={() => {
+        trackFilterReset();
+        onClick();
+      }}
     >
       {t('resetFilters')}
     </button>

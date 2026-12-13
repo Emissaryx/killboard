@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import type { GetMyCharactersQuery } from '@/__generated__/graphql';
+import { trackLogout } from '@/analytics';
 import { isAuthError, useSignedInQuery } from '@/auth/useSignedInQuery';
 import { CareerIcon } from '@/components/CareerIcon';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
@@ -78,6 +79,7 @@ export const MyCharacters = (): ReactElement => {
     useSignedInQuery<GetMyCharactersQuery>(MY_CHARACTERS);
 
   const handleSignOut = () => {
+    trackLogout();
     signOut();
     client.cache.evict({ fieldName: 'me' });
     client.cache.gc();
