@@ -477,7 +477,12 @@ const ArmorSetTable = ({
                             className="armor-set-piece"
                           >
                             <img src={piece.iconUrl} alt="" loading="lazy" />
-                            <span className={itemNameClass(piece)}>
+                            <span
+                              className={itemNameClass({
+                                ...piece,
+                                itemSet: set.id,
+                              })}
+                            >
                               {piece.name}
                             </span>
                           </Link>
