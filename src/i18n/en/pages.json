@@ -309,6 +309,12 @@
   },
   "cloakGallery": {
     "title": "Cloak Gallery",
+    "origin": "Origin",
+    "all": "All",
+    "chosen": "{{count}} chosen",
+    "done": "Done",
+    "search": "Search cloaks",
+    "dyeable": "Dyeable",
     "sortBy": "Sort by",
     "sort": {
       "nameAsc": "Name (A–Z)",

@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
+  WarhammerCheckbox,
   WarhammerFilterPanel,
   WarhammerSelect,
+  WarhammerTextInput,
 } from '@/components/global/WarhammerFormControls';
 import {
   Career,
@@ -72,14 +74,7 @@ const CLOAK_SOURCES = gql`
             name
             raceRestriction
             careerRestriction
-            type {
-              isTome
-              isRvR
-              isPlayerKill
-            }
             starterCreatures {
-              id
-              name
               realm
             }
           }
@@ -99,33 +94,14 @@ const CLOAK_SOURCES = gql`
             }
           }
         }
-        soldByVendors(first: 3) {
+        soldByVendors(first: 1) {
           totalCount
-          nodes {
-            creatures {
-              id
-              name
-              realm
-              spawns {
-                id
-              }
-            }
-          }
         }
-        dropsFromCreatures(first: 2) {
+        dropsFromCreatures(first: 1) {
           totalCount
-          nodes {
-            id
-            name
-            realm
-          }
         }
-        dropsFromGameObjects(first: 2) {
+        dropsFromGameObjects(first: 1) {
           totalCount
-          nodes {
-            id
-            name
-          }
         }
       }
     }
@@ -286,7 +262,9 @@ type CloakVendor = {
   spawns: Array<{ id: string }>;
 };
 const cloakQuestEligibility = (
-  quest: CloakQuest,
+  quest: Pick<CloakQuest, 'raceRestriction' | 'careerRestriction'> & {
+    starterCreatures: Pick<CloakQuest['starterCreatures'][number], 'realm'>[];
+  },
   race: Race,
   career: Career,
   realm: Realm,
@@ -359,7 +337,16 @@ const cloakAppearanceKey = (item: CloakItem) =>
     : `model:${item.modelId}:dye:${item.dyeable}:primary:${item.basePrimaryDye?.id ?? 'none'}:secondary:${item.baseSecondaryDye?.id ?? 'none'}`;
 const uniqueCloakAppearanceCount = (items: CloakItem[]) =>
   new Set(items.map(cloakAppearanceKey)).size;
+const originLabels: Record<string, string> = {
+  'eastern-wyvern-le': 'Eastern Wyvern LE',
+  'goldtooth-s-great-feast': "Goldtooth's Great Feast",
+  'twilight-s-tide': "Twilight's Tide",
+  'return-of-reckoning-anniversary': 'Return of Reckoning Anniversary',
+  'return-of-reckoning-10th-anniversary':
+    'Return of Reckoning 10th Anniversary',
+};
 const formatCatalogueOrigin = (origin: string) =>
+  originLabels[origin] ??
   origin
     .split(/[-_\s]+/)
     .filter(Boolean)
@@ -413,11 +400,9 @@ type CloakVendorListResult = {
 
 const CloakVendorDetails = ({
   itemId,
-  previewVendors,
   selectedRealm,
 }: {
   itemId: string;
-  previewVendors: CloakVendor[];
   selectedRealm: Realm;
 }) => {
   const client = useApolloClient();
@@ -477,7 +462,7 @@ const CloakVendorDetails = ({
             vendor.realm === Realm.Neutral ||
             vendor.realm == null,
         )
-      : previewVendors;
+      : [];
     const grouped = new Map<string, CloakVendor[]>();
     for (const vendor of candidates) {
       const key = vendor.name.trim().toLocaleLowerCase();
@@ -486,7 +471,7 @@ const CloakVendorDetails = ({
     return [...grouped.values()].map((aliases) =>
       vendorCreatureWithRecordedLocation(aliases)!,
     );
-  }, [previewVendors, selectedRealm, vendorRecords]);
+  }, [selectedRealm, vendorRecords]);
   const vendorCount = vendorRecords == null ? null : shownVendors.length;
   return (
     <details
@@ -826,19 +811,103 @@ const CloakAcquisitionSummary = ({
   );
 };
 
+// Keep Try On hidden until Gear Preview is public.
+const showTryOn = false;
+
 const CloakGallery = () => {
   const { t } = useTranslation('pages');
   const client = useApolloClient();
-  const [race, setRace] = useState<Race>(Race.Orc);
-  const [gender, setGender] = useState<Gender>(Gender.Male);
+  const [initial] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const body = params.get('rg') ?? 'orm';
+    const match = Object.entries(bodyCodeByRaceGender).find(
+      ([, code]) => code === body,
+    );
+    const [race, gender] = match?.[0].split(':') ?? [
+      body === 'cwm' ? Race.Chaos : Race.Orc,
+      Gender.Male,
+    ];
+    const valid = new Set(
+      cloakGalleryReferenceScope.bodies.orm.map((entry) => entry.origin),
+    );
+    const origins = (params.get('origin') ?? '')
+      .split(',')
+      .filter((value) => valid.has(value));
+    return {
+      params,
+      body,
+      race: race as Race,
+      gender: gender as Gender,
+      origins,
+    };
+  });
+  const [race, setRace] = useState(initial.race);
+  const [gender, setGender] = useState(initial.gender);
   const [chaosBodyGroup, setChaosBodyGroup] = useState<
     'chosen-marauder' | 'zealot-magus'
-  >('zealot-magus');
-  const [search, setSearch] = useState('');
-  const [dyeableOnly, setDyeableOnly] = useState(false);
-  const [origin, setOrigin] = useState('All');
-  const [sort, setSort] = useState<CloakGallerySort>('name-asc');
-  const [featuredCloak, setFeaturedCloak] = useState('');
+  >(initial.body === 'cwm' ? 'chosen-marauder' : 'zealot-magus');
+  const [search, setSearch] = useState(initial.params.get('q') ?? '');
+  const [dyeableOnly, setDyeableOnly] = useState(
+    initial.params.get('dyeable') === '1',
+  );
+  const [origins, setOrigins] = useState(new Set(initial.origins));
+  const [sort, setSort] = useState<CloakGallerySort>(() => {
+    const value = initial.params.get('sort');
+    return value === 'name-desc' ||
+      value === 'source' ||
+      value === 'rarity-desc' ||
+      value === 'rarity-asc' ||
+      value === 'dyeable-first'
+      ? value
+      : 'name-asc';
+  });
+  const [showChoices, setShowChoices] = useState(false);
+  const [sticky, setSticky] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const originPanel = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closeOrigins = () => {
+    setExpanded(false);
+    trigger.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    const panel = originPanel.current;
+    if (!panel) return;
+    const navbar = document.querySelector('.navbar.is-fixed-top');
+    const updateSticky = () => {
+      const pastPanel =
+        panel.getBoundingClientRect().bottom <=
+        (navbar?.getBoundingClientRect().bottom ?? 0);
+      setSticky(pastPanel);
+      if (!pastPanel) setExpanded(false);
+    };
+    updateSticky();
+    window.addEventListener('scroll', updateSticky, { passive: true });
+    window.addEventListener('resize', updateSticky);
+    return () => {
+      window.removeEventListener('scroll', updateSticky);
+      window.removeEventListener('resize', updateSticky);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const dismiss = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !picker.current?.contains(event.target)
+      )
+        setExpanded(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [expanded]);
   const [renderImages, setRenderImages] = useState<
     Record<string, CloakAppearanceImages>
   >({});
@@ -912,7 +981,10 @@ const CloakGallery = () => {
         for (const entry of manifest.items)
           images[`${entry.body}|${entry.modelId}`] = {
             worn: new URL(entry.worn, CLOAK_GALLERY_IMAGE_BASE).toString(),
-            isolated: new URL(entry.isolated, CLOAK_GALLERY_IMAGE_BASE).toString(),
+            isolated: new URL(
+              entry.isolated,
+              CLOAK_GALLERY_IMAGE_BASE,
+            ).toString(),
           };
         setRenderImages(images);
       })
@@ -940,6 +1012,23 @@ const CloakGallery = () => {
     race === Race.Chaos && chaosBodyGroup === 'chosen-marauder'
       ? 'cwm'
       : (bodyCodeByRaceGender[`${race}:${gender}`] ?? 'orm');
+  // Keep the filters shareable without recording a page view for each keystroke.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('source');
+    const filters = {
+      rg: selectedBody,
+      origin: [...origins].join(','),
+      q: search,
+      dyeable: dyeableOnly ? '1' : '',
+      sort: sort === 'name-asc' ? '' : sort,
+    };
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, '', url);
+  }, [selectedBody, origins, search, dyeableOnly, sort]);
   const curatedBodyEntries = cloakGalleryReferenceScope.bodies[selectedBody];
   const curatedItemIds = useMemo(
     () => curatedBodyEntries.map(({ itemId }) => itemId),
@@ -1010,43 +1099,57 @@ const CloakGallery = () => {
     selectedBody,
   ]);
   const catalogueReady = catalogueCompleteFor === selectedBody;
-  const itemIds = useMemo(() => items.map(({ id }) => id), [items]);
-  const itemIdsKey = itemIds.join(',');
+  // The approved body scope is available before the first catalogue page.
+  // Fetch only unseen IDs, independently of catalogue pagination.
+  const [failedSources, setFailedSources] = useState(new Set<string>());
+  const [retrySources, setRetrySources] = useState(0);
   useEffect(() => {
-    const pendingIds = itemIds.filter(
+    const pending = curatedItemIds.filter(
       (id) => !requestedSourceIds.current.has(id),
     );
-    if (!pendingIds.length) return;
-    const batches = Array.from(
-      { length: Math.ceil(pendingIds.length / 20) },
-      (_, index) => pendingIds.slice(index * 20, (index + 1) * 20),
-    );
-    for (const id of pendingIds) requestedSourceIds.current.add(id);
-    void Promise.all(
-      batches.map((batch) =>
-        client.query<
-          CloakGallerySourcesQuery,
-          CloakGallerySourcesQueryVariables
-        >({
-          query: CLOAK_SOURCES,
-          variables: { itemIds: batch, first: batch.length },
-          fetchPolicy: 'cache-first',
-        }),
-      ),
-    )
-      .then((results) => {
-        const sources = results.flatMap(
-          (result) => result.data?.items?.nodes ?? [],
-        );
-        setSourcesById((current) => ({
-          ...current,
-          ...Object.fromEntries(sources.map((source) => [source.id, source])),
-        }));
-      })
-      .catch(() => {
-        for (const id of pendingIds) requestedSourceIds.current.delete(id);
-      });
-  }, [client, itemIdsKey]);
+    // Larger batches can exceed the API field cost limit.
+    const batchSize = 20;
+    const timers: number[] = [];
+    for (let offset = 0; offset < pending.length; offset += batchSize) {
+      const batch = pending.slice(offset, offset + batchSize);
+      timers.push(
+        window.setTimeout(
+          () => {
+            for (const id of batch) requestedSourceIds.current.add(id);
+            void client
+              .query<
+                CloakGallerySourcesQuery,
+                CloakGallerySourcesQueryVariables
+              >({
+                query: CLOAK_SOURCES,
+                variables: { itemIds: batch, first: batch.length },
+                fetchPolicy: 'cache-first',
+              })
+              .then(({ data: result }) => {
+                const records = Object.fromEntries(
+                  (result?.items?.nodes ?? []).map((source) => [
+                    source.id,
+                    source,
+                  ]),
+                );
+                setSourcesById((current) => ({ ...current, ...records }));
+                return batch.filter((id) => !records[id]);
+              })
+              .catch(() => batch)
+              .then((missing) => {
+                if (!missing.length) return;
+                for (const id of missing) requestedSourceIds.current.delete(id);
+                setFailedSources(
+                  (current) => new Set([...current, ...missing]),
+                );
+              });
+          },
+          (offset / batchSize) * 250,
+        ),
+      );
+    }
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [client, curatedItemIds, retrySources]);
   const sourceById = new Map(Object.entries(sourcesById));
   const renderKey = (item: CloakItem) =>
     item.modelId == null
@@ -1194,31 +1297,38 @@ const CloakGallery = () => {
     ].sort((a, b) => a.localeCompare(b));
   };
 
-  const eligibleVendors = (
-    item: CloakItem,
-    sources = sourceById.get(item.id),
-  ) => {
-    const candidates = (sources?.soldByVendors?.nodes ?? []).flatMap((offer) =>
-      (offer.creatures ?? []).filter(
-        (creature): creature is CloakVendor =>
-          creature.realm === Realm.Neutral ||
-          creature.realm === selectedRealm ||
-          creature.realm == null,
-      ),
-    );
-    const byName = new Map<string, CloakVendor[]>();
-    for (const creature of candidates) {
-      const key = creature.name.trim().toLocaleLowerCase();
-      byName.set(key, [...(byName.get(key) ?? []), creature]);
-    }
-    return [...byName.values()].map((aliases) => ({
-      ...vendorCreatureWithRecordedLocation(aliases)!,
-      eligibilityUnknown: aliases.every((creature) => creature.realm == null),
-    }));
-  };
   const renderAcquisitionDetails = (item: CloakItem) => {
     const sources = sourceById.get(item.id);
-    if (!sources) return <p>Loading sources…</p>;
+    if (!sources)
+      return (
+        <>
+          <CloakAcquisitionSummary sources={acquisitionSourcesByItem(item)} />
+          {failedSources.has(item.id) ? (
+            <p>
+              Sources unavailable.{' '}
+              <button
+                type="button"
+                className="button is-small"
+                onClick={() => {
+                  setFailedSources(
+                    (current) =>
+                      new Set(
+                        [...current].filter(
+                          (id) => !curatedItemIds.includes(id),
+                        ),
+                      ),
+                  );
+                  setRetrySources((value) => value + 1);
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          ) : (
+            <p>Loading sources…</p>
+          )}
+        </>
+      );
     const questCount = sources.rewardedFromQuests?.totalCount ?? 0;
     const creatureDropCount = sources.dropsFromCreatures?.totalCount ?? 0;
     const gameObjectDropCount = sources.dropsFromGameObjects?.totalCount ?? 0;
@@ -1243,41 +1353,23 @@ const CloakGallery = () => {
           />
         )}
         {vendorCount > 0 && (
-          <CloakVendorDetails
-            itemId={item.id}
-            previewVendors={eligibleVendors(item, sources)}
-            selectedRealm={selectedRealm}
-          />
+          <CloakVendorDetails itemId={item.id} selectedRealm={selectedRealm} />
         )}
       </>
     );
   };
 
+  const originById = new Map(
+    curatedBodyEntries.map((entry) => [entry.itemId, entry.origin]),
+  );
+  const matchesOrigin = (item: CloakItem) =>
+    !origins.size || origins.has(originById.get(item.id) ?? 'other');
   const catalogueItems = items.filter((item) => {
     const nameMatches = item.name
       .toLocaleLowerCase()
       .includes(search.trim().toLocaleLowerCase());
     return nameMatches && (!dyeableOnly || item.dyeable);
   });
-  const originOptions = useMemo(() => {
-    const values = catalogueItems.flatMap((item) => originByItem(item));
-    return ['All', ...new Set(values).values()].sort((a, b) =>
-      a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b),
-    );
-  }, [catalogueItems, sourcesById]);
-
-  const originOptionsWithCounts = [
-    {
-      value: 'All',
-      label: `All · ${uniqueCloakAppearanceCount(catalogueItems)}`,
-    },
-    ...originOptions
-      .filter((value) => value !== 'All')
-      .map((value) => ({
-        value,
-        label: `${value} · ${uniqueCloakAppearanceCount(catalogueItems.filter((item) => originByItem(item).includes(value)))}`,
-      })),
-  ];
   const sortOptions: WarhammerOption[] = [
     { value: 'name-asc', label: t('cloakGallery.sort.nameAsc') },
     { value: 'name-desc', label: t('cloakGallery.sort.nameDesc') },
@@ -1287,14 +1379,63 @@ const CloakGallery = () => {
     { value: 'dyeable-first', label: t('cloakGallery.sort.dyeableFirst') },
   ];
 
-  const visibleItems = catalogueItems.filter(
-    (item) => origin === 'All' || originByItem(item).includes(origin),
+  const visibleItems = catalogueItems.filter(matchesOrigin);
+  const counts = new Map<string, Set<string>>();
+  for (const entry of curatedBodyEntries) counts.set(entry.origin, new Set());
+  for (const item of catalogueItems)
+    counts
+      .get(originById.get(item.id) ?? 'other')
+      ?.add(cloakAppearanceKey(item));
+  const toggleOrigin = (slug: string) => {
+    setOrigins((current) => {
+      const next = new Set(current);
+      if (!slug) next.clear();
+      else if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+  const originSummary =
+    origins.size === 0
+      ? t('cloakGallery.all')
+      : origins.size === 1
+        ? formatCatalogueOrigin([...origins][0])
+        : t('cloakGallery.chosen', { count: origins.size });
+  const originButtons = (
+    <div
+      className="item-finder-slot-presets cloak-gallery-page__origins"
+      role="group"
+      aria-label={t('cloakGallery.origin')}
+    >
+      {[
+        '',
+        ...[...counts.keys()].sort(
+          (a, b) =>
+            Number(a === 'other') - Number(b === 'other') || a.localeCompare(b),
+        ),
+      ].map((slug) => {
+        const active = slug ? origins.has(slug) : !origins.size;
+        return (
+          <button
+            type="button"
+            key={slug}
+            className={`button is-small${active ? ' is-active' : ''}`}
+            aria-pressed={active}
+            onClick={() => toggleOrigin(slug)}
+          >
+            {slug ? formatCatalogueOrigin(slug) : t('cloakGallery.all')}
+            <span className="cloak-gallery-page__count">
+              {catalogueReady
+                ? slug
+                  ? counts.get(slug)?.size
+                  : uniqueCloakAppearanceCount(catalogueItems)
+                : '…'}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
-
-  const featured =
-    visibleItems.find((item) => item.id === featuredCloak) ??
-    visibleItems.find((item) => renderImages[renderKey(item)]?.worn) ??
-    visibleItems[0];
   const appearanceGroups = new Map<string, CloakGalleryCard>();
   for (const item of visibleItems) {
     const appearanceKey = cloakAppearanceKey(item);
@@ -1348,11 +1489,9 @@ const CloakGallery = () => {
   const cardsByOrigin = new Map<string, CloakGalleryCard[]>();
   const cards = [...appearanceGroups.values()];
   const displayedAppearanceCount = new Set(cards.map((card) => card.key)).size;
-  for (const card of cards) {
-    card.origins = [...new Set(card.identicalItems.flatMap(originByItem))];
-  }
   if (sort === 'source') {
     for (const card of cards) {
+      card.origins = [...new Set(card.identicalItems.flatMap(originByItem))];
       for (const group of card.origins.length ? card.origins : ['Other']) {
         cardsByOrigin.set(group, [...(cardsByOrigin.get(group) ?? []), card]);
       }
@@ -1463,67 +1602,91 @@ const CloakGallery = () => {
           </div>
         </fieldset>
       </WarhammerFilterPanel>
-      <section
-        className="cloak-gallery-page__featured"
-        aria-label="Featured cloak"
-      >
-        {featured && (
-          <article>
-            <div>
-              <p className="has-text-grey">Featured cloak</p>
-              <h2 className="title is-4">{featured.name}</h2>
-              {renderAcquisitionDetails(featured)}
-              <Link
-                to={`/character/645193/gear-preview#gearpreview=animate=0&career=${sampleCareer}&gender=${genderIndex}&item_BACK=${featured.id}`}
-              >
-                Try on
-              </Link>
-            </div>
-            <CloakRenderImage
-              item={featured}
-              image={renderImages[renderKey(featured)]?.worn}
-              isolatedImage={renderImages[renderKey(featured)]?.isolated}
-            />
-          </article>
-        )}
-      </section>
-
+      <div ref={originPanel}>
+        <WarhammerFilterPanel>
+          <button
+            type="button"
+            className="warhammer-select-trigger cloak-gallery-page__heading"
+            aria-expanded={showChoices}
+            aria-controls="cloak-gallery-choices"
+            onClick={() => setShowChoices(!showChoices)}
+          >
+            <span className="warhammer-select-value">
+              {t('cloakGallery.origin')} · {originSummary}
+            </span>
+            <span className="warhammer-select-arrow" aria-hidden="true" />
+          </button>
+          <div id="cloak-gallery-choices" hidden={!showChoices}>
+            {originButtons}
+          </div>
+        </WarhammerFilterPanel>
+      </div>
       <WarhammerFilterPanel className="cloak-gallery-page__filters">
         <div className="cloak-gallery-page__filter-row">
-          <WarhammerSelect
-            id="cloak-gallery-origin"
-            label="Acquisition Source"
-            value={origin}
-            options={originOptionsWithCounts}
-            onChange={setOrigin}
-            layout="inline"
+          <WarhammerTextInput
+            id="cloak-gallery-search"
+            label={t('cloakGallery.search')}
+            type="search"
+            value={search}
+            onChange={setSearch}
           />
+          {sticky && (
+            <div
+              ref={picker}
+              className="warhammer-form-field"
+              onKeyDown={(event) => {
+                if (expanded && event.key === 'Escape') closeOrigins();
+              }}
+            >
+              <label
+                className="warhammer-form-label"
+                htmlFor="cloak-origin-toggle"
+              >
+                {t('cloakGallery.origin')}
+              </label>
+              <button
+                id="cloak-origin-toggle"
+                type="button"
+                ref={trigger}
+                className="warhammer-select-trigger"
+                aria-expanded={expanded}
+                aria-controls={expanded ? 'cloak-origin-options' : undefined}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <span className="warhammer-select-value">{originSummary}</span>
+                <span className="warhammer-select-arrow" aria-hidden="true" />
+              </button>
+              {expanded && (
+                <div
+                  id="cloak-origin-options"
+                  className="warhammer-filter-panel cloak-gallery-page__popover"
+                >
+                  {originButtons}
+                  <button
+                    type="button"
+                    className="button is-small"
+                    onClick={closeOrigins}
+                  >
+                    {t('cloakGallery.done')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           <WarhammerSelect
             id="cloak-gallery-sort"
             label={t('cloakGallery.sortBy')}
             value={sort}
             options={sortOptions}
             onChange={(value) => setSort(value as CloakGallerySort)}
-            layout="inline"
           />
-          <label className="label" htmlFor="cloak-gallery-search">
-            Search cloaks
-          </label>
-          <input
-            className="input"
-            id="cloak-gallery-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={dyeableOnly}
-              onChange={(event) => setDyeableOnly(event.target.checked)}
-            />{' '}
-            Dyeable
-          </label>
+          <WarhammerCheckbox
+            id="cloak-gallery-dyeable"
+            checked={dyeableOnly}
+            onChange={setDyeableOnly}
+          >
+            {t('cloakGallery.dyeable')}
+          </WarhammerCheckbox>
         </div>
       </WarhammerFilterPanel>
 
@@ -1564,26 +1727,14 @@ const CloakGallery = () => {
                     );
                     const previewItem = matchingRenderedItem ?? item;
                     return (
-                      <article
-                        key={card.key}
-                        className={
-                          featured?.id === item.id ? 'is-featured' : ''
-                        }
-                      >
-                        <button
-                          type="button"
-                          className="cloak-gallery-page__image-button"
-                          aria-label={`Feature ${item.name}`}
-                          onClick={() => setFeaturedCloak(item.id)}
-                        >
-                          <CloakRenderImage
-                            item={previewItem}
-                            image={renderImages[renderKey(previewItem)]?.worn}
-                            isolatedImage={
-                              renderImages[renderKey(previewItem)]?.isolated
-                            }
-                          />
-                        </button>
+                      <article key={card.key}>
+                        <CloakRenderImage
+                          item={previewItem}
+                          image={renderImages[renderKey(previewItem)]?.worn}
+                          isolatedImage={
+                            renderImages[renderKey(previewItem)]?.isolated
+                          }
+                        />
                         <h3 className={itemNameClass(item)}>{item.name}</h3>
                         {renderAcquisitionDetails(item)}
                         {card.identicalItems.length > 1 && (
@@ -1615,11 +1766,13 @@ const CloakGallery = () => {
                             Dyeable
                           </span>
                         )}
-                        <Link
-                          to={`/character/645193/gear-preview#gearpreview=animate=0&career=${sampleCareer}&gender=${genderIndex}&item_BACK=${item.id}`}
-                        >
-                          Try on
-                        </Link>
+                        {showTryOn && (
+                          <Link
+                            to={`/character/645193/gear-preview#gearpreview=animate=0&career=${sampleCareer}&gender=${genderIndex}&item_BACK=${item.id}`}
+                          >
+                            Try on
+                          </Link>
+                        )}
                       </article>
                     );
                   })}
@@ -1641,7 +1794,11 @@ const CloakRenderImage = ({
   image?: string;
   isolatedImage?: string;
 }) => (
-  <figure className="cloak-gallery-page__render">
+  <figure
+    className="cloak-gallery-page__render"
+    tabIndex={0}
+    aria-label={item.name}
+  >
     {image ? (
       <>
         <img

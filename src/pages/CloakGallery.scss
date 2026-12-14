@@ -79,63 +79,87 @@
   color: var(--text-color, #e0e0e0);
 }
 
-.cloak-gallery-page__featured {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color, #363636);
-  background: var(--background-color, #171717);
+.cloak-gallery-page__origins.item-finder-slot-presets {
+  margin: 0;
+  .button {
+    max-width: 100%;
+    height: auto;
+    min-height: 2rem;
+    white-space: normal;
+  }
+  .button[aria-pressed='true'] {
+    filter: brightness(1.25);
+    &::before {
+      content: '✓';
+      margin-right: 0.3rem;
+    }
+  }
 }
 
-.cloak-gallery-page__featured article {
-  display: contents;
+.cloak-gallery-page__count {
+  margin-left: 0.45rem;
+  padding-left: 0.45rem;
+  border-left: 1px solid rgba(191, 160, 96, 0.42);
+  font-variant-numeric: tabular-nums;
 }
 
-.cloak-gallery-page__featured > article > div {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.cloak-gallery-page__featured .cloak-gallery-page__render {
-  grid-column: 2;
-  grid-row: 1;
-  width: 100%;
-  height: 11rem;
-  aspect-ratio: auto;
-}
-
-.cloak-gallery-page__filters {
-  margin-bottom: 0.75rem;
-  padding: 0.65rem 0.75rem;
+.cloak-gallery-page__filters.warhammer-filter-panel {
+  position: sticky;
+  top: var(--bulma-navbar-height, 41px);
+  z-index: 4;
+  background-color: #111;
 }
 
 .cloak-gallery-page__filter-row {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.6rem 1rem;
+  gap: 0.45rem 0.8rem;
+  .warhammer-form-field {
+    flex: 1 1 10rem;
+  }
+  .warhammer-checkbox {
+    min-height: 32px;
+  }
 }
 
-.cloak-gallery-page__filter-row .warhammer-select {
-  min-width: min(22rem, 100%);
+.cloak-gallery-page__popover.warhammer-filter-panel {
+  position: absolute;
+  inset: 100% -4px auto;
+  max-height: min(60dvh, calc(100dvh - 14rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: #111;
+  > button {
+    display: block;
+    margin: 0.5rem 0 0 auto;
+  }
 }
 
-.cloak-gallery-page__filter-row > .label {
-  margin-bottom: 0;
+@media (max-width: 760px) {
+  .cloak-gallery-page__filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cloak-gallery-page__origins.item-finder-slot-presets .button {
+    min-height: 2.4rem;
+  }
 }
 
-.cloak-gallery-page__filter-row > .input {
-  width: min(24rem, 100%);
+.cloak-gallery-page__heading.warhammer-select-trigger {
+  width: fit-content;
+  max-width: 100%;
+  gap: 0.6rem;
 }
 
-.cloak-gallery-page__filter-row > .checkbox {
-  padding: 0.5rem 0;
+#cloak-gallery-choices {
+  padding-top: 0.45rem;
 }
 
 .cloak-gallery-page__groups {
+  align-content: start;
+  overflow-anchor: none;
+  min-height: calc(100dvh - 7rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
@@ -173,18 +197,6 @@
   align-items: stretch;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--border-color, #363636);
-}
-
-.cloak-gallery-page__image-button {
-  width: 100%;
-  padding: 0;
-  border: 1px solid var(--border-color, #414141);
-  background: #171717;
-  cursor: pointer;
-}
-
-.cloak-gallery-page__image-button .cloak-gallery-page__render {
-  border: 0;
 }
 
 .cloak-gallery-page__grid article h3 {
@@ -286,14 +298,12 @@
 }
 
 .cloak-gallery-page__render:hover .cloak-gallery-page__isolated-image,
-.cloak-gallery-page__image-button:focus-visible
-  .cloak-gallery-page__isolated-image {
+.cloak-gallery-page__render:focus-visible .cloak-gallery-page__isolated-image {
   opacity: 1;
 }
 
 .cloak-gallery-page__render:hover .cloak-gallery-page__worn-image,
-.cloak-gallery-page__image-button:focus-visible
-  .cloak-gallery-page__worn-image {
+.cloak-gallery-page__render:focus-visible .cloak-gallery-page__worn-image {
   opacity: 0;
 }
 
@@ -309,33 +319,18 @@
   display: none;
 }
 
-.cloak-gallery-page__featured > article > div > a,
 .cloak-gallery-page__grid article > a {
   align-self: flex-start;
   margin-top: 0.35rem;
 }
 
 @media (max-width: 760px) {
-  .cloak-gallery-page__featured {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cloak-gallery-page__featured > article > div,
-  .cloak-gallery-page__featured .cloak-gallery-page__render {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
   .cloak-gallery-page__groups {
     grid-template-columns: 1fr;
   }
 
   .cloak-gallery-page__grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cloak-gallery-page__featured .cloak-gallery-page__render {
-    height: 10rem;
   }
 }
 
