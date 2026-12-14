@@ -1,0 +1,347 @@
+.cloak-gallery-page {
+  margin-bottom: 3rem;
+}
+
+.cloak-gallery-page__eligibility {
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.cloak-gallery-page__eligibility fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  border: 0;
+}
+
+.cloak-gallery-page__eligibility legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.45rem;
+  color: var(--text-color-muted, #9ba6bd);
+  font-size: 0.8rem;
+}
+
+.cloak-gallery-page__race-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.cloak-gallery-page__race-picker button {
+  display: grid;
+  width: 3.4rem;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem;
+  border: 1px solid transparent;
+  color: var(--text-color, #e0e0e0);
+  background: transparent;
+  cursor: pointer;
+}
+
+.cloak-gallery-page__race-picker button img {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.cloak-gallery-page__race-picker button span {
+  font-size: 0.65rem;
+}
+
+.cloak-gallery-page__race-picker button.is-selected {
+  border-color: var(--war-gold, #e7c45a);
+  box-shadow: 0 0 5px #e7c45a88;
+}
+
+.cloak-gallery-page__gender {
+  margin: 0;
+}
+
+.cloak-gallery-page__chaos-bodies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cloak-gallery-page__chaos-bodies button {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-color, #414141);
+  background: var(--background-color, #171717);
+  color: var(--text-color-muted, #9ba6bd);
+  cursor: pointer;
+}
+
+.cloak-gallery-page__chaos-bodies button.is-selected {
+  border-color: var(--war-gold, #e7c45a);
+  color: var(--text-color, #e0e0e0);
+}
+
+.cloak-gallery-page__origins.item-finder-slot-presets {
+  margin: 0;
+  .button {
+    max-width: 100%;
+    height: auto;
+    min-height: 2rem;
+    white-space: normal;
+  }
+  .button[aria-pressed='true'] {
+    filter: brightness(1.25);
+    &::before {
+      content: '✓';
+      margin-right: 0.3rem;
+    }
+  }
+}
+
+.cloak-gallery-page__count {
+  margin-left: 0.45rem;
+  padding-left: 0.45rem;
+  border-left: 1px solid rgba(191, 160, 96, 0.42);
+  font-variant-numeric: tabular-nums;
+}
+
+.cloak-gallery-page__filters.warhammer-filter-panel {
+  position: sticky;
+  top: var(--bulma-navbar-height, 41px);
+  z-index: 4;
+  background-color: #111;
+}
+
+.cloak-gallery-page__filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.45rem 0.8rem;
+  .warhammer-form-field {
+    flex: 1 1 10rem;
+  }
+  .warhammer-checkbox {
+    min-height: 32px;
+  }
+}
+
+.cloak-gallery-page__popover.warhammer-filter-panel {
+  position: absolute;
+  inset: 100% -4px auto;
+  max-height: min(60dvh, calc(100dvh - 14rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: #111;
+  > button {
+    display: block;
+    margin: 0.5rem 0 0 auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .cloak-gallery-page__filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cloak-gallery-page__origins.item-finder-slot-presets .button {
+    min-height: 2.4rem;
+  }
+}
+
+.cloak-gallery-page__heading.warhammer-select-trigger {
+  width: fit-content;
+  max-width: 100%;
+  gap: 0.6rem;
+}
+
+#cloak-gallery-choices {
+  padding-top: 0.45rem;
+}
+
+.cloak-gallery-page__groups {
+  align-content: start;
+  overflow-anchor: none;
+  min-height: calc(100dvh - 7rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.cloak-gallery-page__groups > section {
+  min-width: 0;
+}
+
+.cloak-gallery-page__groups > section > h2 {
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-color, #414141);
+  color: var(--text-color, #e0e0e0);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cloak-gallery-page__groups > section > h2 span {
+  color: var(--text-color-muted, #9ba6bd);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.cloak-gallery-page__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.cloak-gallery-page__grid article {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color, #363636);
+}
+
+.cloak-gallery-page__grid article h3 {
+  margin: 0.35rem 0 0.15rem;
+  font-size: 0.95rem;
+}
+
+.cloak-gallery-page__grid article p,
+.cloak-gallery-page__dyeable,
+.cloak-gallery-page__other-sources,
+.cloak-gallery-page__quest-details,
+.cloak-gallery-page__drop-details,
+.cloak-gallery-page__acquisition-summary {
+  margin: 0.15rem 0;
+  color: var(--text-color-muted, #9ba6bd);
+  font-size: 0.78rem;
+}
+
+.cloak-gallery-page__other-sources summary {
+  cursor: pointer;
+}
+
+.cloak-gallery-page__quest-details summary,
+.cloak-gallery-page__drop-details summary {
+  color: var(--link-color, #e7a32d);
+  cursor: pointer;
+}
+
+.cloak-gallery-page__quest-details ul,
+.cloak-gallery-page__drop-details ul {
+  max-height: 12rem;
+  margin: 0.3rem 0 0;
+  overflow: auto;
+  padding-left: 1.1rem;
+}
+
+.cloak-gallery-page__acquisition-summary strong {
+  color: var(--text-color, #e0e0e0);
+}
+
+.cloak-gallery-page__acquisition-kind {
+  color: var(--text-color, #e0e0e0);
+}
+
+.cloak-gallery-page__vendors {
+  margin: 0.15rem 0;
+  color: var(--text-color-muted, #9ba6bd);
+  font-size: 0.78rem;
+}
+
+.cloak-gallery-page__vendors summary {
+  color: var(--link-color, #e7a32d);
+  cursor: pointer;
+}
+
+.cloak-gallery-page__vendors ul {
+  max-height: 12rem;
+  margin: 0.3rem 0 0;
+  overflow: auto;
+  padding-left: 1.1rem;
+}
+
+.cloak-gallery-page__vendors button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link-color, #e7a32d);
+  cursor: pointer;
+}
+
+.cloak-gallery-page__other-sources ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1rem;
+}
+
+.cloak-gallery-page__render {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  aspect-ratio: 0.9;
+  margin: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #414141);
+  background: #252525;
+}
+
+.cloak-gallery-page__render img {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cloak-gallery-page__render .cloak-gallery-page__isolated-image {
+  opacity: 0;
+  transition: opacity 120ms ease-in-out;
+}
+
+.cloak-gallery-page__render:hover .cloak-gallery-page__isolated-image,
+.cloak-gallery-page__render:focus-visible .cloak-gallery-page__isolated-image {
+  opacity: 1;
+}
+
+.cloak-gallery-page__render:hover .cloak-gallery-page__worn-image,
+.cloak-gallery-page__render:focus-visible .cloak-gallery-page__worn-image {
+  opacity: 0;
+}
+
+.cloak-gallery-page__render figcaption {
+  grid-area: 1 / 1;
+  padding: 0.75rem;
+  background: #252525;
+  color: var(--text-color-muted, #9ba6bd);
+  text-align: center;
+}
+
+.cloak-gallery-page__render[data-image-ready='true'] figcaption {
+  display: none;
+}
+
+.cloak-gallery-page__grid article > a {
+  align-self: flex-start;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 760px) {
+  .cloak-gallery-page__groups {
+    grid-template-columns: 1fr;
+  }
+
+  .cloak-gallery-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1023px) {
+  .cloak-gallery-page__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .cloak-gallery-page__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
