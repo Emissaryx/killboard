@@ -4,7 +4,22 @@ import {
   prepareHeraldry,
 } from './wartool/heraldryProfile';
 import { useApolloClient, useLazyQuery, useQuery } from '@apollo/client/react';
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  indexedVariantPage,
+  restoreDyeSelections,
+  useVariantPages,
+  variantDetails,
+  variantPageSize,
+  writeEquipmentShare,
+} from './gearPreviewVariants';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
@@ -16,9 +31,9 @@ import type {
   CharacterItem as CharacterItemData,
   EquippedCharacterItemFragment,
   Gender,
-  ItemFilterInput,
   ItemListEntryFragment,
   ItemType,
+  SearchGearPreviewItemsQuery,
 } from '@/__generated__/graphql';
 import Tippy from '@tippyjs/react';
 import { CharacterItemPopup } from '@/components/character/CharacterItemPopup';
@@ -184,8 +199,18 @@ const SEARCH_GEAR_ITEMS = gql`
     $where: ItemFilterInput!
     $career: Career!
     $first: Int!
+    $after: String
   ) {
-    items(where: $where, usableByCareer: $career, first: $first) {
+    items(
+      where: $where
+      usableByCareer: $career
+      first: $first
+      after: $after
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       nodes {
         ...ItemListEntry
         ...GearPreviewItemDyes
@@ -1050,6 +1075,8 @@ const careerLabels: Record<Career, string> = {
   [Career.SquigHerder]: 'Squig Herder',
 };
 const careerOptions = Object.entries(careerLabels) as Array<[Career, string]>;
+const isVariantSlot = (slot: EquipSlot) =>
+  slot === EquipSlot.Back || slot === EquipSlot.Helm;
 const armorSlots = [
   EquipSlot.Helm,
   EquipSlot.Shoulder,
@@ -1187,7 +1214,10 @@ const slotsAcceptedFor = (slot: EquipSlot) => {
   return [slot];
 };
 const isGearItemCompatible = (
-  item: GearItem,
+  item: Pick<
+    GearItem,
+    'slot' | 'careerRestriction' | 'raceRestriction' | 'modelId'
+  >,
   equipSlot: EquipSlot,
   career: Career,
   raceId: number,
@@ -1210,18 +1240,12 @@ const isGearItemCompatible = (
       item.modelId != null && heldModels?.models[item.modelId]?.nifName,
     );
   if (!armorSlots.includes(equipSlot)) return true;
+  // Set membership and restored equipment require legal equipment, not a
+  // standalone mesh. Appearance-only choices still require a published body.
+  if (allowUnavailableArmorVisual) return true;
   const mapping =
     item.modelId == null ? undefined : figures.items[item.modelId];
   const part = mapping?.careers?.[careerAssetId[career] ?? ''] ?? mapping?.part;
-  // Keep valid API equipment in a selected set even when the public figure
-  // library has no mesh mapping for its model. The item remains equipped (and
-  // keeps its Armory icon/tooltip); the WarTool view omits unavailable GLB
-  // geometry. A known part for another body is still rejected.
-  if (
-    allowUnavailableArmorVisual &&
-    (!mapping || !part || !Object.hasOwn(figures.parts, part))
-  )
-    return true;
   const pants = part?.endsWith('_body') ? `${part.slice(0, -5)}_pants` : '';
   return Boolean(
     body &&
@@ -1578,6 +1602,7 @@ const handlePanelTabKeyDown = (
 export const GearPreview = ({ id }: { id: number }) => {
   const navigate = useNavigate();
   const { t } = useTranslation(['enums']);
+  const { t: variantText } = useTranslation('components');
   useEffect(() => {
     const existing = document.head.querySelector<HTMLMetaElement>(
       'meta[name="robots"]',
@@ -1793,16 +1818,7 @@ export const GearPreview = ({ id }: { id: number }) => {
   );
   const [manualDyeSelections, setManualDyeSelections] = useState<
     Record<string, { primary?: number; secondary?: number }>
-  >(() =>
-    Object.fromEntries(
-      [...initialHash.entries()].flatMap(([key, value]) => {
-        const match = /^dye_(primary|secondary)_(.+)$/.exec(key);
-        return match && /^\d+$/.test(value)
-          ? [[match[2], { [match[1]]: Number(value) }]]
-          : [];
-      }),
-    ),
-  );
+  >(() => restoreDyeSelections(initialHash));
   const [selectedDyeSlot, setSelectedDyeSlot] = useState<EquipSlot>(
     EquipSlot.Body,
   );
@@ -1966,6 +1982,10 @@ export const GearPreview = ({ id }: { id: number }) => {
     SEARCH_BESIEGER_WEAPONS,
     { fetchPolicy: 'network-only' },
   );
+  const [variantIndex, setVariantIndex] = useState<{
+    career: Career;
+    rows: GearSetCatalogItem[] | null;
+  }>();
   const [findArmorPieceItems, armorPieceItemsLookup] =
     useLazyQuery<GearItemSearchData>(GEAR_SLOT_CHOICES);
   const [equipmentMessage, setEquipmentMessage] = useState('');
@@ -3039,22 +3059,128 @@ export const GearPreview = ({ id }: { id: number }) => {
     variables: { ids: restoredIds, first: restoredIds.length || 1 },
     skip: restoredIds.length === 0,
   });
-  const searchItems = useQuery<GearItemSearchData>(SEARCH_GEAR_ITEMS, {
-    // Search results are transient and request less item data than the worn loadout.
-    // Writing them to the shared cache can make the character query refetch.
-    fetchPolicy: 'no-cache',
-    variables: {
-      career: previewCareer,
-      where: {
-        name: { contains: searchText.trim() },
-        slot: { in: slotsAcceptedFor(selectedSlot) },
-      } satisfies ItemFilterInput,
-      first: 50,
+  const indexedVariants =
+    variantIndex?.career === previewCareer ? variantIndex.rows : undefined;
+  const variantSlot = isVariantSlot(selectedArmorPieceSlot);
+  const eligibleVariants = useMemo(() => {
+    if (!figures || !lookBody || !indexedVariants) return undefined;
+    return indexedVariants.filter((row) =>
+      isGearItemCompatible(
+        row,
+        row.slot,
+        previewCareer,
+        lookRace,
+        lookBody,
+        figures,
+        heldModels,
+      ),
+    );
+  }, [indexedVariants, previewCareer, lookRace, lookBody, figures, heldModels]);
+  const loadVariantDetails = useMemo(
+    () =>
+      variantDetails<GearItem>(async (ids) => {
+        const result = await apollo.query<GearItemSearchData>({
+          query: GET_GEAR_ITEMS,
+          variables: { ids, first: ids.length },
+          fetchPolicy: 'no-cache',
+        });
+        if (!result.data) throw new Error('Item details unavailable');
+        return result.data.items.nodes;
+      }),
+    [apollo],
+  );
+  const searchPage = useCallback(
+    async (slot: EquipSlot, term: string, after: string | null) => {
+      const result = await apollo.query<SearchGearPreviewItemsQuery>({
+        query: SEARCH_GEAR_ITEMS,
+        variables: {
+          career: previewCareer,
+          where: {
+            ...(term ? { name: { contains: term } } : {}),
+            slot: { in: slotsAcceptedFor(slot) },
+          },
+          first: variantPageSize,
+          after,
+        },
+        fetchPolicy: 'no-cache',
+      });
+      const page = result.data?.items;
+      if (!page) throw new Error('Item search unavailable');
+      const next = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+      if (page.pageInfo.hasNextPage && (!next || next === after))
+        throw new Error('Invalid item cursor');
+      return { rows: page.nodes as unknown as GearItem[], next };
     },
-    skip: searchText.trim().length < 2,
-  });
+    [apollo, previewCareer],
+  );
+  const indexedPage = useCallback(
+    async (slot: EquipSlot, term: string, cursor: string | null) => {
+      if (!eligibleVariants || !isVariantSlot(slot))
+        return searchPage(slot, term, cursor);
+      return indexedVariantPage(
+        eligibleVariants.filter((row) => row.slot === slot),
+        term,
+        cursor,
+        loadVariantDetails,
+      );
+    },
+    [loadVariantDetails, eligibleVariants, searchPage],
+  );
+  const contextKey = [
+    previewCareer,
+    lookRace,
+    lookBody,
+    eligibleVariants ? 'index' : 'api',
+  ].join(':');
+  const term = searchText.trim();
+  const searchItems = useVariantPages(
+    itemPickerOpen &&
+      term.length >= 2 &&
+      (!isVariantSlot(selectedSlot) ||
+        eligibleVariants ||
+        indexedVariants === null)
+      ? `${contextKey + selectedSlot}:${term}`
+      : null,
+    useCallback(
+      (cursor) => indexedPage(selectedSlot, term, cursor),
+      [indexedPage, selectedSlot, term],
+    ),
+  );
+  const slotFallback = useVariantPages(
+    variantSlot && indexedVariants === null
+      ? contextKey + selectedArmorPieceSlot
+      : null,
+    useCallback(
+      (cursor) => searchPage(selectedArmorPieceSlot, '', cursor),
+      [searchPage, selectedArmorPieceSlot],
+    ),
+  );
+  const cloakTerm = cloakGallerySearch.trim();
+  const gallery = useVariantPages(
+    cloakGalleryOpen &&
+      selectedArmorPieceSlot === EquipSlot.Back &&
+      dresserTab === 'equipment' &&
+      (eligibleVariants || (indexedVariants === null && cloakTerm))
+      ? `${contextKey}:${cloakTerm}`
+      : null,
+    useCallback(
+      (cursor) => indexedPage(EquipSlot.Back, cloakTerm, cursor),
+      [indexedPage, cloakTerm],
+    ),
+  );
+  const galleryPage =
+    indexedVariants === null && !cloakTerm ? slotFallback : gallery;
+  const pageControls = (page: typeof gallery) =>
+    page.loading ? (
+      <small role="status">{variantText('gearVariants.loading')}</small>
+    ) : page.more || page.error ? (
+      <button type="button" className="button is-small" onClick={page.advance}>
+        {variantText(page.error ? 'gearVariants.retry' : 'gearVariants.more')}
+      </button>
+    ) : null;
   useEffect(() => {
     if (routeId.current === id) return;
+    equipmentSetApplySequence.current++;
     routeId.current = id;
     restoreProfileAppearance.current = false;
     setCustomCharacter(
@@ -3099,16 +3225,7 @@ export const GearPreview = ({ id }: { id: number }) => {
         }),
       ),
     );
-    setManualDyeSelections(
-      Object.fromEntries(
-        [...initialHash.entries()].flatMap(([key, value]) => {
-          const match = /^dye_(primary|secondary)_(.+)$/.exec(key);
-          return match && /^\d+$/.test(value)
-            ? [[match[2], { [match[1]]: Number(value) }]]
-            : [];
-        }),
-      ),
-    );
+    setManualDyeSelections(restoreDyeSelections(initialHash));
     setAppearanceSelections(
       Object.fromEntries(
         [...initialHash.entries()].flatMap(([key, value]) => {
@@ -3180,7 +3297,7 @@ export const GearPreview = ({ id }: { id: number }) => {
     if (careerOverride && careerOverride !== characterForLook?.career)
       hash.set('career', careerOverride);
     if (customCharacter) hash.set('identity', 'custom');
-    if (hidden.length) hash.set('hidden', hidden.join(','));
+
     for (const [slot, point] of Object.entries(trophyPlacements)) {
       hash.set(
         `trophy_${slot}`,
@@ -3205,18 +3322,15 @@ export const GearPreview = ({ id }: { id: number }) => {
     if (animation !== 'cor_ready') hash.set('animation', animation);
     if (speed !== 1) hash.set('speed', String(speed));
     if (backdrop !== 'dark') hash.set('backdrop', backdrop);
-    for (const [slot, selection] of Object.entries(manualDyeSelections)) {
-      if (selection.primary != null)
-        hash.set(`dye_primary_${slot}`, String(selection.primary));
-      if (selection.secondary != null)
-        hash.set(`dye_secondary_${slot}`, String(selection.secondary));
-    }
     if (rotate) hash.set('rotate', '1');
     if (!animate) hash.set('animate', '0');
-    for (const [slot, item] of Object.entries(overrides))
-      hash.set(`item_${slot}`, item.id);
-    for (const [slot, item] of Object.entries(appearanceOverrides))
-      hash.set(`appearance_${slot}`, item?.id ?? '0');
+    writeEquipmentShare(
+      hash,
+      overrides,
+      appearanceOverrides,
+      manualDyeSelections,
+      hidden,
+    );
     window.history.replaceState(
       null,
       '',
@@ -3500,6 +3614,13 @@ export const GearPreview = ({ id }: { id: number }) => {
           /* Malformed, invalid, or incomplete snapshots fall back to the live catalogue path. */
         }
       }
+      if (!isCurrent()) return;
+      setVariantIndex({
+        career,
+        rows:
+          sourceSnapshot?.armor.filter((row) => isVariantSlot(row.slot)) ??
+          null,
+      });
       try {
         const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
@@ -3763,6 +3884,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       );
     } catch {
       if (isCurrent()) {
+        setVariantIndex({ career, rows: null });
         setArmorCatalogState('error');
         setWeaponCatalogState('error');
         setEquipmentMessage(
@@ -3783,9 +3905,10 @@ export const GearPreview = ({ id }: { id: number }) => {
       return;
     void loadCareerArmorSetCatalog(previewCareer);
     if (
-      !armorPieceItemsLookup.called ||
-      armorPieceItemsLookup.variables?.career !== previewCareer ||
-      armorPieceItemsLookup.variables?.slot !== selectedArmorPieceSlot
+      !isVariantSlot(selectedArmorPieceSlot) &&
+      (!armorPieceItemsLookup.called ||
+        armorPieceItemsLookup.variables?.career !== previewCareer ||
+        armorPieceItemsLookup.variables?.slot !== selectedArmorPieceSlot)
     )
       void findArmorPieceItems({
         variables: {
@@ -3988,7 +4111,7 @@ export const GearPreview = ({ id }: { id: number }) => {
   if (!npcIndex || !figures || !heldModels)
     return <progress className="progress" />;
 
-  const careerItems = (searchItems.data?.items.nodes ?? []).filter((item) =>
+  const careerItems = searchItems.rows.filter((item) =>
     isGearItemCompatible(
       item,
       selectedSlot,
@@ -4103,7 +4226,7 @@ export const GearPreview = ({ id }: { id: number }) => {
   ): CompatibleGearSet[] => {
     const compatible = (item: GearSetCatalogItem, slot: EquipSlot) =>
       isGearItemCompatible(
-        item as GearItem,
+        item,
         slot,
         previewCareer,
         lookRace,
@@ -4349,24 +4472,62 @@ export const GearPreview = ({ id }: { id: number }) => {
       },
     );
   };
+  const chooseArmorPiece = async (
+    slot: EquipSlot,
+    choice: GearSetCatalogItem | GearItem,
+  ) => {
+    const sequence = ++equipmentSetApplySequence.current;
+    const careerSequence = careerChangeSequence.current;
+    try {
+      const [item] =
+        'rarity' in choice ? [choice] : await loadVariantDetails([choice.id]);
+      if (
+        sequence !== equipmentSetApplySequence.current ||
+        careerSequence !== careerChangeSequence.current
+      )
+        return;
+      if (
+        !item ||
+        !isGearItemCompatible(
+          item,
+          slot,
+          previewCareer,
+          lookRace,
+          lookBody,
+          figures,
+          heldModels,
+        )
+      )
+        throw new Error('Incompatible or missing equipment');
+      updateEquipmentOverride(slot, item);
+    } catch {
+      if (sequence === equipmentSetApplySequence.current)
+        setEquipmentMessage(variantText('gearVariants.failed'));
+    }
+  };
   const updateEquipmentOverride = (slot: EquipSlot, item?: GearItem) => {
+    const sequence = ++equipmentSetApplySequence.current;
+    const careerSequence = careerChangeSequence.current;
     const ready =
       item?.id !== '0' && item
         ? preloadGearPreviewModels([{ item, slot }])
         : Promise.resolve();
-    void ready.then(() =>
-      startTransition(() => {
-        setOverrides((current) => {
-          const next = { ...current };
-          if (item) next[slot] = item;
-          else delete next[slot];
-          return next;
-        });
-        setAppearanceOverrides((current) => ({
-          ...current,
-          [slot]: null,
-        }));
-      }),
+    void ready.then(
+      () =>
+        sequence === equipmentSetApplySequence.current &&
+        careerSequence === careerChangeSequence.current &&
+        startTransition(() => {
+          setOverrides((current) => {
+            const next = { ...current };
+            if (item) next[slot] = item;
+            else delete next[slot];
+            return next;
+          });
+          setAppearanceOverrides((current) => ({
+            ...current,
+            [slot]: null,
+          }));
+        }),
     );
   };
   const applyGearSet = async (
@@ -4884,6 +5045,7 @@ export const GearPreview = ({ id }: { id: number }) => {
   };
   const changeGender = (targetGender: number) => {
     if (targetGender === lookGender) return;
+    equipmentSetApplySequence.current++;
     genderManuallyChanged.current = true;
     if (characterForLook) setCustomCharacter(true);
     // Invalidate any appearance FigurePart preload started for the old body.
@@ -4945,6 +5107,7 @@ export const GearPreview = ({ id }: { id: number }) => {
     setCameraFitVersion((version) => version + 1);
   };
   const restoreOriginalCharacter = () => {
+    equipmentSetApplySequence.current++;
     careerChangeSequence.current += 1;
     appearanceUpdateSequence.current += 1;
     initialLoadoutSequence.current += 1;
@@ -5279,6 +5442,7 @@ export const GearPreview = ({ id }: { id: number }) => {
         lookBody,
         figures,
         heldModels,
+        true,
       )
         ? empty
         : candidate;
@@ -5293,18 +5457,39 @@ export const GearPreview = ({ id }: { id: number }) => {
   const armorPieceLookupItems = armorPieceLookupMatchesSelection
     ? (armorPieceItemsLookup.data?.items.nodes ?? [])
     : [];
-  const armorPieceLookupLoading =
-    !armorPieceLookupMatchesSelection || armorPieceItemsLookup.loading;
-  const armorPieceOptions = armorPieceLookupItems.filter((item) =>
-    isGearItemCompatible(
-      item,
-      selectedArmorPieceSlot,
-      previewCareer,
-      lookRace,
-      lookBody,
-      figures,
-      heldModels,
-    ),
+  const armorPieceLookupLoading = variantSlot
+    ? indexedVariants === undefined ||
+      (indexedVariants === null &&
+        slotFallback.loading &&
+        !slotFallback.rows.length)
+    : !armorPieceLookupMatchesSelection || armorPieceItemsLookup.loading;
+  const armorPieceOptions =
+    variantSlot && eligibleVariants
+      ? eligibleVariants.filter((row) => row.slot === selectedArmorPieceSlot)
+      : (variantSlot ? slotFallback.rows : armorPieceLookupItems).filter(
+          (item) =>
+            isGearItemCompatible(
+              item,
+              selectedArmorPieceSlot,
+              previewCareer,
+              lookRace,
+              lookBody,
+              figures,
+              heldModels,
+            ),
+        );
+  const galleryRows = galleryPage.rows.filter(
+    (item) =>
+      (!cloakGalleryDyeableOnly || item.dyeable) &&
+      isGearItemCompatible(
+        item,
+        EquipSlot.Back,
+        previewCareer,
+        lookRace,
+        lookBody,
+        figures,
+        heldModels,
+      ),
   );
   const profileItemForSlot = (equipSlot: EquipSlot, item: GearItem) =>
     careerOverride
@@ -6504,7 +6689,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                             emptyWeaponItem(selectedArmorPieceSlot),
                           );
                         else if (item)
-                          updateEquipmentOverride(selectedArmorPieceSlot, item);
+                          void chooseArmorPiece(selectedArmorPieceSlot, item);
                       }}
                     >
                       <option value="__base__">Use current / set item</option>
@@ -6513,28 +6698,38 @@ export const GearPreview = ({ id }: { id: number }) => {
                         <option
                           key={item.id}
                           value={item.id}
-                          className={itemNameClass(
-                            item as Pick<
-                              ItemListEntryFragment,
-                              'rarity' | 'itemSet'
-                            >,
-                          )}
+                          className={
+                            'rarity' in item
+                              ? itemNameClass(
+                                  item as Pick<
+                                    ItemListEntryFragment,
+                                    'rarity' | 'itemSet'
+                                  >,
+                                )
+                              : undefined
+                          }
                         >
                           {item.name}
                         </option>
                       ))}
                     </select>,
                   )}
-                  {!armorPieceLookupLoading && !armorPieceOptions.length && (
-                    <small role="status">
-                      No compatible{' '}
-                      {(
-                        slotLabels[selectedArmorPieceSlot] ??
-                        selectedArmorPieceSlot
-                      ).toLowerCase()}{' '}
-                      items are available for this career.
-                    </small>
-                  )}
+                  {variantSlot &&
+                    indexedVariants === null &&
+                    pageControls(slotFallback)}
+                  {!armorPieceLookupLoading &&
+                    !armorPieceOptions.length &&
+                    !slotFallback.more &&
+                    !slotFallback.error && (
+                      <small role="status">
+                        No compatible{' '}
+                        {(
+                          slotLabels[selectedArmorPieceSlot] ??
+                          selectedArmorPieceSlot
+                        ).toLowerCase()}{' '}
+                        items are available for this career.
+                      </small>
+                    )}
                   {selectedArmorPieceSlot === EquipSlot.Back && (
                     <div className="gear-preview__cloak-gallery">
                       <button
@@ -6578,62 +6773,43 @@ export const GearPreview = ({ id }: { id: number }) => {
                             <p role="status">Loading compatible cloaks…</p>
                           ) : (
                             <div className="gear-preview__cloak-gallery-grid">
-                              {armorPieceOptions
-                                .filter((item) =>
-                                  item.name
-                                    .toLocaleLowerCase()
-                                    .includes(
-                                      cloakGallerySearch
-                                        .trim()
-                                        .toLocaleLowerCase(),
-                                    ),
-                                )
-                                .filter(
-                                  (item) =>
-                                    !cloakGalleryDyeableOnly || item.dyeable,
-                                )
-                                .filter(
-                                  (item) =>
-                                    !item.raceRestriction.length ||
-                                    item.raceRestriction.includes(
-                                      raceEnum[lookRace],
-                                    ),
-                                )
-                                .map((item) => (
-                                  <article key={item.id}>
-                                    {item.iconUrl && (
-                                      <img
-                                        src={item.iconUrl}
-                                        alt=""
-                                        loading="lazy"
-                                      />
-                                    )}
-                                    <strong>{item.name}</strong>
-                                    {item.description && (
-                                      <p>{item.description}</p>
-                                    )}
-                                    {item.dyeable && <small>Dyeable</small>}
-                                    <button
-                                      type="button"
-                                      className="button is-small"
-                                      onClick={() =>
-                                        updateEquipmentOverride(
-                                          EquipSlot.Back,
-                                          item,
-                                        )
-                                      }
-                                    >
-                                      Try on
-                                    </button>
-                                  </article>
-                                ))}
+                              {galleryRows.map((item) => (
+                                <article key={item.id}>
+                                  {item.iconUrl && (
+                                    <img
+                                      src={item.iconUrl}
+                                      alt=""
+                                      loading="lazy"
+                                    />
+                                  )}
+                                  <strong>{item.name}</strong>
+                                  {item.description && (
+                                    <p>{item.description}</p>
+                                  )}
+                                  {item.dyeable && <small>Dyeable</small>}
+                                  <button
+                                    type="button"
+                                    className="button is-small"
+                                    onClick={() =>
+                                      updateEquipmentOverride(
+                                        EquipSlot.Back,
+                                        item,
+                                      )
+                                    }
+                                  >
+                                    Try on
+                                  </button>
+                                </article>
+                              ))}
                             </div>
                           )}
+                          {pageControls(galleryPage)}
                           {!armorPieceLookupLoading &&
-                            !armorPieceOptions.length && (
+                            !galleryPage.loading &&
+                            !galleryPage.error &&
+                            !galleryRows.length && (
                               <p role="status">
-                                No compatible cloaks are available for this
-                                career.
+                                {variantText('gearVariants.noPageMatches')}
                               </p>
                             )}
                         </section>
@@ -7240,7 +7416,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                   )}
                   {searchText.trim().length >= 2 && (
                     <div className="gear-preview__results">
-                      {searchItems.loading ? (
+                      {searchItems.loading && !careerItems.length ? (
                         <span className="has-text-grey-light">Searching…</span>
                       ) : careerItems.length ? (
                         careerItems.map((item) => (
@@ -7329,6 +7505,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                           No matching items usable by this career.
                         </span>
                       )}
+                      {!searchItems.loading && pageControls(searchItems)}
                     </div>
                   )}
                 </form>,
