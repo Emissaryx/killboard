@@ -301,6 +301,7 @@ type CloakGalleryCard = {
 type CloakGallerySort =
   | 'name-asc'
   | 'name-desc'
+  | 'live-event'
   | 'source'
   | 'rarity-desc'
   | 'rarity-asc'
@@ -854,6 +855,7 @@ const CloakGallery = () => {
   const [sort, setSort] = useState<CloakGallerySort>(() => {
     const value = initial.params.get('sort');
     return value === 'name-desc' ||
+      value === 'live-event' ||
       value === 'source' ||
       value === 'rarity-desc' ||
       value === 'rarity-asc' ||
@@ -1371,12 +1373,13 @@ const CloakGallery = () => {
     return nameMatches && (!dyeableOnly || item.dyeable);
   });
   const sortOptions: WarhammerOption[] = [
+    { value: 'source', label: t('cloakGallery.sort.source') },
+    { value: 'dyeable-first', label: t('cloakGallery.sort.dyeableFirst') },
+    { value: 'live-event', label: t('cloakGallery.sort.liveEvent') },
     { value: 'name-asc', label: t('cloakGallery.sort.nameAsc') },
     { value: 'name-desc', label: t('cloakGallery.sort.nameDesc') },
-    { value: 'source', label: t('cloakGallery.sort.source') },
     { value: 'rarity-desc', label: t('cloakGallery.sort.rarityDesc') },
     { value: 'rarity-asc', label: t('cloakGallery.sort.rarityAsc') },
-    { value: 'dyeable-first', label: t('cloakGallery.sort.dyeableFirst') },
   ];
 
   const visibleItems = catalogueItems.filter(matchesOrigin);
@@ -1489,7 +1492,20 @@ const CloakGallery = () => {
   const cardsByOrigin = new Map<string, CloakGalleryCard[]>();
   const cards = [...appearanceGroups.values()];
   const displayedAppearanceCount = new Set(cards.map((card) => card.key)).size;
-  if (sort === 'source') {
+  const otherCloaks = t('cloakGallery.otherCloaks');
+  if (sort === 'live-event') {
+    for (const card of sortCards(cards)) {
+      const event = card.identicalItems
+        .map((item) =>
+          simpleCatalogueOrigin(originById.get(item.id) ?? 'other'),
+        )
+        .find((entry) => entry != null);
+      const group = event?.label ?? otherCloaks;
+      const groupCards = cardsByOrigin.get(group) ?? [];
+      groupCards.push(card);
+      cardsByOrigin.set(group, groupCards);
+    }
+  } else if (sort === 'source') {
     for (const card of cards) {
       card.origins = [...new Set(card.identicalItems.flatMap(originByItem))];
       for (const group of card.origins.length ? card.origins : ['Other']) {
@@ -1623,13 +1639,17 @@ const CloakGallery = () => {
       </div>
       <WarhammerFilterPanel className="cloak-gallery-page__filters">
         <div className="cloak-gallery-page__filter-row">
-          <WarhammerTextInput
-            id="cloak-gallery-search"
-            label={t('cloakGallery.search')}
-            type="search"
-            value={search}
-            onChange={setSearch}
-          />
+          <div className="warhammer-form-field cloak-gallery-page__search">
+            <WarhammerTextInput
+              id="cloak-gallery-search"
+              label={t('cloakGallery.search')}
+              placeholder={t('components:searchBox.placeholder')}
+              type="search"
+              value={search}
+              onChange={setSearch}
+            />
+            <i className="fas fa-search" aria-hidden="true" />
+          </div>
           {sticky && (
             <div
               ref={picker}
@@ -1711,9 +1731,15 @@ const CloakGallery = () => {
       {catalogueReady && (
         <div className="cloak-gallery-page__groups">
           {[...cardsByOrigin.entries()]
-            .toSorted(([left], [right]) =>
-              left.localeCompare(right, undefined, { sensitivity: 'base' }),
-            )
+            .toSorted(([left], [right]) => {
+              if (sort === 'live-event' && left !== right) {
+                if (left === otherCloaks) return 1;
+                if (right === otherCloaks) return -1;
+              }
+              return left.localeCompare(right, undefined, {
+                sensitivity: 'base',
+              });
+            })
             .map(([name, cloaks]) => (
               <section key={name} aria-label={name}>
                 <h2>

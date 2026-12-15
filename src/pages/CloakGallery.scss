@@ -110,6 +110,24 @@
   background-color: #111;
 }
 
+.cloak-gallery-page__search {
+  position: relative;
+
+  .warhammer-text-entry {
+    padding-left: 2rem;
+  }
+
+  .fa-search {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 16px;
+    transform: translateY(50%);
+    color: #e5ddcb;
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+}
+
 .cloak-gallery-page__filter-row {
   display: flex;
   flex-wrap: wrap;
