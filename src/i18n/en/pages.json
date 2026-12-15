@@ -309,6 +309,7 @@
   },
   "cloakGallery": {
     "title": "Cloak Gallery",
+    "otherCloaks": "Other cloaks",
     "origin": "Origin",
     "all": "All",
     "chosen": "{{count}} chosen",
@@ -319,6 +320,7 @@
     "sort": {
       "nameAsc": "Name (A–Z)",
       "nameDesc": "Name (Z–A)",
+      "liveEvent": "Live Event",
       "source": "Acquisition source",
       "rarityDesc": "Rarity (highest first)",
       "rarityAsc": "Rarity (lowest first)",
