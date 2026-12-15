@@ -89,3 +89,26 @@ describe('helmet and cloak choices', () => {
     },
   );
 });
+
+it('keeps set-cleared profile appearances cleared unless explicitly replaced', () => {
+  const hash = new URLSearchParams();
+  const profile = [
+    { equipSlot: 'BODY', alternateAppearance: { id: '434713' } },
+    { equipSlot: 'HELM', alternateAppearance: { id: '435121' } },
+    { equipSlot: 'BACK' },
+  ];
+  writeEquipmentShare(
+    hash,
+    { BODY: { id: '435313' } },
+    { HELM: { id: '434821' } },
+    {},
+    [],
+    profile,
+  );
+  expect(hash.get('appearance_BODY')).toBe('0');
+  expect(hash.get('appearance_HELM')).toBe('434821');
+  expect(hash.has('appearance_BACK')).toBe(false);
+  const original = new URLSearchParams();
+  writeEquipmentShare(original, {}, {}, {}, []);
+  expect(original.has('appearance_BODY')).toBe(false);
+});

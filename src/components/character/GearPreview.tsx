@@ -3330,6 +3330,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       appearanceOverrides,
       manualDyeSelections,
       hidden,
+      importedAppearancesCleared ? characterForLook?.items : undefined,
     );
     window.history.replaceState(
       null,
@@ -3340,6 +3341,8 @@ export const GearPreview = ({ id }: { id: number }) => {
     animate,
     animation,
     appearanceOverrides,
+    importedAppearancesCleared,
+    characterForLook?.items,
     appearanceSelections,
     creatorColorSelections,
     backdrop,

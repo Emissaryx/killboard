@@ -144,6 +144,10 @@ export const writeEquipmentShare = (
   appearanceOverrides: Record<string, { id: string } | null>,
   manualDyeSelections: Record<string, { primary?: number; secondary?: number }>,
   hidden: readonly string[],
+  clearedProfile?: readonly {
+    equipSlot: string;
+    alternateAppearance?: unknown;
+  }[],
 ) => {
   if (hidden.length) hash.set('hidden', hidden.join(','));
   for (const [slot, selection] of Object.entries(manualDyeSelections)) {
@@ -154,6 +158,11 @@ export const writeEquipmentShare = (
   }
   for (const [slot, item] of Object.entries(overrides))
     hash.set(`item_${slot}`, item.id);
+  // An omitted appearance imports the profile again on reload. Record the
+  // existing explicit reset value first so a later manual appearance wins.
+  for (const entry of clearedProfile ?? [])
+    if (entry.alternateAppearance)
+      hash.set(`appearance_${entry.equipSlot}`, '0');
   for (const [slot, item] of Object.entries(appearanceOverrides))
     hash.set(`appearance_${slot}`, item?.id ?? '0');
 };
