@@ -44,7 +44,11 @@ import {
 } from './gearPreviewWeaponPose';
 import { findSameLookMatch } from './gearPreviewSameLook';
 import { armourSetDisplayLabel } from './gearPreviewArmourSetLabel';
-import { dedupeSetsByMembership } from './gearPreviewSetMembership';
+import {
+  armourCandidateIds,
+  dedupeSetsByMembership,
+  snapshotArmourCandidates,
+} from './gearPreviewSetMembership';
 import { weaponSetDisplayLabel } from './gearPreviewWeaponSetLabel';
 import type { SameLookGroup, SameLookMatch } from './gearPreviewSameLook';
 import {
@@ -511,11 +515,11 @@ type GearWeaponCatalogData = {
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
   };
 };
+type ArmourSetIssue = { id: string; name: string; itemIds: string[] };
 type IndexedArmourCatalog = {
   rows: GearSetCatalogItem[];
   unresolvedCandidateIds: string[];
-  unresolvedMemberIds: Array<{ id: string; name: string; itemIds: string[] }>;
-  incompatibleSets: Array<{ id: string; name: string; itemIds: string[] }>;
+  unresolvedMemberIds: ArmourSetIssue[];
 };
 const careerValues = new Set<string>(Object.values(Career));
 const equipSlotValues = new Set<string>(Object.values(EquipSlot));
@@ -711,7 +715,7 @@ const isCareerCatalogueSnapshot = (
 const armourCatalogueNote = (
   unresolvedIds: string[],
   unresolvedSets: IndexedArmourCatalog['unresolvedMemberIds'],
-  incompatibleSets: IndexedArmourCatalog['incompatibleSets'],
+  incompatibleSets: ArmourSetIssue[] = [],
 ) => {
   const notes: string[] = [];
   if (unresolvedIds.length)
@@ -1965,7 +1969,7 @@ export const GearPreview = ({ id }: { id: number }) => {
   const [findArmorPieceItems, armorPieceItemsLookup] =
     useLazyQuery<GearItemSearchData>(GEAR_SLOT_CHOICES);
   const [equipmentMessage, setEquipmentMessage] = useState('');
-  const [armourCatalogueNotice, setArmourCatalogueNotice] = useState('');
+  const [sourceCatalogueNotice, setSourceCatalogueNotice] = useState('');
   const characterForLook = data?.character;
   const importedProfile = careerOverride ? undefined : characterForLook;
   useEffect(() => {
@@ -3453,11 +3457,10 @@ export const GearPreview = ({ id }: { id: number }) => {
       const indexedCareer = clientArmourIndex.careers[career];
       if (!indexedCareer || !Array.isArray(indexedCareer.sets))
         throw new Error(`No authorized armor index exists for ${career}`);
-      const cacheKey = `gear-preview:career-set-catalog:v7:${clientArmourIndex.sourceRevision}:${career}`;
+      const cacheKey = `gear-preview:career-set-catalog:v8:${clientArmourIndex.sourceRevision}:${career}`;
       let unresolvedArmourCandidateIds: string[] = [];
       let unresolvedArmourSets: IndexedArmourCatalog['unresolvedMemberIds'] =
         [];
-      let incompatibleArmourSets: IndexedArmourCatalog['incompatibleSets'] = [];
       let sourceSnapshot: CareerCatalogueSnapshot | undefined;
       let snapshotResponse: Response | undefined;
       try {
@@ -3468,9 +3471,11 @@ export const GearPreview = ({ id }: { id: number }) => {
       } catch {
         /* A temporarily unavailable snapshot falls back to the existing live catalogue path. */
       }
-      const ids = [
+      const clientIds = [
         ...new Set(indexedCareer.sets.flatMap((set) => set.itemIds)),
       ];
+      const ids = armourCandidateIds(career, clientIds);
+      let snapshotById: Map<string, GearSetCatalogItem> | undefined;
       if (
         snapshotResponse?.ok &&
         snapshotResponse.headers
@@ -3485,10 +3490,12 @@ export const GearPreview = ({ id }: { id: number }) => {
               snapshotPayload,
               career,
               clientArmourIndex.sourceRevision,
-              ids,
+              clientIds,
             )
-          )
-            sourceSnapshot = snapshotPayload;
+          ) {
+            snapshotById = snapshotArmourCandidates(ids, snapshotPayload);
+            if (snapshotById) sourceSnapshot = snapshotPayload;
+          }
         } catch {
           /* Malformed, invalid, or incomplete snapshots fall back to the live catalogue path. */
         }
@@ -3501,7 +3508,6 @@ export const GearPreview = ({ id }: { id: number }) => {
             weapons?: GearSetCatalogItem[];
             unresolvedArmourCandidateIds?: string[];
             unresolvedMemberIds?: IndexedArmourCatalog['unresolvedMemberIds'];
-            incompatibleArmourSets?: IndexedArmourCatalog['incompatibleSets'];
           };
           if (
             !sourceSnapshot &&
@@ -3516,12 +3522,10 @@ export const GearPreview = ({ id }: { id: number }) => {
             unresolvedArmourCandidateIds =
               parsed.unresolvedArmourCandidateIds ?? [];
             unresolvedArmourSets = parsed.unresolvedMemberIds ?? [];
-            incompatibleArmourSets = parsed.incompatibleArmourSets ?? [];
-            setArmourCatalogueNotice(
+            setSourceCatalogueNotice(
               armourCatalogueNote(
                 unresolvedArmourCandidateIds,
                 unresolvedArmourSets,
-                incompatibleArmourSets,
               ),
             );
             setArmorCatalogItems(parsed.armor);
@@ -3550,7 +3554,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       setWeaponCatalogItems([]);
       setArmorCatalogState('loading');
       setWeaponCatalogState('loading');
-      setArmourCatalogueNotice('');
+      setSourceCatalogueNotice('');
       setEquipmentMessage(
         `Loading armor and weapon sets usable by ${careerLabels[career] ?? career}…`,
       );
@@ -3561,14 +3565,11 @@ export const GearPreview = ({ id }: { id: number }) => {
           throw new Error('Character compatibility data is unavailable');
         if (indexedCareer.sets.some((set) => !Array.isArray(set.itemIds)))
           throw new Error('Authorized armor index contains an invalid set');
-        if (!ids.length)
+        if (!clientIds.length)
           throw new Error('Authorized armor index contains no item IDs');
         const rows: GearSetCatalogItem[] = [];
         const unresolvedIds = new Set<string>();
-        if (snapshot) {
-          const snapshotById = new Map(
-            snapshot.indexedArmourCandidateRows.map((item) => [item.id, item]),
-          );
+        if (snapshot && snapshotById) {
           for (const itemId of ids) {
             const item = snapshotById.get(itemId);
             if (item) rows.push(item);
@@ -3636,7 +3637,6 @@ export const GearPreview = ({ id }: { id: number }) => {
           {
             name: string;
             missingIds: Set<string>;
-            incompatibleIds: Set<string>;
           }
         >();
         for (const item of rows) {
@@ -3644,29 +3644,9 @@ export const GearPreview = ({ id }: { id: number }) => {
           const apiSet = apiSets.get(item.itemSet.id) ?? {
             name: item.itemSet.name,
             missingIds: new Set<string>(),
-            incompatibleIds: new Set<string>(),
           };
           for (const member of item.itemSet.items) {
-            const memberItem = byId.get(member.id);
-            if (!memberItem) {
-              apiSet.missingIds.add(member.id);
-              continue;
-            }
-            if (!armorSlots.includes(memberItem.slot)) continue;
-            if (
-              !isGearItemCompatible(
-                memberItem as GearItem,
-                memberItem.slot,
-                career,
-                lookRace,
-                lookBody,
-                figures,
-                heldModels,
-                true,
-              )
-            ) {
-              apiSet.incompatibleIds.add(member.id);
-            }
+            if (!byId.has(member.id)) apiSet.missingIds.add(member.id);
           }
           apiSets.set(item.itemSet.id, apiSet);
         }
@@ -3677,23 +3657,13 @@ export const GearPreview = ({ id }: { id: number }) => {
             name: set.name,
             itemIds: [...set.missingIds],
           }));
-        const incompatibleSets = [...apiSets.entries()]
-          .filter(([, set]) => set.incompatibleIds.size > 0)
-          .map(([setId, set]) => ({
-            id: setId,
-            name: set.name,
-            itemIds: [...set.incompatibleIds],
-          }));
-        const omittedSetIds = new Set(
-          [...incompleteSets, ...incompatibleSets].map((set) => set.id),
-        );
+        const omittedSetIds = new Set(incompleteSets.map((set) => set.id));
         return {
           rows: rows.filter(
             (item) => !item.itemSet || !omittedSetIds.has(item.itemSet.id),
           ),
           unresolvedCandidateIds: [...unresolvedIds],
           unresolvedMemberIds: incompleteSets,
-          incompatibleSets,
         } satisfies IndexedArmourCatalog;
       };
       const loadWeaponSlotCatalog = async (
@@ -3744,12 +3714,10 @@ export const GearPreview = ({ id }: { id: number }) => {
       if (armorCatalog) {
         unresolvedArmourCandidateIds = armorCatalog.unresolvedCandidateIds;
         unresolvedArmourSets = armorCatalog.unresolvedMemberIds;
-        incompatibleArmourSets = armorCatalog.incompatibleSets;
-        setArmourCatalogueNotice(
+        setSourceCatalogueNotice(
           armourCatalogueNote(
             unresolvedArmourCandidateIds,
             unresolvedArmourSets,
-            incompatibleArmourSets,
           ),
         );
         setArmorCatalogItems(armorCatalog.rows);
@@ -3779,7 +3747,6 @@ export const GearPreview = ({ id }: { id: number }) => {
               weapons: weaponRows,
               unresolvedArmourCandidateIds,
               unresolvedMemberIds: unresolvedArmourSets,
-              incompatibleArmourSets,
             }),
           );
         } catch {
@@ -4048,15 +4015,18 @@ export const GearPreview = ({ id }: { id: number }) => {
         sourceNamesByApiSet.set(apiSetId, names);
       }
     }
+    // Cache complete membership by career, but evaluate the whole set against
+    // the current body on every selection, including same-career gender changes.
+    const incompatibleSets: ArmourSetIssue[] = [];
     const sets = new Map<string, CompatibleGearSet>();
     for (const row of rows) {
       const entry = row.itemSet;
-      if (!entry) continue;
+      if (!entry || sets.has(entry.id)) continue;
       const sourceNames = [...(sourceNamesByApiSet.get(entry.id) ?? [])];
       const labels = [entry.name, ...sourceNames].filter(
         (name, index, all) => all.indexOf(name) === index,
       );
-      const set = sets.get(entry.id) ?? {
+      const set: CompatibleGearSet = {
         id: entry.id,
         name: entry.name,
         level: entry.level,
@@ -4068,6 +4038,7 @@ export const GearPreview = ({ id }: { id: number }) => {
           ...new Set(entry.items.map((member) => member.id)),
         ].sort(),
       };
+      const incompatibleIds: string[] = [];
       for (const member of entry.items) {
         const item = byId.get(member.id);
         if (!item) continue;
@@ -4089,6 +4060,8 @@ export const GearPreview = ({ id }: { id: number }) => {
               true,
             ),
         );
+        if (!target && allowed.includes(item.slot))
+          incompatibleIds.push(item.id);
         if (
           target &&
           !set.items.some(
@@ -4097,6 +4070,14 @@ export const GearPreview = ({ id }: { id: number }) => {
           )
         )
           set.items.push({ item: item as GearItem, slot: target });
+      }
+      if (incompatibleIds.length) {
+        incompatibleSets.push({
+          id: entry.id,
+          name: entry.name,
+          itemIds: incompatibleIds,
+        });
+        set.items = [];
       }
       sets.set(entry.id, set);
     }
@@ -4108,13 +4089,14 @@ export const GearPreview = ({ id }: { id: number }) => {
           a.level - b.level ||
           a.name.localeCompare(b.name),
       );
-    return dedupeSetsByMembership(
+    const options = dedupeSetsByMembership(
       ordered.map((set) => ({
         ...set,
         aliases: [set.id],
         displayName: armourSetDisplayLabel([set.name]),
       })),
     );
+    return { options, incompatibleSets };
   };
   const weaponOptionsFromCatalog = (
     rows: GearSetCatalogItem[],
@@ -4261,10 +4243,12 @@ export const GearPreview = ({ id }: { id: number }) => {
     }
     return [...visualConfigs.values()];
   };
-  const armorSetOptions =
+  const { options: armorSetOptions, incompatibleSets } =
     armorCatalogCareer === previewCareer
       ? catalogOptions(armorCatalogItems, armorSlots)
-      : [];
+      : { options: [], incompatibleSets: [] };
+  const armourCatalogueNotice =
+    sourceCatalogueNotice + armourCatalogueNote([], [], incompatibleSets);
   const orderGearSetOptions = (sets: CompatibleGearSet[]) =>
     [...sets].sort(
       (a, b) =>
