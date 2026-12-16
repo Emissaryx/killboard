@@ -61,6 +61,7 @@ import {
   filterSameLookItemsByCareer,
   findSameLookMatch,
 } from './gearPreviewSameLook';
+import { armorPreviewKind, hasArmorMesh } from './gearPreviewArmorFeedback';
 import { armourSetDisplayLabel } from './gearPreviewArmourSetLabel';
 import {
   armourCandidateIds,
@@ -1229,7 +1230,7 @@ const isGearItemCompatible = (
   body: string | undefined,
   figures: FiguresIndex,
   heldModels?: HeldModelIndex,
-  allowUnavailableArmorVisual = false,
+  allowMeshlessArmor = false,
 ) => {
   if (!slotsAcceptedFor(equipSlot).includes(item.slot)) return false;
   if (item.careerRestriction.length && !item.careerRestriction.includes(career))
@@ -1246,36 +1247,12 @@ const isGearItemCompatible = (
     );
   if (!armorSlots.includes(equipSlot)) return true;
   // Set membership and restored equipment require legal equipment, not a
-  // standalone mesh. Appearance-only choices still require a published body.
-  if (allowUnavailableArmorVisual) return true;
+  // standalone mesh. A resolved body decal also works without its own mesh.
+  if (allowMeshlessArmor) return true;
   const mapping =
     item.modelId == null ? undefined : figures.items[item.modelId];
   const part = mapping?.careers?.[careerAssetId[career] ?? ''] ?? mapping?.part;
-  const pants = part?.endsWith('_body') ? `${part.slice(0, -5)}_pants` : '';
-  return Boolean(
-    body &&
-    part &&
-    (figures.parts[part]?.includes(body) ||
-      (pants && figures.parts[pants]?.includes(body))),
-  );
-};
-const hasArmorPreviewModel = (
-  item: GearItem,
-  equipSlot: EquipSlot,
-  career: Career,
-  body: string | undefined,
-  figures: FiguresIndex,
-) => {
-  if (!armorSlots.includes(equipSlot) || !body || item.modelId == null)
-    return false;
-  const mapping = figures.items[item.modelId];
-  const part = mapping?.careers?.[careerAssetId[career] ?? ''] ?? mapping?.part;
-  const pants = part?.endsWith('_body') ? `${part.slice(0, -5)}_pants` : '';
-  return Boolean(
-    part &&
-    (figures.parts[part]?.includes(body) ||
-      (pants && figures.parts[pants]?.includes(body))),
-  );
+  return Boolean(body && hasArmorMesh(figures, part, body));
 };
 const backdrops: Record<string, string> = {
   dark: paperDollPlatform.background,
@@ -1668,9 +1645,10 @@ export const GearPreview = ({ id }: { id: number }) => {
     usePublicJson<AppearancePaletteCatalog>(
       '/gear-preview/appearance-palettes.json',
     );
-  const { value: localAppearanceData } = usePublicJson<FigleafAppearanceData>(
-    '/gear-preview/figleaf-appearance.json',
-  );
+  const { value: localAppearanceData, error: localAppearanceDataError } =
+    usePublicJson<FigleafAppearanceData>(
+      '/gear-preview/figleaf-appearance.json',
+    );
   const { value: dyeData } = usePublicJson<FigleafDyeSnapshot>(
     '/gear-preview/figleaf-dye-data.json',
   );
@@ -1680,20 +1658,26 @@ export const GearPreview = ({ id }: { id: number }) => {
   const { value: figleafStrings } = usePublicJson<Record<string, string>>(
     '/gear-preview/figleaf-switch-strings.json',
   );
-  const { value: itemAppearanceData } = usePublicJson<{
-    parts: FigleafAppearanceData['parts'];
-  }>(dyeAssetsRequested ? '/gear-preview/figleaf-item-appearance.json' : '');
-  const { value: itemSwitchesData } = usePublicJson<FigleafItemSwitches>(
-    dyeAssetsRequested ? '/gear-preview/figleaf-item-switches.json' : '',
-  );
-  const { value: itemTintSetData } = usePublicJson<CompactFigleafTintSets>(
-    dyeAssetsRequested || appearanceTintSetsRequested
-      ? '/gear-preview/figleaf-item-tint-sets.json'
-      : '',
-  );
-  const { value: itemFigleafStrings } = usePublicJson<FigleafItemStrings>(
-    dyeAssetsRequested ? '/gear-preview/figleaf-item-source-strings.json' : '',
-  );
+  const { value: itemAppearanceData, error: itemAppearanceDataError } =
+    usePublicJson<{
+      parts: FigleafAppearanceData['parts'];
+    }>(dyeAssetsRequested ? '/gear-preview/figleaf-item-appearance.json' : '');
+  const { value: itemSwitchesData, error: itemSwitchesDataError } =
+    usePublicJson<FigleafItemSwitches>(
+      dyeAssetsRequested ? '/gear-preview/figleaf-item-switches.json' : '',
+    );
+  const { value: itemTintSetData, error: itemTintSetError } =
+    usePublicJson<CompactFigleafTintSets>(
+      dyeAssetsRequested || appearanceTintSetsRequested
+        ? '/gear-preview/figleaf-item-tint-sets.json'
+        : '',
+    );
+  const { value: itemFigleafStrings, error: itemFigleafStringsError } =
+    usePublicJson<FigleafItemStrings>(
+      dyeAssetsRequested
+        ? '/gear-preview/figleaf-item-source-strings.json'
+        : '',
+    );
   const animMatrixCsv = useAssetText('data/gamedata/anim_matrix.csv');
   const initialHash = useMemo(() => {
     const hash = window.location.hash;
@@ -2662,6 +2646,34 @@ export const GearPreview = ({ id }: { id: number }) => {
     itemTintSetData &&
     itemFigleafStrings,
   );
+  const decalSourceError = Boolean(
+    localAppearanceDataError ||
+    itemAppearanceDataError ||
+    itemSwitchesDataError ||
+    itemFigleafStringsError ||
+    itemTintSetError,
+  );
+  const previewKind = useCallback(
+    (item: Pick<GearItem, 'modelId'>) => {
+      if (!figures || !lookBody) return 'pending';
+      return armorPreviewKind(
+        figures,
+        optionalIdNumber(item.modelId),
+        careerAssetId[previewCareer],
+        lookBody,
+        dyeAssetsReady ? completeAppearanceData : undefined,
+        completeFigleafStrings,
+      );
+    },
+    [
+      figures,
+      lookBody,
+      previewCareer,
+      dyeAssetsReady,
+      completeAppearanceData,
+      completeFigleafStrings,
+    ],
+  );
   const dyesById = useMemo(
     () => new Map((dyeCatalog?.dyes ?? []).map((dye) => [dye.id, dye])),
     [dyeCatalog],
@@ -3151,6 +3163,61 @@ export const GearPreview = ({ id }: { id: number }) => {
       [indexedPage, selectedSlot, term],
     ),
   );
+  // Request the existing material snapshots only for an unresolved armor
+  // visual. Equipment restoration itself does not depend on a mesh.
+  const pendingAppearance =
+    !decalSourceError &&
+    armorSlots.some((slot) => {
+      const appearanceId = initialHash.get(`appearance_${slot}`);
+      const item =
+        appearanceId &&
+        appearanceId !== '0' &&
+        restoredItems.data?.items.nodes.find((row) => row.id === appearanceId);
+      return item && previewKind(item) === 'pending';
+    });
+  const pendingSearch =
+    !decalSourceError &&
+    armorSlots.includes(selectedSlot) &&
+    searchItems.rows.some((item) => previewKind(item) === 'pending');
+  useEffect(() => {
+    if (dyeAssetsRequested || decalSourceError || !figures || !lookBody) return;
+    const unresolved = armorSlots.some((slot) => {
+      const profile = importedProfile?.items.find(
+        (entry) => entry.equipSlot === slot,
+      );
+      const item =
+        effectiveEquipmentAppearance(
+          appearanceOverrides[slot],
+          profile?.alternateAppearance,
+          importedAppearancesCleared,
+        ) ??
+        overrides[slot] ??
+        profile?.item;
+      return item && item.id !== '0' && previewKind(item) === 'pending';
+    });
+    if (
+      unresolved ||
+      pendingAppearance ||
+      pendingSearch ||
+      armorPieceItemsLookup.data?.items.nodes.some(
+        (item) => previewKind(item) === 'pending',
+      )
+    )
+      setDyeAssetsRequested(true);
+  }, [
+    dyeAssetsRequested,
+    decalSourceError,
+    figures,
+    lookBody,
+    previewKind,
+    importedProfile,
+    importedAppearancesCleared,
+    appearanceOverrides,
+    overrides,
+    pendingAppearance,
+    pendingSearch,
+    armorPieceItemsLookup.data,
+  ]);
   const slotFallback = useVariantPages(
     variantSlot && indexedVariants === null
       ? contextKey + selectedArmorPieceSlot
@@ -3406,6 +3473,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       initialLoadoutCharacterId.current === character.id ||
       !figures ||
       !lookBody ||
+      pendingAppearance ||
       (restoredIds.length > 0 && !restoredItems.data)
     )
       return;
@@ -3467,6 +3535,7 @@ export const GearPreview = ({ id }: { id: number }) => {
             lookBody,
             figures,
             heldModels,
+            previewKind(item) === 'decal',
           )
         )
           appearances[slot] = item;
@@ -3513,6 +3582,8 @@ export const GearPreview = ({ id }: { id: number }) => {
     previewCareer,
     restoredIds.length,
     restoredItems.data,
+    pendingAppearance,
+    previewKind,
   ]);
   useEffect(() => {
     // Wait for this route's profile before normalizing shared selections.
@@ -4128,6 +4199,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       lookBody,
       figures,
       heldModels,
+      previewKind(item) === 'decal',
     ),
   );
 
@@ -4504,6 +4576,7 @@ export const GearPreview = ({ id }: { id: number }) => {
           lookBody,
           figures,
           heldModels,
+          previewKind(item) === 'decal',
         )
       )
         throw new Error('Incompatible or missing equipment');
@@ -4661,22 +4734,6 @@ export const GearPreview = ({ id }: { id: number }) => {
       setEquipmentSelectionCleared(false);
       if (kind === 'armor') setSelectedArmorSet(set.id);
       else setSelectedWeaponSet(set.id);
-      const missingArmorModels =
-        kind === 'armor'
-          ? hydrated.items.filter(
-              ({ item, slot }) =>
-                !hasArmorPreviewModel(
-                  item,
-                  slot,
-                  previewCareer,
-                  lookBody,
-                  figures,
-                ),
-            ).length
-          : 0;
-      const modelNote = missingArmorModels
-        ? ` ${missingArmorModels} item${missingArmorModels === 1 ? '' : 's'} has no compatible preview model in the public asset library; its icon and item details are retained.`
-        : '';
       const replacementNote =
         kind === 'armor'
           ? 'other armor slots cleared'
@@ -4684,7 +4741,7 @@ export const GearPreview = ({ id }: { id: number }) => {
             ? 'melee weapons preserved'
             : 'ranged weapon preserved';
       setEquipmentMessage(
-        `Loaded ${set.name} (${hydrated.items.length} compatible pieces; ${replacementNote}).${modelNote}`,
+        `Loaded ${set.name} (${hydrated.items.length} compatible pieces; ${replacementNote}).`,
       );
     } catch {
       if (isCurrent())
@@ -5484,6 +5541,7 @@ export const GearPreview = ({ id }: { id: number }) => {
               lookBody,
               figures,
               heldModels,
+              previewKind(item) === 'decal',
             ),
         );
   const galleryRows = galleryPage.rows.filter(
@@ -5782,6 +5840,34 @@ export const GearPreview = ({ id }: { id: number }) => {
     rangedDrawn,
     (model, slot, drawn, stowed) => heldBoneFor(model, slot, drawn, stowed),
   );
+  const appearanceForSlot = (equipSlot: EquipSlot, item: GearItem) => {
+    const profileItem = profileItemForSlot(equipSlot, item);
+    return Object.hasOwn(appearanceOverrides, equipSlot)
+      ? (appearanceOverrides[equipSlot] ?? undefined)
+      : importedAppearancesCleared
+        ? undefined
+        : (profileItem?.alternateAppearance ?? undefined);
+  };
+  // Derive feedback from the current loadout, including restored and alternate
+  // appearances. Set selection can finish before the item decal data arrives.
+  const armorFeedback = new Map<
+    EquipSlot,
+    ReturnType<typeof armorPreviewKind>
+  >();
+  for (const { equipSlot, item } of slots) {
+    if (!armorSlots.includes(equipSlot) || item.id === '0' || !lookBody)
+      continue;
+    const visual = appearanceForSlot(equipSlot, item) ?? item;
+    armorFeedback.set(equipSlot, previewKind(visual));
+  }
+  const feedbackLabels = (kind: 'missing' | 'decal' | 'pending') =>
+    armorSlots
+      .filter((slot) => armorFeedback.get(slot) === kind)
+      .map((slot) => slotLabels[slot])
+      .join(', ');
+  const missingSlots = feedbackLabels('missing');
+  const decalSlots = feedbackLabels('decal');
+  const unknownSlots = decalSourceError && feedbackLabels('pending');
   const characterPreparation: PreparedCharacterRender | undefined =
     completeAppearanceData &&
     completeDyeData &&
@@ -5850,7 +5936,10 @@ export const GearPreview = ({ id }: { id: number }) => {
                 enabled:
                   (visibleSlots.has(equipSlot) ||
                     trophySlots.includes(equipSlot)) &&
-                  !hidden.includes(equipSlot),
+                  !hidden.includes(equipSlot) &&
+                  // Avoid caching empty textures before the item's decal data arrives.
+                  (armorFeedback.get(equipSlot) !== 'pending' ||
+                    decalSourceError),
                 trophyLocation: point?.location,
                 trophyLocationIndex: point?.index,
               },
@@ -5890,14 +5979,16 @@ export const GearPreview = ({ id }: { id: number }) => {
     );
     return [{ equipSlot, item, talismans: original?.talismans ?? [] }];
   }) as unknown as EquippedCharacterItemFragment[];
-  const appearanceForSlot = (equipSlot: EquipSlot, item: GearItem) => {
-    const profileItem = profileItemForSlot(equipSlot, item);
-    return Object.hasOwn(appearanceOverrides, equipSlot)
-      ? (appearanceOverrides[equipSlot] ?? undefined)
-      : importedAppearancesCleared
-        ? undefined
-        : (profileItem?.alternateAppearance ?? undefined);
-  };
+  const armorMessage = [
+    equipmentMessage,
+    decalSlots && variantText('gearVariants.bodyDecal', { slots: decalSlots }),
+    unknownSlots &&
+      variantText('gearVariants.unknownModel', { slots: unknownSlots }),
+    missingSlots &&
+      variantText('gearVariants.noModel', { slots: missingSlots }),
+  ]
+    .filter(Boolean)
+    .join(' ');
   const renderGearSlot = (equipSlot: EquipSlot, item: GearItem) => {
     const appearanceItem = appearanceForSlot(equipSlot, item);
     const appearanceMode = paperDollMode === 'appearance';
@@ -5934,7 +6025,9 @@ export const GearPreview = ({ id }: { id: number }) => {
       displayItem.id !== '0' &&
       (trophySlot
         ? trophyIndex?.format === 1 && !trophyHasModel(displayItem.modelId)
-        : displayItem.modelId != null && !available);
+        : armorSlots.includes(equipSlot)
+          ? armorFeedback.get(equipSlot) === 'missing'
+          : displayItem.modelId != null && !available);
     const canPosition = trophySlot && !appearanceMode && item.id !== '0';
     const showTrophyControls =
       canPosition &&
@@ -6826,9 +6919,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                     </div>
                   )}
                 </div>
-                {equipmentMessage && (
-                  <small role="status">{equipmentMessage}</small>
-                )}
+                {armorMessage && <small role="status">{armorMessage}</small>}
               </div>
             </section>
             <section
@@ -7425,7 +7516,8 @@ export const GearPreview = ({ id }: { id: number }) => {
                   )}
                   {searchText.trim().length >= 2 && (
                     <div className="gear-preview__results">
-                      {searchItems.loading && !careerItems.length ? (
+                      {(searchItems.loading || pendingSearch) &&
+                      !careerItems.length ? (
                         <span className="has-text-grey-light">Searching…</span>
                       ) : careerItems.length ? (
                         careerItems.map((item) => (
