@@ -3223,3 +3223,76 @@
   opacity: 0.55;
   cursor: default;
 }
+
+@media screen and (max-width: 1100px) {
+  .gear-preview__dye-channel-choice {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .gear-preview__dye-channel-choice button {
+    padding: 0.5rem;
+    color: #e5d8b7;
+    background: #211910;
+    border: 1px solid #927449;
+  }
+  .gear-preview__dye-channel-choice button[aria-pressed='true'] {
+    border-color: #ffe1a0;
+  }
+  .gear-preview__room-layout {
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 640px) {
+  .gear-preview__slots--left {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gear-preview__stage {
+    min-height: min(420px, 65dvh);
+    height: 62dvh;
+  }
+  .gear-preview__slot {
+    min-width: 0;
+  }
+}
+@media (pointer: coarse) {
+  .gear-preview__scene-viewport canvas {
+    touch-action: pan-y !important;
+  }
+  .gear-preview__dye-channel-choice {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .gear-preview__dye-channel-choice button {
+    min-height: 44px;
+  }
+}
+@media (pointer: fine) and (min-width: 1101px) {
+  .gear-preview__dye-channel-choice {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+.gear-preview__touch-toggle {
+  display: none;
+}
+@media (pointer: coarse) {
+  .gear-preview__scene-viewport {
+    top: 48px;
+  }
+  .gear-preview__touch-toggle {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    padding: 0.5rem;
+    min-height: 44px;
+    background: #211910;
+    border: 1px solid #927449;
+    color: #e5d8b7;
+  }
+  .gear-preview__stage.has-touch-controls .gear-preview__scene-viewport canvas {
+    touch-action: none !important;
+  }
+}

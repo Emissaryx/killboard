@@ -1808,6 +1808,10 @@ export const GearPreview = ({ id }: { id: number }) => {
   const [manualDyeSelections, setManualDyeSelections] = useState<
     Record<string, { primary?: number; secondary?: number }>
   >(() => restoreDyeSelections(initialHash));
+  const [touchModelControls, setTouchModelControls] = useState(false);
+  const [dyeChannel, setDyeChannel] = useState<'primary' | 'secondary'>(
+    'primary',
+  );
   const [selectedDyeSlot, setSelectedDyeSlot] = useState<EquipSlot>(
     EquipSlot.Body,
   );
@@ -7244,7 +7248,7 @@ export const GearPreview = ({ id }: { id: number }) => {
               <div className="gear-preview__center">
                 {(modelId || wartoolPlayerBaseBody) && body ? (
                   <div
-                    className="gear-preview__stage"
+                    className={`gear-preview__stage${touchModelControls ? ' has-touch-controls' : ''}`}
                     ref={stageRef}
                     style={{
                       background: backdrops[backdrop] ?? backdrops.dark,
@@ -7274,6 +7278,16 @@ export const GearPreview = ({ id }: { id: number }) => {
                         </div>
                       )}
                     </div>
+                    <button
+                      type="button"
+                      className="gear-preview__touch-toggle"
+                      aria-pressed={touchModelControls}
+                      onClick={() => setTouchModelControls((value) => !value)}
+                    >
+                      {touchModelControls
+                        ? 'Enable page scrolling'
+                        : 'Enable model controls'}
+                    </button>
                     <div className="gear-preview__hint">
                       {rotate ? 'Auto-rotate on · ' : ''}Drag to rotate · scroll
                       to zoom · zoom is limited
@@ -8021,6 +8035,22 @@ export const GearPreview = ({ id }: { id: number }) => {
                 />
               </label>
               <div
+                className="gear-preview__dye-channel-choice"
+                role="group"
+                aria-label="Dye channel"
+              >
+                {(['primary', 'secondary'] as const).map((channel) => (
+                  <button
+                    key={channel}
+                    type="button"
+                    aria-pressed={dyeChannel === channel}
+                    onClick={() => setDyeChannel(channel)}
+                  >
+                    {channel === 'primary' ? 'Primary' : 'Secondary'}
+                  </button>
+                ))}
+              </div>
+              <div
                 className="gear-preview__dye-palette"
                 role="group"
                 aria-label="Game dye palette"
@@ -8036,7 +8066,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                       aria-pressed={primary || secondary}
                       data-primary={primary}
                       data-secondary={secondary}
-                      aria-label={`${dye.name}; left-click for primary dye, right-click for secondary dye`}
+                      aria-label={`${dye.name}; select for ${dyeChannel} dye`}
                       title={`${dye.name} · Left-click: primary · Right-click: secondary`}
                       key={dye.id}
                       onClick={() =>
@@ -8044,7 +8074,7 @@ export const GearPreview = ({ id }: { id: number }) => {
                           ...current,
                           [selectedDyeSlot]: {
                             ...current[selectedDyeSlot],
-                            primary: dye.id,
+                            [dyeChannel]: dye.id,
                           },
                         }))
                       }
