@@ -57,7 +57,10 @@ import {
   weaponIsStowed,
   weaponStancesForEquipment,
 } from './gearPreviewWeaponPose';
-import { findSameLookMatch } from './gearPreviewSameLook';
+import {
+  filterSameLookItemsByCareer,
+  findSameLookMatch,
+} from './gearPreviewSameLook';
 import { armourSetDisplayLabel } from './gearPreviewArmourSetLabel';
 import {
   armourCandidateIds,
@@ -1205,6 +1208,8 @@ const displayFeatureLabel = (label: string) =>
 // Reuse the item catalog's real cross-slot rules: general jewelry can occupy
 // the first two jewelry positions and those items are also accepted in slots 3/4.
 const slotsAcceptedFor = (slot: EquipSlot) => {
+  // All five paper-doll positions draw from the same Trophy 1 item pool.
+  if (trophySlots.includes(slot)) return [EquipSlot.Trophy1];
   if (slot === EquipSlot.MainHand || slot === EquipSlot.OffHand)
     return [slot, EquipSlot.EitherHand];
   if (slot === EquipSlot.Jewellery1 || slot === EquipSlot.Jewellery2)
@@ -5639,7 +5644,7 @@ export const GearPreview = ({ id }: { id: number }) => {
     sameLookItems.map((item) => [item.id, item]),
   );
   const sameLookSections = sameLookSourceSeeds.map((source) => {
-    const others = [
+    const candidates = [
       ...new Map(
         source.match.itemIds
           .map((itemId) => sameLookItemsById.get(String(itemId)))
@@ -5651,7 +5656,8 @@ export const GearPreview = ({ id }: { id: number }) => {
           )
           .map((candidate) => [candidate.id, candidate]),
       ).values(),
-    ].sort(
+    ];
+    const others = filterSameLookItemsByCareer(candidates, previewCareer).sort(
       (left, right) =>
         (left.itemLevel ?? 0) - (right.itemLevel ?? 0) ||
         left.name.localeCompare(right.name) ||

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { type SameLookGroup, findSameLookMatch } from './gearPreviewSameLook';
+import {
+  type SameLookGroup,
+  filterSameLookItemsByCareer,
+  findSameLookMatch,
+} from './gearPreviewSameLook';
+import { Career } from '@/__generated__/graphql';
 
 const groups: SameLookGroup[] = [
   {
@@ -64,5 +69,39 @@ describe('findSameLookMatch', () => {
       9000,
     );
     expect(result.itemIds).toEqual([600, 601]);
+  });
+});
+
+describe('filterSameLookItemsByCareer', () => {
+  const items = [
+    { id: 'same-career', careerRestriction: [Career.KnightOfTheBlazingSun] },
+    { id: 'unrestricted', careerRestriction: [] },
+    { id: 'wrong-career', careerRestriction: [Career.Archmage] },
+  ];
+
+  it('keeps same-career and unrestricted items while excluding other careers', () => {
+    expect(
+      filterSameLookItemsByCareer(items, Career.KnightOfTheBlazingSun).map(
+        (item) => item.id,
+      ),
+    ).toEqual(['same-career', 'unrestricted']);
+  });
+
+  it('returns an empty result when no item is usable by the career', () => {
+    expect(
+      filterSameLookItemsByCareer(
+        [{ id: 'wrong-career', careerRestriction: [Career.Archmage] }],
+        Career.KnightOfTheBlazingSun,
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps unrestricted items when they are the only matches', () => {
+    expect(
+      filterSameLookItemsByCareer(
+        [{ id: 'unrestricted', careerRestriction: [] }],
+        Career.KnightOfTheBlazingSun,
+      ),
+    ).toEqual([{ id: 'unrestricted', careerRestriction: [] }]);
   });
 });

@@ -1,3 +1,5 @@
+import type { Career } from '@/__generated__/graphql';
+
 export type SameLookGroup = {
   slot: string;
   lookGroup: string;
@@ -10,6 +12,18 @@ export type SameLookMatch = {
   value: string | number;
   itemIds: number[];
 };
+
+export const filterSameLookItemsByCareer = <
+  Item extends { careerRestriction: readonly Career[] },
+>(
+  items: readonly Item[],
+  career: Career,
+): Item[] =>
+  items.filter(
+    (item) =>
+      item.careerRestriction.length === 0 ||
+      item.careerRestriction.includes(career),
+  );
 
 export const findSameLookMatch = (
   groups: SameLookGroup[],
