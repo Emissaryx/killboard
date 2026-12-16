@@ -57,7 +57,10 @@ import {
   weaponIsStowed,
   weaponStancesForEquipment,
 } from './gearPreviewWeaponPose';
-import { findSameLookMatch } from './gearPreviewSameLook';
+import {
+  filterSameLookItemsByCareer,
+  findSameLookMatch,
+} from './gearPreviewSameLook';
 import { armourSetDisplayLabel } from './gearPreviewArmourSetLabel';
 import {
   armourCandidateIds,
@@ -5639,7 +5642,7 @@ export const GearPreview = ({ id }: { id: number }) => {
     sameLookItems.map((item) => [item.id, item]),
   );
   const sameLookSections = sameLookSourceSeeds.map((source) => {
-    const others = [
+    const candidates = [
       ...new Map(
         source.match.itemIds
           .map((itemId) => sameLookItemsById.get(String(itemId)))
@@ -5651,7 +5654,8 @@ export const GearPreview = ({ id }: { id: number }) => {
           )
           .map((candidate) => [candidate.id, candidate]),
       ).values(),
-    ].sort(
+    ];
+    const others = filterSameLookItemsByCareer(candidates, previewCareer).sort(
       (left, right) =>
         (left.itemLevel ?? 0) - (right.itemLevel ?? 0) ||
         left.name.localeCompare(right.name) ||
