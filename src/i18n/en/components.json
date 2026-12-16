@@ -1,4 +1,11 @@
 {
+  "gearVariants": {
+    "more": "Load more",
+    "retry": "Retry loading items",
+    "loading": "Loading items…",
+    "noPageMatches": "No matching cloaks in the loaded items.",
+    "failed": "This item could not be equipped. Your current equipment was kept."
+  },
   "characterInfo": {
     "career": "Career:",
     "guild": "Guild:",

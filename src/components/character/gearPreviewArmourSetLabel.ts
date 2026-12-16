@@ -36,6 +36,7 @@ const sourceNameGroups = [
     names: ['Sovereign', "King's Ransom", 'Main Sovereign'],
   },
   { label: 'Monarch', names: ["King's Bounty", 'Monarch', 'Off Sovereign'] },
+  { label: "Recruit's", names: ["Recruit's", 'Recruit'] },
   { label: 'Oathkeeper', names: ['Oathkeeper'] },
   { label: "Courser's", names: ["Courser's", 'Courser'] },
   { label: 'Tyrant', names: ['Tyrant'] },

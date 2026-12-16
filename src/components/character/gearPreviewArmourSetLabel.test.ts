@@ -58,6 +58,7 @@ describe('armour set display names across all careers', () => {
   });
 
   it.each([
+    ["Recruit's Guardian's Kit", "Recruit's"],
     ["Annihilator High Mage's Robes", 'Annihilator'],
     ["Warlord's Guardian Kit", 'Warlord'],
     ["Guardian's Kit of the Beastlord", 'Beastlord'],
