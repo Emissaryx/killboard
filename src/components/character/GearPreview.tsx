@@ -1208,6 +1208,8 @@ const displayFeatureLabel = (label: string) =>
 // Reuse the item catalog's real cross-slot rules: general jewelry can occupy
 // the first two jewelry positions and those items are also accepted in slots 3/4.
 const slotsAcceptedFor = (slot: EquipSlot) => {
+  // All five paper-doll positions draw from the same Trophy 1 item pool.
+  if (trophySlots.includes(slot)) return [EquipSlot.Trophy1];
   if (slot === EquipSlot.MainHand || slot === EquipSlot.OffHand)
     return [slot, EquipSlot.EitherHand];
   if (slot === EquipSlot.Jewellery1 || slot === EquipSlot.Jewellery2)
