@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const ts = require('typescript');
 const { Object3D } = require('three');
 
 const root = path.join(__dirname, '..');
@@ -9,24 +8,12 @@ const sourcePath = path.join(
   root,
   'src/components/character/gearPreviewHeldMotion.ts',
 );
-const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
-const moduleRecord = { exports: {} };
-new Function('exports', 'require', 'module', compiled)(
-  moduleRecord.exports,
-  require,
-  moduleRecord,
-);
 const {
-  clipHeldMotionOrders,
+  prepareHeldMotion,
   heldMotionOrders,
   heldMotionStateAt,
   poseHeldMotionItems,
-} = moduleRecord.exports;
+} = require(sourcePath);
 
 const rows = [
   { action: 'stow', type: 1, target: 0 },
@@ -130,7 +117,14 @@ const clip = {
     ],
   },
 };
-assert.deepEqual(clipHeldMotionOrders(clip, rows), [
+// A temporary ranged draw returns to its original stowed attachment.
+const ranged = prepareHeldMotion(
+  clip,
+  rows,
+  undefined,
+  new Map([[2, { hidden: false, stowed: true }]]),
+);
+assert.deepEqual(ranged.orders, [
   { time: 0.2, type: 4, target: 3 },
   { time: 1.4, type: 3, target: 3 },
 ]);
@@ -160,32 +154,27 @@ assert.ok(
   ),
 );
 
-const readSource = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const readSource = (file) =>
+  fs.readFileSync(path.join(root, file), 'utf8').replace(/\s+/g, '');
 const gearPreview = readSource('src/components/character/GearPreview.tsx');
 const modelView = readSource(
   'src/components/character/wartool/NpcModelView.tsx',
 );
-const wartoolViewer = readSource(
-  'src/components/character/wartool/NpcViewer.tsx',
+const viewer = readSource('src/components/character/wartool/NpcViewer.tsx');
+assert.ok(
+  gearPreview.includes('heldMotionRowsForWeaponPose(heldMotionIndex.rows,'),
 );
 assert.ok(
-  gearPreview.includes('heldMotionRows={heldMotionIndex?.schema ==='),
-  'Gear Preview does not pass the authorized event rows to the Wartool viewer',
+  modelView.includes('heldMotionRows={[...snapshot.renderer.heldMotionRows]}'),
 );
 assert.ok(
-  modelView.includes('heldMotionRows={heldMotionRows}'),
-  'NpcModelView drops held-motion rows before they reach NpcViewer',
+  viewer.includes('prepareHeldMotion(clip,playback.rows,clipMetadata,'),
 );
 assert.ok(
-  wartoolViewer.includes('clipHeldMotionOrders(clip, heldMotionRows)'),
-  'Wartool viewer does not decode action-specific clip events',
-);
-assert.ok(
-  wartoolViewer.includes(
-    'poseHeldMotionItems(scene, active.orders, active.action.time)',
+  viewer.includes(
+    'poseHeldMotionItems(scene,active.orders,active.action.time,',
   ),
-  'Wartool viewer does not apply held-item transitions at the active clip time',
 );
 console.log(
-  `Wartool held-motion event regression passed: source hide/show, stow/retrieve Root parenting, action-end undo, clip extras, ${data.rows.length} authorized client mappings and legacy/extracted viewer wiring.`,
+  'Passed held motion mapping, visibility, attachment, restoration and viewer wiring checks.',
 );
