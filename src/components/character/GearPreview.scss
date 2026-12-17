@@ -3296,3 +3296,20 @@
     touch-action: none !important;
   }
 }
+
+/* Let the page scroll the controls on narrow screens. Nested scroll areas
+   can leave controls clipped inside the panel on short touch viewports. */
+@media screen and (max-width: 900px) {
+  .gear-preview__dresser,
+  .gear-preview__looks-panel,
+  .gear-preview__dye-panel,
+  .gear-preview__dresser-scroll,
+  .gear-preview__customization-scroll,
+  .gear-preview__dresser-section {
+    max-height: none;
+    height: auto;
+    overflow: visible;
+    overscroll-behavior: auto;
+    scrollbar-gutter: auto;
+  }
+}
