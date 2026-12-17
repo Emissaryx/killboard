@@ -1,4 +1,29 @@
+import type { ApolloClient } from '@apollo/client';
+import { filter, firstValueFrom, fromEvent, takeUntil } from 'rxjs';
 import { useEffect, useState } from 'react';
+
+// Unsubscribe only this consumer. Apollo owns the shared HTTP request and
+// aborts it when the last subscriber leaves.
+export const previewQuery = async <T>(
+  client: ApolloClient,
+  signal: AbortSignal | undefined,
+  options: Pick<ApolloClient.WatchQueryOptions<T>, 'query' | 'variables'> & {
+    fetchPolicy: 'network-only' | 'no-cache';
+  },
+) => {
+  if (!signal) return client.query<T>(options);
+  signal.throwIfAborted();
+  const result = await firstValueFrom(
+    client.watchQuery<T>(options).pipe(
+      filter((value) => !value.loading),
+      takeUntil(fromEvent(signal, 'abort')),
+    ),
+  );
+  if (result.dataState === 'partial')
+    throw new Error('Incomplete preview data');
+  if (result.error) throw result.error;
+  return result;
+};
 
 export const variantPageSize = 50;
 
@@ -14,15 +39,17 @@ export const matchingVariants = <T extends { name: string }>(
 
 // Only fetch the details a user actually opens. Keep the cache local to this preview.
 export const variantDetails = <T extends { id: string }>(
-  fetchRows: (ids: string[]) => Promise<T[]>,
+  fetchRows: (ids: string[], signal?: AbortSignal) => Promise<T[]>,
 ) => {
   const cache = new Map<string, T>();
-  return async (ids: string[]) => {
+  return async (ids: string[], signal?: AbortSignal) => {
     const missing = [...new Set(ids)].filter((id) => !cache.has(id));
     if (missing.length > variantPageSize)
       throw new Error('Oversized variant request');
     if (missing.length) {
-      const rows = await fetchRows(missing);
+      const rows = await (signal
+        ? fetchRows(missing, signal)
+        : fetchRows(missing));
       for (const row of rows)
         if (missing.includes(row.id)) cache.set(row.id, row);
     }
@@ -33,7 +60,7 @@ export const variantDetails = <T extends { id: string }>(
 type Page<T> = { rows: T[]; next: string | null };
 export const useVariantPages = <T extends { id: string }>(
   key: string | null,
-  load: (cursor: string | null) => Promise<Page<T>>,
+  load: (cursor: string | null, signal: AbortSignal) => Promise<Page<T>>,
 ) => {
   const [state, setState] = useState<{
     key: string;
@@ -50,11 +77,11 @@ export const useVariantPages = <T extends { id: string }>(
       setState(undefined);
       return;
     }
-    let active = true;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      void load(current?.next ?? null)
+      void load(current?.next ?? null, controller.signal)
         .then((page) => {
-          if (!active) return;
+          if (controller.signal.aborted) return;
           const rows = [
             ...new Map(
               [...(current?.rows ?? []), ...page.rows].map((row) => [
@@ -73,7 +100,7 @@ export const useVariantPages = <T extends { id: string }>(
           });
         })
         .catch(() => {
-          if (active)
+          if (!controller.signal.aborted)
             setState({
               key,
               rows: current?.rows ?? [],
@@ -85,7 +112,7 @@ export const useVariantPages = <T extends { id: string }>(
         });
     }, 180);
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
     // The key describes all query inputs. A page or retry is explicitly requested.

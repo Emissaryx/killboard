@@ -6,6 +6,7 @@ import {
 import { useApolloClient, useLazyQuery, useQuery } from '@apollo/client/react';
 import {
   indexedVariantPage,
+  previewQuery,
   restoreDyeSelections,
   useVariantPages,
   variantDetails,
@@ -3099,8 +3100,8 @@ export const GearPreview = ({ id }: { id: number }) => {
   }, [indexedVariants, previewCareer, lookRace, lookBody, figures, heldModels]);
   const loadVariantDetails = useMemo(
     () =>
-      variantDetails<GearItem>(async (ids) => {
-        const result = await apollo.query<GearItemSearchData>({
+      variantDetails<GearItem>(async (ids, signal) => {
+        const result = await previewQuery<GearItemSearchData>(apollo, signal, {
           query: GET_GEAR_ITEMS,
           variables: { ids, first: ids.length },
           fetchPolicy: 'no-cache',
@@ -3111,20 +3112,29 @@ export const GearPreview = ({ id }: { id: number }) => {
     [apollo],
   );
   const searchPage = useCallback(
-    async (slot: EquipSlot, term: string, after: string | null) => {
-      const result = await apollo.query<SearchGearPreviewItemsQuery>({
-        query: SEARCH_GEAR_ITEMS,
-        variables: {
-          career: previewCareer,
-          where: {
-            ...(term ? { name: { contains: term } } : {}),
-            slot: { in: slotsAcceptedFor(slot) },
+    async (
+      slot: EquipSlot,
+      term: string,
+      after: string | null,
+      signal: AbortSignal,
+    ) => {
+      const result = await previewQuery<SearchGearPreviewItemsQuery>(
+        apollo,
+        signal,
+        {
+          query: SEARCH_GEAR_ITEMS,
+          variables: {
+            career: previewCareer,
+            where: {
+              ...(term ? { name: { contains: term } } : {}),
+              slot: { in: slotsAcceptedFor(slot) },
+            },
+            first: variantPageSize,
+            after,
           },
-          first: variantPageSize,
-          after,
+          fetchPolicy: 'no-cache',
         },
-        fetchPolicy: 'no-cache',
-      });
+      );
       const page = result.data?.items;
       if (!page) throw new Error('Item search unavailable');
       const next = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
@@ -3135,14 +3145,19 @@ export const GearPreview = ({ id }: { id: number }) => {
     [apollo, previewCareer],
   );
   const indexedPage = useCallback(
-    async (slot: EquipSlot, term: string, cursor: string | null) => {
+    async (
+      slot: EquipSlot,
+      term: string,
+      cursor: string | null,
+      signal: AbortSignal,
+    ) => {
       if (!eligibleVariants || !isVariantSlot(slot))
-        return searchPage(slot, term, cursor);
+        return searchPage(slot, term, cursor, signal);
       return indexedVariantPage(
         eligibleVariants.filter((row) => row.slot === slot),
         term,
         cursor,
-        loadVariantDetails,
+        (ids) => loadVariantDetails(ids, signal),
       );
     },
     [loadVariantDetails, eligibleVariants, searchPage],
@@ -3163,7 +3178,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       ? `${contextKey + selectedSlot}:${term}`
       : null,
     useCallback(
-      (cursor) => indexedPage(selectedSlot, term, cursor),
+      (cursor, signal) => indexedPage(selectedSlot, term, cursor, signal),
       [indexedPage, selectedSlot, term],
     ),
   );
@@ -3227,7 +3242,8 @@ export const GearPreview = ({ id }: { id: number }) => {
       ? contextKey + selectedArmorPieceSlot
       : null,
     useCallback(
-      (cursor) => searchPage(selectedArmorPieceSlot, '', cursor),
+      (cursor, signal) =>
+        searchPage(selectedArmorPieceSlot, '', cursor, signal),
       [searchPage, selectedArmorPieceSlot],
     ),
   );
@@ -3240,7 +3256,8 @@ export const GearPreview = ({ id }: { id: number }) => {
       ? `${contextKey}:${cloakTerm}`
       : null,
     useCallback(
-      (cursor) => indexedPage(EquipSlot.Back, cloakTerm, cursor),
+      (cursor, signal) =>
+        indexedPage(EquipSlot.Back, cloakTerm, cursor, signal),
       [indexedPage, cloakTerm],
     ),
   );
@@ -3630,19 +3647,28 @@ export const GearPreview = ({ id }: { id: number }) => {
     if (!animSet || animation === '__model__') return;
     if (selectedAnimation !== animation) setSelectedAnimation(animation);
   }, [animSet, animation, selectedAnimation]);
-  const armorCatalogRequest = useRef<{ career: Career; id: number } | null>(
-    null,
+  const armorCatalogRequest = useRef<{
+    career: Career;
+    controller: AbortController;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      armorCatalogRequest.current?.controller.abort();
+      armorCatalogRequest.current = null;
+    },
+    [previewCareer],
   );
-  const armorCatalogRequestSequence = useRef(0);
   const loadCareerArmorSetCatalog = async (career: Career) => {
     if (
       (armorCatalogCareer === career && weaponCatalogCareer === career) ||
       armorCatalogRequest.current?.career === career
     )
       return;
-    const requestId = ++armorCatalogRequestSequence.current;
-    armorCatalogRequest.current = { career, id: requestId };
-    const isCurrent = () => armorCatalogRequest.current?.id === requestId;
+    armorCatalogRequest.current?.controller.abort();
+    const controller = new AbortController();
+    const { signal } = controller;
+    armorCatalogRequest.current = { career, controller };
+    const isCurrent = () => !signal.aborted;
     try {
       if (
         clientArmourIndex?.schemaVersion !== 1 ||
@@ -3663,7 +3689,7 @@ export const GearPreview = ({ id }: { id: number }) => {
       try {
         snapshotResponse = await fetch(
           `/gear-preview/catalogues/v1/${career}.json`,
-          { cache: 'force-cache' },
+          { cache: 'force-cache', signal },
         );
       } catch {
         /* A temporarily unavailable snapshot falls back to the existing live catalogue path. */
@@ -3782,11 +3808,15 @@ export const GearPreview = ({ id }: { id: number }) => {
         } else {
           for (let offset = 0; offset < ids.length; offset += 50) {
             const batch = ids.slice(offset, offset + 50);
-            const result = await apollo.query<GearClientArmourItemsData>({
-              query: CLIENT_ARMOR_CATALOG_ITEMS,
-              variables: { ids: batch, first: 50 },
-              fetchPolicy: 'network-only',
-            });
+            const result = await previewQuery<GearClientArmourItemsData>(
+              apollo,
+              signal,
+              {
+                query: CLIENT_ARMOR_CATALOG_ITEMS,
+                variables: { ids: batch, first: 50 },
+                fetchPolicy: 'network-only',
+              },
+            );
             if (!isCurrent()) return null;
             if (!result.data)
               throw new Error('Authorized armor item query returned no data');
@@ -3819,11 +3849,15 @@ export const GearPreview = ({ id }: { id: number }) => {
         } else {
           for (let offset = 0; offset < relatedMemberIds.length; offset += 50) {
             const batch = relatedMemberIds.slice(offset, offset + 50);
-            const result = await apollo.query<GearClientArmourItemsData>({
-              query: CLIENT_ARMOR_CATALOG_ITEMS,
-              variables: { ids: batch, first: 50 },
-              fetchPolicy: 'network-only',
-            });
+            const result = await previewQuery<GearClientArmourItemsData>(
+              apollo,
+              signal,
+              {
+                query: CLIENT_ARMOR_CATALOG_ITEMS,
+                variables: { ids: batch, first: 50 },
+                fetchPolicy: 'network-only',
+              },
+            );
             if (!isCurrent()) return null;
             if (!result.data)
               throw new Error(
@@ -3878,7 +3912,7 @@ export const GearPreview = ({ id }: { id: number }) => {
         const rows: GearSetCatalogItem[] = [];
         let cursor: string | null = null;
         const requestWeaponPage = (after: string | null) =>
-          apollo.query<GearWeaponCatalogData>({
+          previewQuery<GearWeaponCatalogData>(apollo, signal, {
             query: CAREER_WEAPON_CATALOG,
             variables: {
               slots: targetSlots,
