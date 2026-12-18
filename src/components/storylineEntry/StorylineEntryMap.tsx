@@ -43,7 +43,7 @@ const STORYLINE_ENTRY_ZONE_MAP = gql`
 const HUB_SERVICE_NPCS = gql`
   query GetHubServiceNpcs(
     $zoneId: ID!
-    $titles: [CreatureTitle]
+    $titles: StringOperationFilterInput
     $questGiver: String
     $after: String
   ) {
@@ -52,7 +52,7 @@ const HUB_SERVICE_NPCS = gql`
       after: $after
       where: {
         zones: { some: { eq: $zoneId } }
-        or: [{ title: { in: $titles } }, { name: { eq: $questGiver } }]
+        or: [{ title: $titles }, { name: { eq: $questGiver } }]
       }
     ) {
       nodes {
@@ -102,7 +102,7 @@ export const StorylineEntryMap = ({
     {
       variables: {
         zoneId,
-        titles: SERVICE_TITLES,
+        titles: { in: SERVICE_TITLES },
         // Matches no one when the entry has no NPC name.
         questGiver: questGiver ?? '',
         after: null,

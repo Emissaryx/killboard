@@ -5,7 +5,6 @@ import {
   QuestRepeatableType,
 } from '@/__generated__/graphql';
 import type { MapSetup } from '@/__generated__/graphql';
-import { CreatureTitle } from '@/__generated__/schema-types';
 import {
   careerIcon,
   creatureTitleIcon,
@@ -201,47 +200,49 @@ describe('questTypeIcon', () => {
 });
 
 describe('creatureTitleIcon', () => {
-  it('maps service titles to corner icons', () => {
-    expect(creatureTitleIcon(CreatureTitle.Healer)).toBe(
-      '/images/icons/healing.png',
-    );
-    expect(creatureTitleIcon(CreatureTitle.ArmorMerchant)).toBe(
-      '/images/corner_icons/ea_icon_corner_merchant.png',
-    );
-    expect(creatureTitleIcon(CreatureTitle.CareerTrainer)).toBe(
+  it('accepts current API display titles', () => {
+    expect(creatureTitleIcon('Career Trainer')).toBe(
       '/images/corner_icons/ea_icon_corner_training.png',
     );
-    expect(creatureTitleIcon(CreatureTitle.Herald)).toBe(
+    expect(creatureTitleLabel('Rally Master')).toBe('Rally Master');
+  });
+  it('maps service titles to corner icons', () => {
+    expect(creatureTitleIcon('Healer')).toBe('/images/icons/healing.png');
+    expect(creatureTitleIcon('Armor Merchant')).toBe(
+      '/images/corner_icons/ea_icon_corner_merchant.png',
+    );
+    expect(creatureTitleIcon('Career Trainer')).toBe(
+      '/images/corner_icons/ea_icon_corner_training.png',
+    );
+    expect(creatureTitleIcon('Herald')).toBe(
       '/images/corner_icons/ea_icon_corner_guild.png',
     );
-    expect(creatureTitleIcon(CreatureTitle.DogofWar)).toBe(
+    expect(creatureTitleIcon('Dog Of War')).toBe(
       '/images/corner_icons/ea_icon_corner_rvr.png',
     );
   });
 
   it('returns null for no title or titles without an icon', () => {
     expect(creatureTitleIcon(null)).toBeNull();
-    expect(creatureTitleIcon(CreatureTitle.None)).toBeNull();
-    expect(creatureTitleIcon(CreatureTitle.Butcher)).toBeNull();
+    expect(creatureTitleIcon('')).toBeNull();
+    expect(creatureTitleIcon('Butcher')).toBeNull();
   });
 });
 
 describe('creatureTitleLabel', () => {
   it('turns enum values into title case', () => {
-    expect(creatureTitleLabel(CreatureTitle.ArmorMerchant)).toBe(
-      'Armor Merchant',
-    );
+    expect(creatureTitleLabel('Armor Merchant')).toBe('Armor Merchant');
   });
 
   it('splits words the enum glued to "OF"', () => {
-    expect(creatureTitleLabel(CreatureTitle.AltarofKhaineGuard)).toBe(
+    expect(creatureTitleLabel('Altar Of Khaine Guard')).toBe(
       'Altar Of Khaine Guard',
     );
-    expect(creatureTitleLabel(CreatureTitle.DogofWar)).toBe('Dog Of War');
+    expect(creatureTitleLabel('Dog Of War')).toBe('Dog Of War');
   });
 
   it('returns an empty string for no title', () => {
     expect(creatureTitleLabel(null)).toBe('');
-    expect(creatureTitleLabel(CreatureTitle.None)).toBe('');
+    expect(creatureTitleLabel('')).toBe('');
   });
 });
