@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { creatureSpawnsInZone, hubNpcs } from '@/components/zone/hubServices';
 import type { HubNpc } from '@/components/zone/hubServices';
-import { CreatureTitle, Realm } from '@/__generated__/graphql';
+import { Realm } from '@/__generated__/graphql';
 
 const npc = (
   name: string,
@@ -12,7 +12,7 @@ const npc = (
   key: name,
   creatureId: name,
   name,
-  title: CreatureTitle.Healer,
+  title: 'Healer',
   realm: Realm.Order,
   position: { x, y },
   questGiver: false,
@@ -33,7 +33,7 @@ describe('hubNpcs', () => {
     const npcs = [
       npc('Gimlin Wazzok', 11500, 12000),
       npc('Karon Vigridson', 13500, 9000, {
-        title: CreatureTitle.KillCollector,
+        title: 'Kill Collector',
       }),
       npc('Molaga Barsdotr', 15200, 43100),
     ];
@@ -54,7 +54,7 @@ describe('hubNpcs', () => {
     const npcs = [
       npc('Far Away', 30000, 11061),
       npc('Some Dwarf', 11000, 11000, { title: null }),
-      npc('Guard', 11000, 11000, { title: CreatureTitle.Guard }),
+      npc('Guard', 11000, 11000, { title: 'Guard' }),
     ];
     expect(hubNpcs(kazadGromar, hubs, npcs)).toEqual([]);
   });
@@ -79,7 +79,7 @@ describe('creatureSpawnsInZone', () => {
         {
           id: '1',
           name: 'Skoragrin Drokison',
-          title: CreatureTitle.RallyMaster,
+          title: 'Rally Master',
           realm: Realm.Order,
           spawns: [
             { position: { zoneId: 9, x: 1, y: 2 } },
@@ -95,7 +95,7 @@ describe('creatureSpawnsInZone', () => {
         key: 'npc-1-0',
         creatureId: '1',
         name: 'Skoragrin Drokison',
-        title: CreatureTitle.RallyMaster,
+        title: 'Rally Master',
         realm: Realm.Order,
         position: { x: 1, y: 2 },
         questGiver: true,

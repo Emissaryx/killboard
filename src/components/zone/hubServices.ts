@@ -1,4 +1,3 @@
-import { CreatureTitle } from '@/__generated__/graphql';
 import type { Realm } from '@/__generated__/graphql';
 
 /**
@@ -6,30 +5,27 @@ import type { Realm } from '@/__generated__/graphql';
  * icon for each (see mapIcons.ts). The API lists a hub's services but not
  * where its NPCs stand, so they are found among the zone's creatures by title.
  */
-export const SERVICE_ICONS: Partial<Record<CreatureTitle, number>> = {
-  [CreatureTitle.RallyMaster]: 34,
-  [CreatureTitle.Healer]: 27,
-  [CreatureTitle.FlightMaster]: 23,
-  [CreatureTitle.KeepFlightMaster]: 23,
-  [CreatureTitle.KillCollector]: 18,
-  [CreatureTitle.Trainer]: 20,
-  [CreatureTitle.CareerTrainer]: 20,
-  [CreatureTitle.RenownTrainer]: 20,
-  [CreatureTitle.ApprenticeRenownTrainer]: 20,
-  [CreatureTitle.Merchant]: 19,
-  [CreatureTitle.CraftSupplyMerchant]: 19,
-  [CreatureTitle.Quartermaster]: 19,
-  [CreatureTitle.SiegeWeaponMerchant]: 19,
-  [CreatureTitle.RenownGearMerchant]: 19,
-  [CreatureTitle.EliteRenownGearMerchant]: 19,
-  [CreatureTitle.UpgradeMerchant]: 19,
-  [CreatureTitle.Auctioneer]: 22,
-  [CreatureTitle.Banker]: 24,
-  [CreatureTitle.VaultKeeper]: 24,
-  [CreatureTitle.GuildRegistrar]: 26,
+export const SERVICE_ICONS: Record<string, number> = {
+  'Rally Master': 34,
+  Healer: 27,
+  'Flight Master': 23,
+  'Keep Flight Master': 23,
+  'Kill Collector': 18,
+  'Career Trainer': 20,
+  'Renown Trainer': 20,
+  Merchant: 19,
+  'Craft Supply Merchant': 19,
+  Quartermaster: 19,
+  'Siege Weapon Merchant': 19,
+  'Basic Renown Gear Merchant': 19,
+  'Elite Renown Gear Merchant': 19,
+  Auctioneer: 22,
+  Banker: 24,
+  'Vault Keeper': 24,
+  'Guild Registrar': 26,
 };
 
-export const SERVICE_TITLES = Object.keys(SERVICE_ICONS) as CreatureTitle[];
+export const SERVICE_TITLES = Object.keys(SERVICE_ICONS);
 
 /** QuestAvailable-Green, as the game marks an NPC with a quest. */
 export const QUEST_GIVER_ICON = 3;
@@ -40,7 +36,7 @@ export type HubNpc = {
   key: string;
   creatureId: string;
   name: string;
-  title: CreatureTitle | null;
+  title: string | null;
   realm: Realm | null;
   position: { x: number; y: number };
   questGiver: boolean;
@@ -51,7 +47,7 @@ type Hub = { position: { x: number; y: number }; realm?: Realm | null };
 type CreatureWithSpawns = {
   id: string;
   name: string;
-  title?: CreatureTitle | null;
+  title?: string | null;
   realm?: Realm | null;
   spawns: readonly {
     position: { zoneId: string | number; x: number; y: number };
