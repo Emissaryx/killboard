@@ -14,7 +14,10 @@ import {
   INSTANCE_ENCOUNTER_RUN_SCOREBOARD_FRAGMENT,
   InstanceRunScoreboard,
 } from '@/components/instance_run/InstanceRunScoreboard';
-import type { GetInstanceEncounterRunQuery } from '@/__generated__/graphql';
+import {
+  Archetype,
+  type GetInstanceEncounterRunQuery,
+} from '@/__generated__/graphql';
 import type { ReactElement } from 'react';
 
 const INSTANCE_ENCOUNTER_RUN = gql`
@@ -35,6 +38,27 @@ const INSTANCE_ENCOUNTER_RUN = gql`
 
   ${INSTANCE_ENCOUNTER_RUN_SCOREBOARD_FRAGMENT}
 `;
+
+export const encounterArchetypeCounts = (
+  entries: readonly { archetype: Archetype }[],
+) => {
+  const counts = { numTanks: 0, numHealers: 0, numDPS: 0 };
+  for (const entry of entries) {
+    switch (entry.archetype) {
+      case Archetype.Tank:
+        counts.numTanks += 1;
+        break;
+      case Archetype.Healer:
+        counts.numHealers += 1;
+        break;
+      case Archetype.MeleeDps:
+      case Archetype.RangedDps:
+        counts.numDPS += 1;
+        break;
+    }
+  }
+  return counts;
+};
 
 export const InstanceEncounterRun = (): ReactElement => {
   const { instanceRunId, id } = useParams();
@@ -72,31 +96,9 @@ export const InstanceEncounterRun = (): ReactElement => {
   const itemRatingMax = Math.max(...itemRatings);
   const itemRatingAverage =
     itemRatings.reduce((a, b) => a + b) / itemRatings.length;
-  const numTanks = instanceEncounterRun.scoreboardEntries.filter((e) =>
-    [
-      'IRON_BREAKER',
-      'BLACK_ORC',
-      'KNIGHT_OF_THE_BLAZING_SUN',
-      'CHOSEN',
-      'SWORD_MASTER',
-      'BLACK_GUARD',
-    ].includes(e.character.career),
-  ).length;
-
-  const numHealers = instanceEncounterRun.scoreboardEntries.filter(
-    (e) =>
-      [
-        'RUNE_PRIEST',
-        'SHAMAN',
-        'WARRIOR_PRIEST',
-        'ZEALOT',
-        'ARCHMAGE',
-        'DISCIPLE_OF_KHAINE',
-      ].includes(e.character.career) && e.healing > e.damage,
-  ).length;
-
-  const numDPS =
-    instanceEncounterRun.scoreboardEntries.length - numTanks - numHealers;
+  const { numTanks, numHealers, numDPS } = encounterArchetypeCounts(
+    instanceEncounterRun.scoreboardEntries,
+  );
 
   return (
     <div className="container is-max-widescreen mt-2">
