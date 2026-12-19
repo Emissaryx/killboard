@@ -5,7 +5,6 @@ import { useQuery } from '@apollo/client/react';
 import useWindowDimensions from '@/hooks/useWindowDimensions';
 import {
   type CreatureFilterInput,
-  type CreatureTitle,
   type Query,
   Realm,
 } from '@/__generated__/graphql';
@@ -122,7 +121,7 @@ const playerFacingLocationOptions = creatureLocationOptions.filter((zone) =>
   isPlayerFacingZone(zone.name),
 );
 
-const isCreatureRole = (value: string | null): value is CreatureTitle =>
+const isCreatureRole = (value: string | null): value is string =>
   value != null && creatureRoleValues.has(value);
 
 const isCreatureLocation = (value: string | null): value is string =>
