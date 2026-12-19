@@ -4,7 +4,6 @@ import {
   KillDamageSourceType,
   QuestRepeatableType,
 } from '@/__generated__/graphql';
-import { CreatureTitle } from '@/__generated__/schema-types';
 import {
   formatDuration as formatDateDuration,
   intervalToDuration,
@@ -268,13 +267,13 @@ export const questTypeIcon = (
 };
 
 export const creatureTitleIcon = (
-  title: CreatureTitle | null | undefined,
+  title: string | null | undefined,
 ): string | null => {
-  if (title == null || title === CreatureTitle.None) {
+  if (title == null || title === '' || title === 'NONE') {
     return null;
   }
 
-  const value = title as string;
+  const value = title.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (value.includes('HEAL') || value.includes('RITUALIST')) {
     return '/images/icons/healing.png';
   }
@@ -313,7 +312,7 @@ export const creatureTitleIcon = (
     value.includes('GUARD') ||
     value.includes('LORD') ||
     value.includes('GENERAL') ||
-    value === 'DOGOF_WAR' ||
+    value === 'DOGOFWAR' ||
     value === 'SERGEANT'
   ) {
     return '/images/corner_icons/ea_icon_corner_rvr.png';
@@ -323,20 +322,21 @@ export const creatureTitleIcon = (
 };
 
 export const creatureTitleLabel = (
-  title: CreatureTitle | null | undefined,
+  title: string | null | undefined,
 ): string => {
-  if (title == null || title === CreatureTitle.None) {
+  if (title == null || title === '' || title === 'NONE') {
     return '';
   }
 
-  return (title as string)
+  // Current API titles are display strings. Catalog snapshots may still contain enum values.
+  if (!/^[A-Z0-9_]+$/.test(title)) return title;
+  return title
     .split('_')
-    .flatMap((word) => {
-      if (word.length > 2 && word.endsWith('OF')) {
-        return [word.slice(0, -2), 'OF'];
-      }
-      return [word];
-    })
+    .flatMap((word) =>
+      word.length > 2 && word.endsWith('OF')
+        ? [word.slice(0, -2), 'OF']
+        : [word],
+    )
     .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
     .join(' ');
 };

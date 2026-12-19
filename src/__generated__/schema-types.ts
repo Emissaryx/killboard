@@ -153,7 +153,7 @@ export type ArmorSet = {
   id: Scalars['ID']['output'];
   /** The item sets of this armor set, lowest level first */
   itemSets: Array<ItemSet>;
-  /** Armory tier of the set (1-4) */
+  /** Armory tier of the set (1-8) */
   tier: Scalars['UnsignedByte']['output'];
 };
 
@@ -484,7 +484,7 @@ export type Character = SearchContent & {
   showCloakHeraldry: Scalars['Boolean']['output'];
   /** Whether the character shows its helm */
   showHelm: Scalars['Boolean']['output'];
-  /** The character's skirmish scoreboard entries added up a month at a time (UTC), RvR and scenarios apart, over the days from `from` up to `to`. A skirmish counts on the day it ended, a few minutes after it is listed. Days are taken whole, so pass UTC midnights, such as the first of a month. Only months with skirmishes are listed, in order. */
+  /** The character's skirmish scoreboard entries added up a month at a time (UTC), RvR and scenarios apart, over the days from `from` up to `to`. A skirmish counts on the day it ended, within about half an hour of being listed. Days are taken whole, so pass UTC midnights, such as the first of a month. Only months with skirmishes are listed, in order. */
   skirmishMonths: Array<CharacterSkirmishMonth>;
   /** The character's skirmish scoreboard entries added up over the skirmishes matching `where`, for example a period, or only RvR with `scenarioId: { eq: "0" }`. */
   skirmishTotals: SkirmishScoreboardTotals;
@@ -673,17 +673,19 @@ export type CharacterQuestObjective = {
   objective: QuestObjective;
 };
 
-/** Info about a quest objective */
+/** A character's scenario rating */
 export type CharacterRating = {
   __typename?: 'CharacterRating';
   /** Character information */
   character: Character;
+  /** When the character's last match rated by this rating ended, if known */
+  latestMatch?: Maybe<Scalars['DateTime']['output']>;
   /** Mu */
   mu: Scalars['Float']['output'];
   rating: Scalars['Float']['output'];
   /** Rating type */
   ratingType: RatingType;
-  /** Season ID */
+  /** Season ID; 0 for the perpetual ratings */
   seasonId: Scalars['ID']['output'];
   /** Sigma */
   sigma: Scalars['Float']['output'];
@@ -909,13 +911,20 @@ export type Creature = SearchContent & {
   lootTable: Array<LootTableGroup>;
   modelName: Scalars['String']['output'];
   name: Scalars['String']['output'];
+  /** War Journal entries whose NPC (npcName) is this creature */
+  namedInWarJournalEntries: Array<WarJournalEntry>;
+  /** Tome of Knowledge Noteworthy Person the creature is; null for none */
+  noteworthyPerson?: Maybe<NoteworthyPerson>;
   questsFinisher: Array<Quest>;
   questsStarter: Array<Quest>;
   realm?: Maybe<Realm>;
   spawns: Array<CreatureSpawn>;
-  title?: Maybe<CreatureTitle>;
+  /** Title shown under the creature's name; null for none */
+  title?: Maybe<Scalars['String']['output']>;
   /** Items sold by this creature */
   vendorItems?: Maybe<VendorItemsConnection>;
+  /** War Journal entry (chapter) the creature is part of; null for none */
+  warJournalEntry?: Maybe<WarJournalEntry>;
 };
 
 
@@ -935,11 +944,15 @@ export type CreatureFilterInput = {
   and?: InputMaybe<Array<CreatureFilterInput>>;
   /** Name */
   name?: InputMaybe<StringOperationFilterInput>;
+  /** Tome of Knowledge Noteworthy Person the creature is; null for none */
+  noteworthyPersonId?: InputMaybe<IdOperationFilterInput>;
   or?: InputMaybe<Array<CreatureFilterInput>>;
   /** Realm */
   realm?: InputMaybe<RealmsOperationFilterInput>;
-  /** Title */
-  title?: InputMaybe<NullableOfCreatureTitleOperationFilterInput>;
+  /** Title shown under the creature's name */
+  title?: InputMaybe<StringOperationFilterInput>;
+  /** War Journal entry (chapter) the creature is part of; null for none */
+  warJournalEntryId?: InputMaybe<IdOperationFilterInput>;
   /** Zones */
   zones?: InputMaybe<ListIdOperationFilterInput>;
 };
@@ -960,7 +973,7 @@ export type CreatureSortInput = {
   name?: InputMaybe<SortEnumType>;
   /** Realm */
   realm?: InputMaybe<SortEnumType>;
-  /** Title */
+  /** Title shown under the creature's name */
   title?: InputMaybe<SortEnumType>;
   /** Zone */
   zone?: InputMaybe<SortEnumType>;
@@ -975,213 +988,6 @@ export type CreatureSpawn = {
   /** Zone Info */
   zone: Zone;
 };
-
-export enum CreatureTitle {
-  AdvancedRenownGearMerchant = 'ADVANCED_RENOWN_GEAR_MERCHANT',
-  AlcadizaarsGuard = 'ALCADIZAARS_GUARD',
-  AltarofKhaineGuard = 'ALTAROF_KHAINE_GUARD',
-  AnnihilatorArmorQuartermaster = 'ANNIHILATOR_ARMOR_QUARTERMASTER',
-  Apothecary = 'APOTHECARY',
-  ApprenticeCareerTrainer = 'APPRENTICE_CAREER_TRAINER',
-  ApprenticeRenownTrainer = 'APPRENTICE_RENOWN_TRAINER',
-  ArmorMerchant = 'ARMOR_MERCHANT',
-  ArtilleryRangeGuard = 'ARTILLERY_RANGE_GUARD',
-  Auctioneer = 'AUCTIONEER',
-  Banker = 'BANKER',
-  BarberSurgeon = 'BARBER_SURGEON',
-  BarracksGuard = 'BARRACKS_GUARD',
-  BasicRenownGearMerchant = 'BASIC_RENOWN_GEAR_MERCHANT',
-  BeastPensGuard = 'BEAST_PENS_GUARD',
-  BelKorhadrisGuard = 'BEL_KORHADRIS_GUARD',
-  Blacksmith = 'BLACKSMITH',
-  BlackMarketMerchant = 'BLACK_MARKET_MERCHANT',
-  Bodyguard = 'BODYGUARD',
-  BraggartArmorQuartermaster = 'BRAGGART_ARMOR_QUARTERMASTER',
-  BreweryGuard = 'BREWERY_GUARD',
-  Butcher = 'BUTCHER',
-  CampMerchant = 'CAMP_MERCHANT',
-  CannonBatteryGuard = 'CANNON_BATTERY_GUARD',
-  CareerTrainer = 'CAREER_TRAINER',
-  CarnageArmorQuartermaster = 'CARNAGE_ARMOR_QUARTERMASTER',
-  ChallengerArmorQuartermaster = 'CHALLENGER_ARMOR_QUARTERMASTER',
-  ChillwindGuard = 'CHILLWIND_GUARD',
-  ChokethornGuard = 'CHOKETHORN_GUARD',
-  CommoditiesQuartermaster = 'COMMODITIES_QUARTERMASTER',
-  CompanionKeeper = 'COMPANION_KEEPER',
-  ConquererMedallionQuartermaster = 'CONQUERER_MEDALLION_QUARTERMASTER',
-  ConquerorArmorQuartermaster = 'CONQUEROR_ARMOR_QUARTERMASTER',
-  ConquerorEmblemQuartermaster = 'CONQUEROR_EMBLEM_QUARTERMASTER',
-  ConquerorShrineGuard = 'CONQUEROR_SHRINE_GUARD',
-  CraftSupplyMerchant = 'CRAFT_SUPPLY_MERCHANT',
-  CrusaderQuartermaster = 'CRUSADER_QUARTERMASTER',
-  CryptGuard = 'CRYPT_GUARD',
-  Cultivator = 'CULTIVATOR',
-  DecimatorArmorQuartermaster = 'DECIMATOR_ARMOR_QUARTERMASTER',
-  DevastatorArmorQuartermaster = 'DEVASTATOR_ARMOR_QUARTERMASTER',
-  DogofWar = 'DOGOF_WAR',
-  DolgrundsGuard = 'DOLGRUNDS_GUARD',
-  DominatorArmorQuartermaster = 'DOMINATOR_ARMOR_QUARTERMASTER',
-  DominatorEmblemQuartermaster = 'DOMINATOR_EMBLEM_QUARTERMASTER',
-  DoomstrikerGuard = 'DOOMSTRIKER_GUARD',
-  DoorRepairMerchant = 'DOOR_REPAIR_MERCHANT',
-  DuelistArmorQuartermaster = 'DUELIST_ARMOR_QUARTERMASTER',
-  DungeonWeaponsMerchant = 'DUNGEON_WEAPONS_MERCHANT',
-  EliteRenownGearMerchant = 'ELITE_RENOWN_GEAR_MERCHANT',
-  EverchosenGuard = 'EVERCHOSEN_GUARD',
-  ExpeditionQuartermaster = 'EXPEDITION_QUARTERMASTER',
-  FeitensGuard = 'FEITENS_GUARD',
-  FestenplatzGuard = 'FESTENPLATZ_GUARD',
-  FireguardSpireGuard = 'FIREGUARD_SPIRE_GUARD',
-  FlightMaster = 'FLIGHT_MASTER',
-  FortressGeneral = 'FORTRESS_GENERAL',
-  FortressLord = 'FORTRESS_LORD',
-  FurrigsFallGuard = 'FURRIGS_FALL_GUARD',
-  General = 'GENERAL',
-  GoblinArmoryGuard = 'GOBLIN_ARMORY_GUARD',
-  GraveyardGuard = 'GRAVEYARD_GUARD',
-  GreaterTalismanMerchant = 'GREATER_TALISMAN_MERCHANT',
-  GreystoneGuard = 'GREYSTONE_GUARD',
-  GromrilJunctionGuard = 'GROMRIL_JUNCTION_GUARD',
-  GromrilKrukGuard = 'GROMRIL_KRUK_GUARD',
-  Guard = 'GUARD',
-  GuildRegistrar = 'GUILD_REGISTRAR',
-  HallenfurtGuard = 'HALLENFURT_GUARD',
-  HardwaterGuard = 'HARDWATER_GUARD',
-  HarvestShrineGuard = 'HARVEST_SHRINE_GUARD',
-  HavocArmorQuartermaster = 'HAVOC_ARMOR_QUARTERMASTER',
-  HeadwallGuard = 'HEADWALL_GUARD',
-  Healer = 'HEALER',
-  HealingRitualist = 'HEALING_RITUALIST',
-  HeavyMountVendor = 'HEAVY_MOUNT_VENDOR',
-  HedgeWizard = 'HEDGE_WIZARD',
-  Herald = 'HERALD',
-  IcehearthGuard = 'ICEHEARTH_GUARD',
-  InvaderArmorQuartermaster = 'INVADER_ARMOR_QUARTERMASTER',
-  InvaderMedallionQuartermaster = 'INVADER_MEDALLION_QUARTERMASTER',
-  IroncladGuard = 'IRONCLAD_GUARD',
-  KaragazGuard = 'KARAGAZ_GUARD',
-  KarakPalikGuard = 'KARAK_PALIK_GUARD',
-  KeepFlightMaster = 'KEEP_FLIGHT_MASTER',
-  KeepLord = 'KEEP_LORD',
-  KillCollector = 'KILL_COLLECTOR',
-  KinshelsGuard = 'KINSHELS_GUARD',
-  KurlovArmoryGuard = 'KURLOV_ARMORY_GUARD',
-  Librarian = 'LIBRARIAN',
-  LifetapRitualist = 'LIFETAP_RITUALIST',
-  LighthouseGuard = 'LIGHTHOUSE_GUARD',
-  LightMountVendor = 'LIGHT_MOUNT_VENDOR',
-  LiveEventMaster = 'LIVE_EVENT_MASTER',
-  LobbaMillGuard = 'LOBBA_MILL_GUARD',
-  LookoutGuard = 'LOOKOUT_GUARD',
-  LorendythGuard = 'LORENDYTH_GUARD',
-  LostLagoonGuard = 'LOST_LAGOON_GUARD',
-  MadcapGuard = 'MADCAP_GUARD',
-  MaidensLandingGuard = 'MAIDENS_LANDING_GUARD',
-  MajorTalismanMerchant = 'MAJOR_TALISMAN_MERCHANT',
-  MartyrsSquareGuard = 'MARTYRS_SQUARE_GUARD',
-  MayhemArmorQuartermaster = 'MAYHEM_ARMOR_QUARTERMASTER',
-  MercenaryArmorQuartermaster = 'MERCENARY_ARMOR_QUARTERMASTER',
-  Merchant = 'MERCHANT',
-  MilaithsMemoryGuard = 'MILAITHS_MEMORY_GUARD',
-  MonasteryGuard = 'MONASTERY_GUARD',
-  MountVendor = 'MOUNT_VENDOR',
-  MournfireGuard = 'MOURNFIRE_GUARD',
-  NameRegistrar = 'NAME_REGISTRAR',
-  NeedleofEllyrionGuard = 'NEEDLEOF_ELLYRION_GUARD',
-  NightflameGuard = 'NIGHTFLAME_GUARD',
-  None = 'NONE',
-  NordlandXiGuard = 'NORDLAND_XI_GUARD',
-  NoveltyVendor = 'NOVELTY_VENDOR',
-  ObliteratorArmorQuartermaster = 'OBLITERATOR_ARMOR_QUARTERMASTER',
-  OfficerCoinQuartermaster = 'OFFICER_COIN_QUARTERMASTER',
-  OfficerEmblemQuartermaster = 'OFFICER_EMBLEM_QUARTERMASTER',
-  OfficerMedallionQuartermaster = 'OFFICER_MEDALLION_QUARTERMASTER',
-  OppressorArmorQuartermaster = 'OPPRESSOR_ARMOR_QUARTERMASTER',
-  OppressorEmblemQuartermaster = 'OPPRESSOR_EMBLEM_QUARTERMASTER',
-  OrtelvonZarisGuard = 'ORTELVON_ZARIS_GUARD',
-  OutpostGuard = 'OUTPOST_GUARD',
-  PelgorathGuard = 'PELGORATH_GUARD',
-  Postmaster = 'POSTMASTER',
-  PotentTalismanMerchant = 'POTENT_TALISMAN_MERCHANT',
-  QuarryGuard = 'QUARRY_GUARD',
-  Quartermaster = 'QUARTERMASTER',
-  RallyMaster = 'RALLY_MASTER',
-  RankedQuartermaster = 'RANKED_QUARTERMASTER',
-  Realtor = 'REALTOR',
-  ReaverStablesGuard = 'REAVER_STABLES_GUARD',
-  RecordsKeeper = 'RECORDS_KEEPER',
-  RecruitCoinQuartermaster = 'RECRUIT_COIN_QUARTERMASTER',
-  RecruitEmblemQuartermaster = 'RECRUIT_EMBLEM_QUARTERMASTER',
-  RecruitMedallionQuartermaster = 'RECRUIT_MEDALLION_QUARTERMASTER',
-  ReikwatchGuard = 'REIKWATCH_GUARD',
-  RelicGuardian = 'RELIC_GUARDIAN',
-  RenownArmorQuartermaster = 'RENOWN_ARMOR_QUARTERMASTER',
-  RenownGearMerchant = 'RENOWN_GEAR_MERCHANT',
-  RenownTrainer = 'RENOWN_TRAINER',
-  RenownWeaponQuartermaster = 'RENOWN_WEAPON_QUARTERMASTER',
-  RottenpikeGuard = 'ROTTENPIKE_GUARD',
-  RoyalQuartermaster = 'ROYAL_QUARTERMASTER',
-  RuinArmorQuartermaster = 'RUIN_ARMOR_QUARTERMASTER',
-  RunehammerGuard = 'RUNEHAMMER_GUARD',
-  Salvager = 'SALVAGER',
-  SanctuaryGuard = 'SANCTUARY_GUARD',
-  SarathananValeGuard = 'SARATHANAN_VALE_GUARD',
-  SariDaroirGuard = 'SARI_DAROIR_GUARD',
-  Scavenger = 'SCAVENGER',
-  SchwenderhalleGuard = 'SCHWENDERHALLE_GUARD',
-  ScoutCoinQuartermaster = 'SCOUT_COIN_QUARTERMASTER',
-  ScoutEmblemQuartermaster = 'SCOUT_EMBLEM_QUARTERMASTER',
-  ScoutMedallionQuartermaster = 'SCOUT_MEDALLION_QUARTERMASTER',
-  SenlathianStandGuard = 'SENLATHIAN_STAND_GUARD',
-  Sergeant = 'SERGEANT',
-  ShadowSpireGuard = 'SHADOW_SPIRE_GUARD',
-  ShardofGriefGuard = 'SHARDOF_GRIEF_GUARD',
-  ShrineofTimeGuard = 'SHRINEOF_TIME_GUARD',
-  SiegeCamp2Guard = 'SIEGE_CAMP2_GUARD',
-  SiegeCampGuard = 'SIEGE_CAMP_GUARD',
-  SiegeQuartermaster = 'SIEGE_QUARTERMASTER',
-  SiegeWeaponMerchant = 'SIEGE_WEAPON_MERCHANT',
-  SoldierCoinQuartermaster = 'SOLDIER_COIN_QUARTERMASTER',
-  SoldierEmblemQuartermaster = 'SOLDIER_EMBLEM_QUARTERMASTER',
-  SoldierMedallionQuartermaster = 'SOLDIER_MEDALLION_QUARTERMASTER',
-  SovereignArmorQuartermaster = 'SOVEREIGN_ARMOR_QUARTERMASTER',
-  SpecializationsTrainer = 'SPECIALIZATIONS_TRAINER',
-  SpecializedArmorsmith = 'SPECIALIZED_ARMORSMITH',
-  SpecialtyMountWrangler = 'SPECIALTY_MOUNT_WRANGLER',
-  SpireofTeclisGuard = 'SPIREOF_TECLIS_GUARD',
-  StableMaster = 'STABLE_MASTER',
-  StandardMerchant = 'STANDARD_MERCHANT',
-  StonemineGuard = 'STONEMINE_GUARD',
-  SundriesQuartermaster = 'SUNDRIES_QUARTERMASTER',
-  SuperiorTalismanMerchant = 'SUPERIOR_TALISMAN_MERCHANT',
-  TacticalAdvisor = 'TACTICAL_ADVISOR',
-  TalismanMerchant = 'TALISMAN_MERCHANT',
-  TavernGuard = 'TAVERN_GUARD',
-  ThaugamondGuard = 'THAUGAMOND_GUARD',
-  TheForcesOfDestruction = 'THE_FORCES_OF_DESTRUCTION',
-  TheForcesOfOrder = 'THE_FORCES_OF_ORDER',
-  TomeAccessoryLibrarian = 'TOME_ACCESSORY_LIBRARIAN',
-  TomeTacticLibrarian = 'TOME_TACTIC_LIBRARIAN',
-  TomeTokenLibrarian = 'TOME_TOKEN_LIBRARIAN',
-  TomeTrophyLibrarian = 'TOME_TROPHY_LIBRARIAN',
-  Trainer = 'TRAINER',
-  TriumphantEmblemQuartermaster = 'TRIUMPHANT_EMBLEM_QUARTERMASTER',
-  UpgradeMerchant = 'UPGRADE_MERCHANT',
-  VanquisherArmorQuartermaster = 'VANQUISHER_ARMOR_QUARTERMASTER',
-  VanquisherQuartermaster = 'VANQUISHER_QUARTERMASTER',
-  VaultKeeper = 'VAULT_KEEPER',
-  VerentanesGuard = 'VERENTANES_GUARD',
-  VerySpecialDyeVendor = 'VERY_SPECIAL_DYE_VENDOR',
-  VeteranRenownGearMerchant = 'VETERAN_RENOWN_GEAR_MERCHANT',
-  VictoriousQuartermaster = 'VICTORIOUS_QUARTERMASTER',
-  WarlordArmorQuartermaster = 'WARLORD_ARMOR_QUARTERMASTER',
-  WarCrestVaultKeeper = 'WAR_CREST_VAULT_KEEPER',
-  WarEmblemMerchant = 'WAR_EMBLEM_MERCHANT',
-  WarEmblemQuartermaster = 'WAR_EMBLEM_QUARTERMASTER',
-  WarGuard = 'WAR_GUARD',
-  WeaponMerchant = 'WEAPON_MERCHANT',
-  WoodChoppazGuard = 'WOOD_CHOPPAZ_GUARD'
-}
 
 /** A connection to a list of items. */
 export type CreaturesConnection = {
@@ -2702,7 +2508,7 @@ export type Kill = {
   skirmish?: Maybe<Skirmish>;
   /** UTC Timestamp */
   time: Scalars['DateTime']['output'];
-  /** The total renown generated from the kill, including AAO modifiers */
+  /** The renown the kill was worth, shared out among the killers by damage: after the victim's recent deaths, NPC damage and the victim's renown worth, but before each killer's own modifiers, such as Against All Odds. 0 if it gave none. Kills before December 2026 have the base renown for the victim's rank and level instead, and the oldest ones 0. */
   totalRenown: Scalars['UnsignedInt']['output'];
   /** The victim */
   victim: Victim;
@@ -2908,6 +2714,8 @@ export type LandmarkMapPoint = Location & MapPoint & SearchContent & {
   __typename?: 'LandmarkMapPoint';
   /** If false, the pin stays where it falls on a round map, cut to the circle, instead of being moved to its edge */
   allowGutter: Scalars['Boolean']['output'];
+  /** Description of the landmark; null for none */
+  description?: Maybe<Scalars['String']['output']>;
   /** War Journal glyphs the landmark needs */
   glyphs: Array<Scalars['UnsignedShort']['output']>;
   /** Icon set of an objective's or keep's states */
@@ -2984,6 +2792,8 @@ export type LiveEvent = Event & SearchContent & {
   __typename?: 'LiveEvent';
   endTime: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
+  /** What kind of live event it is, as the server runs it */
+  kind: LiveEventKind;
   name: Scalars['String']['output'];
   startTime: Scalars['DateTime']['output'];
 };
@@ -2994,11 +2804,30 @@ export type LiveEventFilterInput = {
   endTime?: InputMaybe<DateTimeOperationFilterInput>;
   /** Live event Id */
   id?: InputMaybe<IdOperationFilterInput>;
+  /** What kind of live event it is, as the server runs it */
+  kind?: InputMaybe<LiveEventKindOperationFilterInput>;
   /** Name */
   name?: InputMaybe<StringOperationFilterInput>;
   or?: InputMaybe<Array<LiveEventFilterInput>>;
   /** When it starts */
   startTime?: InputMaybe<DateTimeOperationFilterInput>;
+};
+
+/** What kind of live event it is, as the server runs it (not from its name or dates) */
+export enum LiveEventKind {
+  /** A live event, shown in the live event window with its tasks and rewards */
+  LiveEvent = 'LIVE_EVENT',
+  /** A weekend warfront: its scenarios are shown as a weekend warfront rather than a live event in the scenario queue */
+  WeekendWarfront = 'WEEKEND_WARFRONT',
+  /** A week-long event, such as the weekly ranked and RvR warfronts: its scenarios are shown as weekly in the scenario queue */
+  Weekly = 'WEEKLY'
+}
+
+export type LiveEventKindOperationFilterInput = {
+  eq?: InputMaybe<LiveEventKind>;
+  in?: InputMaybe<Array<LiveEventKind>>;
+  neq?: InputMaybe<LiveEventKind>;
+  nin?: InputMaybe<Array<LiveEventKind>>;
 };
 
 /** A live event started or ended */
@@ -3152,11 +2981,21 @@ export type MembersEdge = {
   node: GuildMember;
 };
 
-export type NullableOfCreatureTitleOperationFilterInput = {
-  eq?: InputMaybe<CreatureTitle>;
-  in?: InputMaybe<Array<InputMaybe<CreatureTitle>>>;
-  neq?: InputMaybe<CreatureTitle>;
-  nin?: InputMaybe<Array<InputMaybe<CreatureTitle>>>;
+/** An entry of the Tome of Knowledge's Noteworthy Persons */
+export type NoteworthyPerson = {
+  __typename?: 'NoteworthyPerson';
+  /** Creatures that are the person */
+  creatures: Array<Creature>;
+  /** Id of the entry */
+  id: Scalars['ID']['output'];
+  /** Name of the person */
+  name?: Maybe<Scalars['String']['output']>;
+  /** Realm shown the entry; NEUTRAL is both */
+  realm: Realm;
+  /** Text of the entry */
+  text?: Maybe<Scalars['String']['output']>;
+  /** Zone the entry is listed under; null for none */
+  zone?: Maybe<Zone>;
 };
 
 export type NullableOfRealmsOperationFilterInput = {
@@ -3484,7 +3323,7 @@ export type Query = {
   killsSeries: Array<KillsPoint>;
   /** Get one live event, if it is enabled */
   liveEvent?: Maybe<LiveEvent>;
-  /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. The live events returned can be narrowed with the where filter (for example where: { name: { contains: "warfront" } }). */
+  /** The enabled live events that run at some point during a period (they start before it ends and end after it starts), earliest first. The period can be at most 366 days. The live events returned can be narrowed with the where filter (for example where: { kind: { eq: WEEKEND_WARFRONT } }). */
   liveEvents: Array<LiveEvent>;
   /** The signed-in user. Needs a WarAccounts access token with the game_accounts:read scope (Authorization: Bearer). */
   me: Viewer;
@@ -3494,7 +3333,19 @@ export type Query = {
   quest?: Maybe<Quest>;
   /** Query for quests matching a filter */
   quests?: Maybe<QuestsConnection>;
+  /** A month of the Deathmatch leaderboard by id; this month without one */
+  rankedMonth?: Maybe<RankedMonth>;
+  /** The months of the Deathmatch leaderboard, this one first and back to the first that has a board */
+  rankedMonths: Array<RankedMonth>;
+  /**
+   * A ranked season by id; the one in progress without one, if there is one
+   * @deprecated The leaderboard is monthly now: use rankedMonth
+   */
   rankedSeason?: Maybe<RankedSeason>;
+  /**
+   * The ranked seasons, kept as they ended
+   * @deprecated The leaderboard is monthly now: use rankedMonths
+   */
   rankedSeasons: Array<RankedSeason>;
   /** Get scenario result from instance id */
   scenario?: Maybe<ScenarioRecord>;
@@ -3789,6 +3640,11 @@ export type QueryQuestsArgs = {
 };
 
 
+export type QueryRankedMonthArgs = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
 export type QueryRankedSeasonArgs = {
   id?: InputMaybe<Scalars['ID']['input']>;
 };
@@ -3950,6 +3806,8 @@ export type Quest = SearchContent & {
   starterCreatures: Array<Creature>;
   /** Quest Type */
   type: QuestTypeFlagsFlags;
+  /** War Journal entry (chapter) the quest is part of; null for none */
+  warJournalEntry?: Maybe<WarJournalEntry>;
   /** XP Reward */
   xp: Scalars['UnsignedInt']['output'];
 };
@@ -3978,6 +3836,8 @@ export type QuestFilterInput = {
   repeatableTime?: InputMaybe<DurationOperationFilterInput>;
   repeatableType?: InputMaybe<QuestRepeatableTypeOperationFilterInput>;
   type?: InputMaybe<QuestTypeFlagsOperationFilterInput>;
+  /** War Journal entry (chapter) the quest is part of; null for none */
+  warJournalEntryId?: InputMaybe<IdOperationFilterInput>;
   /** XP Reward */
   xp?: InputMaybe<UnsignedIntOperationFilterInput>;
 };
@@ -4138,9 +3998,11 @@ export type RankedLeaderboardCharacter = {
   guild?: Maybe<Guild>;
   /** Losses */
   losses: Scalars['UnsignedInt']['output'];
-  /** Matches needed */
+  /** Matches played on the board */
+  matches: Scalars['UnsignedInt']['output'];
+  /** Matches still to play to be ranked (0 once ranked) */
   matchesNeeded: Scalars['UnsignedInt']['output'];
-  /** Rank */
+  /** Rank; 0 while not ranked yet */
   rank: Scalars['UnsignedInt']['output'];
   /** Rating */
   rating: Scalars['UnsignedInt']['output'];
@@ -4148,22 +4010,41 @@ export type RankedLeaderboardCharacter = {
   ratingType: RankedLeaderboardRatingType;
   /** Renown rank after last match in season */
   renownRank: Scalars['UnsignedByte']['output'];
-  /** Season ID */
+  /** Season ID, or the month's (RankedMonth) on a DEATHMATCH board */
   seasonId: Scalars['ID']['output'];
   /** Wins */
   wins: Scalars['UnsignedInt']['output'];
 };
 
 export enum RankedLeaderboardRatingType {
+  Deathmatch = 'DEATHMATCH',
   RankedGroup = 'RANKED_GROUP',
   RankedSolo = 'RANKED_SOLO'
 }
+
+/** A calendar month (UTC) of the Deathmatch leaderboard, ranked by the perpetual Deathmatch rating among the characters with 5 ranked matches that month */
+export type RankedMonth = {
+  __typename?: 'RankedMonth';
+  /** Whether this is the month in progress, whose ratings still change */
+  current: Scalars['Boolean']['output'];
+  end: Scalars['DateTime']['output'];
+  /** Month ID */
+  id: Scalars['ID']['output'];
+  /** The month's top 20 characters, by rank; the others are only shown to their own players (me.rankedLeaderboard) */
+  leaderboard: Array<RankedLeaderboardCharacter>;
+  /** The ranked matches a character plays in the month to be ranked */
+  minimumMatches: Scalars['Int']['output'];
+  /** The month's name, as "December 2026" */
+  name: Scalars['String']['output'];
+  start: Scalars['DateTime']['output'];
+};
 
 export type RankedSeason = {
   __typename?: 'RankedSeason';
   end: Scalars['DateTime']['output'];
   /** Season ID */
   id: Scalars['ID']['output'];
+  /** The board's top 20 characters, by rank; the others are only shown to their own players (me.rankedLeaderboard) */
   leaderboard?: Maybe<LeaderboardConnection>;
   /** Is main season or off season */
   mainSeason: Scalars['Boolean']['output'];
@@ -4185,6 +4066,7 @@ export type RankedSeasonLeaderboardArgs = {
 export enum RatingType {
   Casual = 'CASUAL',
   City = 'CITY',
+  Deathmatch = 'DEATHMATCH',
   RankedGroup = 'RANKED_GROUP',
   RankedSolo = 'RANKED_SOLO'
 }
@@ -4315,6 +4197,8 @@ export type ScenarioLogEntry = EventLogEntry & {
 export enum ScenarioQueueType {
   /** City Sieges */
   CitySiege = 'CITY_SIEGE',
+  /** Ranked 6v6 Deathmatch scenarios, of solos and groups from both realms */
+  Deathmatch = 'DEATHMATCH',
   /** Group Ranked scenarios */
   GroupRanked = 'GROUP_RANKED',
   /** Discordant scenarios */
@@ -5430,6 +5314,8 @@ export type Viewer = {
   gameAccounts: Array<GameAccount>;
   /** The items of all the user's characters, equipped, carried and banked, by name. Needs the character_data:read scope too. */
   items: Array<OwnedItem>;
+  /** The entries of the user's characters on a leaderboard, by rank, ranked or not: a month's Deathmatch board (this month's without an id), or a ranked season's board by its type. Its other entries are shown only if in its top ranks. */
+  rankedLeaderboard: Array<RankedLeaderboardCharacter>;
 };
 
 
@@ -5444,13 +5330,26 @@ export type ViewerItemsArgs = {
   where?: InputMaybe<OwnedItemFilterInput>;
 };
 
+
+/** The signed-in user */
+export type ViewerRankedLeaderboardArgs = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+  type?: RankedLeaderboardRatingType;
+};
+
 /** Activities in a War Journal entry */
 export type WarJournalActivity = {
   __typename?: 'WarJournalActivity';
   activityType: Scalars['String']['output'];
   id: Scalars['ID']['output'];
+  /** Map point the activity is: a landmark, chapter or war camp pin; null for none */
+  mapPoint?: Maybe<MapPoint>;
   /** Name of the activity */
   name: Scalars['String']['output'];
+  /** Objective the activity is: a public quest's (the public quest has the same id) or a battlefield objective; null for none */
+  objective?: Maybe<Objective>;
+  /** Scenario the activity is; null for none */
+  scenario?: Maybe<Scenario>;
   tasks: Array<WarJournalActivityTask>;
   text: Scalars['String']['output'];
   zone?: Maybe<Zone>;
@@ -5460,6 +5359,8 @@ export type WarJournalActivity = {
 export type WarJournalActivityTask = {
   __typename?: 'WarJournalActivityTask';
   name: Scalars['String']['output'];
+  /** Stage (node index) of the activity's objective the task stands for; null for none */
+  stage?: Maybe<Scalars['Int']['output']>;
   text: Scalars['String']['output'];
 };
 
@@ -5468,6 +5369,8 @@ export type WarJournalEntry = SearchContent & {
   __typename?: 'WarJournalEntry';
   activities: Array<WarJournalActivity>;
   area?: Maybe<ZoneArea>;
+  /** Creatures that are part of the entry (chapter) */
+  creatures: Array<Creature>;
   id: Scalars['ID']['output'];
   /** Rewards for reaching the chapter's influence tiers. At each tier the player picks one of the rewards their career can use */
   influenceRewards: Array<ChapterInfluenceReward>;
@@ -5475,6 +5378,10 @@ export type WarJournalEntry = SearchContent & {
   locationText?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
   npcName?: Maybe<Scalars['String']['output']>;
+  /** Creatures npcName names, in order */
+  npcs: Array<Creature>;
+  /** Quests that are part of the entry (chapter) */
+  quests: Array<Quest>;
   shortTitle?: Maybe<Scalars['String']['output']>;
   storyline: WarJournalStoryline;
   text?: Maybe<Scalars['String']['output']>;
