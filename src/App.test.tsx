@@ -40,7 +40,7 @@ const HistoryControls = () => {
 };
 
 describe('character routes', () => {
-  it('defaults generic character URLs to Armory and preserves explicit tab routes in history', () => {
+  it('defaults generic character URLs to Armory and preserves explicit tab routes in history', async () => {
     render(
       <MemoryRouter initialEntries={['/character/1655455']}>
         <HistoryControls />
@@ -48,7 +48,7 @@ describe('character routes', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('character-tab')).toHaveAttribute(
+    expect(await screen.findByTestId('character-tab')).toHaveAttribute(
       'data-tab',
       'armory',
     );
@@ -91,13 +91,13 @@ describe('character routes', () => {
     ['/character/1655455/kills', 'kills'],
     ['/character/1655455/scenarios', 'scenarios'],
     ['/character/1655455/skirmishes', 'skirmishes'],
-  ])('keeps %s mapped to %s', (path, tab) => {
+  ])('keeps %s mapped to %s', async (path, tab) => {
     render(
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('character-tab')).toHaveAttribute(
+    expect(await screen.findByTestId('character-tab')).toHaveAttribute(
       'data-tab',
       tab,
     );
@@ -111,7 +111,7 @@ describe('page views', () => {
     resetPageViewTracking();
   });
 
-  it('names the matched route, once per navigation', () => {
+  it('names the matched route, once per navigation', async () => {
     const gtag = vi.fn();
     globalThis.gtag = gtag;
     render(
@@ -119,7 +119,7 @@ describe('page views', () => {
         <App />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('link', { name: 'Kills' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Kills' }));
 
     const titles = gtag.mock.calls
       .filter((call) => call[0] === 'event' && call[1] === 'page_view')
