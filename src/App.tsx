@@ -8,58 +8,160 @@ import {
 
 import './i18n/config';
 import React from 'react';
-import { Character } from '@/pages/Character';
-import { Home } from '@/pages/Home';
-import { Kill } from '@/pages/Kill';
-import { Guild } from '@/pages/Guild';
-import { GuildRegister } from '@/pages/GuildRegister';
-import { Search } from '@/pages/Search';
-import { SearchGuildRedirect } from '@/pages/SearchGuild';
-import { PlayerFeudPage } from '@/pages/PlayerFeudPage';
-import { GuildFeudPage } from '@/pages/GuildFeudPage';
-import { GuildFeudStart } from '@/pages/GuildFeudStart';
-import { Kills } from '@/pages/Kills';
-import { ZoneComparison } from '@/pages/ZoneComparison';
-import { Activity } from '@/pages/Activity';
-import { Scenario } from '@/pages/Scenario';
-import { ZoneMap } from '@/pages/ZoneMap';
-import { Zone } from '@/pages/Zone';
-import { Zones } from '@/pages/Zones';
-import { Skirmish } from '@/pages/Skirmish';
-import { Item } from '@/pages/Item';
-import { ItemCompare } from '@/pages/ItemCompare';
-import { GameObjects } from '@/pages/GameObjects';
-import { RankedLeaderboard } from '@/pages/RankedLeaderboard';
-import { Items } from '@/pages/Items';
-import { Creatures } from '@/pages/Creatures';
-import { Creature } from '@/pages/Creature';
-import { Quests } from '@/pages/Quests';
-import { Quest } from '@/pages/Quest';
-import { InstanceRuns } from '@/pages/InstanceRuns';
-import { InstanceRun } from '@/pages/InstanceRun';
-import { Instances } from '@/pages/Instances';
-import { InstanceEncounterRun } from '@/pages/InstanceEncounterRun';
-import { GameObject } from '@/pages/GameObject';
-import { Storylines } from '@/pages/Storylines';
-import { Storyline } from '@/pages/Storyline';
-import { StorylineEntry } from '@/pages/StorylineEntry';
-import { StorylineActivity } from '@/pages/StorylineActivity';
-import { InstanceStatistics } from '@/pages/InstanceStatistics';
-import { Instance } from '@/pages/Instance';
-import { Events } from '@/pages/Events';
-import { CloakGallery } from '@/pages/CloakGallery';
-import { MyCharacter } from '@/pages/MyCharacter';
-import { MyCharacters } from '@/pages/MyCharacters';
-import { MyYearInReview } from '@/pages/MyYearInReview';
-import { MyItems } from '@/pages/MyItems';
-import { AuthCallback } from '@/pages/AuthCallback';
 import { MainNav } from '@/components/global/MainNav';
 import { RedirectKeepingSearch } from '@/components/global/RedirectKeepingSearch';
 import { trackPageView } from '@/analytics';
-const GearPreviewPage = React.lazy(() =>
-  import('@/pages/GearPreviewPage').then((module) => ({
-    default: module.GearPreviewPage,
-  })),
+// Each page is its own chunk, so a visit downloads only the pages it opens
+// and a deploy invalidates only the chunks that changed.
+const lazyPage = <P extends object>(
+  load: () => Promise<React.ComponentType<P>>,
+) => React.lazy(async () => ({ default: await load() }));
+
+const Character = lazyPage(() =>
+  import('@/pages/Character').then((module) => module.Character),
+);
+const Home = lazyPage(() =>
+  import('@/pages/Home').then((module) => module.Home),
+);
+const Kill = lazyPage(() =>
+  import('@/pages/Kill').then((module) => module.Kill),
+);
+const Guild = lazyPage(() =>
+  import('@/pages/Guild').then((module) => module.Guild),
+);
+const GuildRegister = lazyPage(() =>
+  import('@/pages/GuildRegister').then((module) => module.GuildRegister),
+);
+const Search = lazyPage(() =>
+  import('@/pages/Search').then((module) => module.Search),
+);
+const SearchGuildRedirect = lazyPage(() =>
+  import('@/pages/SearchGuild').then((module) => module.SearchGuildRedirect),
+);
+const PlayerFeudPage = lazyPage(() =>
+  import('@/pages/PlayerFeudPage').then((module) => module.PlayerFeudPage),
+);
+const GuildFeudPage = lazyPage(() =>
+  import('@/pages/GuildFeudPage').then((module) => module.GuildFeudPage),
+);
+const GuildFeudStart = lazyPage(() =>
+  import('@/pages/GuildFeudStart').then((module) => module.GuildFeudStart),
+);
+const Kills = lazyPage(() =>
+  import('@/pages/Kills').then((module) => module.Kills),
+);
+const ZoneComparison = lazyPage(() =>
+  import('@/pages/ZoneComparison').then((module) => module.ZoneComparison),
+);
+const Activity = lazyPage(() =>
+  import('@/pages/Activity').then((module) => module.Activity),
+);
+const Scenario = lazyPage(() =>
+  import('@/pages/Scenario').then((module) => module.Scenario),
+);
+const ZoneMap = lazyPage(() =>
+  import('@/pages/ZoneMap').then((module) => module.ZoneMap),
+);
+const Zone = lazyPage(() =>
+  import('@/pages/Zone').then((module) => module.Zone),
+);
+const Zones = lazyPage(() =>
+  import('@/pages/Zones').then((module) => module.Zones),
+);
+const Skirmish = lazyPage(() =>
+  import('@/pages/Skirmish').then((module) => module.Skirmish),
+);
+const Item = lazyPage(() =>
+  import('@/pages/Item').then((module) => module.Item),
+);
+const ItemCompare = lazyPage(() =>
+  import('@/pages/ItemCompare').then((module) => module.ItemCompare),
+);
+const GameObjects = lazyPage(() =>
+  import('@/pages/GameObjects').then((module) => module.GameObjects),
+);
+const RankedLeaderboard = lazyPage(() =>
+  import('@/pages/RankedLeaderboard').then(
+    (module) => module.RankedLeaderboard,
+  ),
+);
+const Items = lazyPage(() =>
+  import('@/pages/Items').then((module) => module.Items),
+);
+const Creatures = lazyPage(() =>
+  import('@/pages/Creatures').then((module) => module.Creatures),
+);
+const Creature = lazyPage(() =>
+  import('@/pages/Creature').then((module) => module.Creature),
+);
+const Quests = lazyPage(() =>
+  import('@/pages/Quests').then((module) => module.Quests),
+);
+const Quest = lazyPage(() =>
+  import('@/pages/Quest').then((module) => module.Quest),
+);
+const InstanceRuns = lazyPage(() =>
+  import('@/pages/InstanceRuns').then((module) => module.InstanceRuns),
+);
+const InstanceRun = lazyPage(() =>
+  import('@/pages/InstanceRun').then((module) => module.InstanceRun),
+);
+const Instances = lazyPage(() =>
+  import('@/pages/Instances').then((module) => module.Instances),
+);
+const InstanceEncounterRun = lazyPage(() =>
+  import('@/pages/InstanceEncounterRun').then(
+    (module) => module.InstanceEncounterRun,
+  ),
+);
+const GameObject = lazyPage(() =>
+  import('@/pages/GameObject').then((module) => module.GameObject),
+);
+const Storylines = lazyPage(() =>
+  import('@/pages/Storylines').then((module) => module.Storylines),
+);
+const Storyline = lazyPage(() =>
+  import('@/pages/Storyline').then((module) => module.Storyline),
+);
+const StorylineEntry = lazyPage(() =>
+  import('@/pages/StorylineEntry').then((module) => module.StorylineEntry),
+);
+const StorylineActivity = lazyPage(() =>
+  import('@/pages/StorylineActivity').then(
+    (module) => module.StorylineActivity,
+  ),
+);
+const InstanceStatistics = lazyPage(() =>
+  import('@/pages/InstanceStatistics').then(
+    (module) => module.InstanceStatistics,
+  ),
+);
+const Instance = lazyPage(() =>
+  import('@/pages/Instance').then((module) => module.Instance),
+);
+const Events = lazyPage(() =>
+  import('@/pages/Events').then((module) => module.Events),
+);
+const CloakGallery = lazyPage(() =>
+  import('@/pages/CloakGallery').then((module) => module.CloakGallery),
+);
+const MyCharacter = lazyPage(() =>
+  import('@/pages/MyCharacter').then((module) => module.MyCharacter),
+);
+const MyCharacters = lazyPage(() =>
+  import('@/pages/MyCharacters').then((module) => module.MyCharacters),
+);
+const MyYearInReview = lazyPage(() =>
+  import('@/pages/MyYearInReview').then((module) => module.MyYearInReview),
+);
+const MyItems = lazyPage(() =>
+  import('@/pages/MyItems').then((module) => module.MyItems),
+);
+const AuthCallback = lazyPage(() =>
+  import('@/pages/AuthCallback').then((module) => module.AuthCallback),
+);
+const GearPreviewPage = lazyPage(() =>
+  import('@/pages/GearPreviewPage').then((module) => module.GearPreviewPage),
 );
 
 // Every route, kept apart from <Routes> so page views can name the pattern
@@ -101,14 +203,7 @@ const appRoutes = (
       element={<Character tab="skirmishes" />}
     />
     <Route path="/character/:id/armory" element={<Character tab="armory" />} />
-    <Route
-      path="/character/:id/gear-preview"
-      element={
-        <React.Suspense fallback={<progress className="progress" />}>
-          <GearPreviewPage />
-        </React.Suspense>
-      }
-    />
+    <Route path="/character/:id/gear-preview" element={<GearPreviewPage />} />
     <Route
       path="/character/:playerId1/feud/:playerId2"
       element={<PlayerFeudPage />}
@@ -232,7 +327,9 @@ const App = () => {
   return (
     <>
       <MainNav />
-      <Routes>{appRoutes}</Routes>
+      <React.Suspense fallback={<progress className="progress" />}>
+        <Routes>{appRoutes}</Routes>
+      </React.Suspense>
     </>
   );
 };
