@@ -456,7 +456,9 @@ export const CharacterArmory = ({ id }: { id: number }): ReactElement => {
             {centerView === 'character' && (
               <div className="character-armory-character-panel-content">
                 {character && (
+                  // Keyed so a character is never drawn with another's records.
                   <ArmoryCharacterViewerPanel
+                    key={character.id}
                     character={character}
                     onReturnToBonuses={() => selectCenterView('gearBonuses')}
                   />
