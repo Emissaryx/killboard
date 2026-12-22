@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { useApolloClient } from '@apollo/client/react';
 import { useTranslation } from 'react-i18next';
 import type { GetCharacterArmoryQuery } from '@/__generated__/graphql';
 import { ArmoryCharacterViewer } from './ArmoryCharacterViewer';
@@ -36,9 +37,10 @@ export const ArmoryCharacterViewerPanel = ({
   onReturnToBonuses: () => void;
 }): ReactElement => {
   const { t } = useTranslation('pages');
-  // Crawlers get the recorded identity instead of the 3D viewer: its data
-  // files are about 1.3 MB a page view, and rendering crawlers were most of
-  // the site's bandwidth.
+  const client = useApolloClient();
+  // Crawlers get the recorded identity instead of the 3D viewer: its code,
+  // data and models are a large download, and crawlers that render pages were
+  // most of the site's bandwidth.
   const [crawler] = useState(isCrawler);
   const [loadState, setLoadState] = useState<LoadState>(
     crawler ? { status: 'failed' } : { status: 'loading' },
@@ -61,8 +63,10 @@ export const ArmoryCharacterViewerPanel = ({
     const controller = new AbortController();
     setLoadState({ status: 'loading' });
     void loadArmoryCharacterRenderSources(
-      controller.signal,
+      client,
+      character.id,
       idNumber(character.modelId),
+      controller.signal,
     ).then(
       (sources) => setLoadState({ status: 'ready', sources }),
       () => {
@@ -70,7 +74,7 @@ export const ArmoryCharacterViewerPanel = ({
       },
     );
     return () => controller.abort();
-  }, [character.id, crawler]);
+  }, [character.id, client, crawler]);
 
   const prepared = useMemo(
     () =>
