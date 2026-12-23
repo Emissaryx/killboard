@@ -2,3 +2,5 @@
 # Vite content-hashed assets can be cached without revalidation.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+/killboard/assets/*
+  Cache-Control: public, max-age=31536000, immutable
