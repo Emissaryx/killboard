@@ -5,6 +5,7 @@ import {
   Stat,
 } from '@/__generated__/graphql';
 import { isPercentage } from '@/utils';
+import { sovereignSets } from './sovereign';
 import { playerAccessibleItemOffers } from '@/utils/publicItemCosts';
 
 export type ArmorSetStatLine = {
@@ -30,6 +31,9 @@ export type ArmorSetCost = {
 
 export type ArmorSetPiece = {
   id: string;
+  modelId?: string | null;
+  basePrimaryDye?: { id: string } | null;
+  baseSecondaryDye?: { id: string } | null;
   name: string;
   iconUrl: string;
   slot: EquipSlot;
@@ -75,6 +79,7 @@ export type ArmorSetTotals = {
 };
 
 export type ArmorSetSummary = {
+  backOptions: ArmorSetPiece[];
   id: string;
   name: string;
   /** The item set's own level, used to order sets within a tier. */
@@ -92,6 +97,58 @@ export type ArmorSetSummary = {
 export type ArmorSetTier = {
   tier: number;
   sets: ArmorSetSummary[];
+};
+
+const appearanceKey = (pieces: readonly ArmorSetPiece[]) => {
+  if (
+    !pieces.length ||
+    pieces.some(
+      (piece) =>
+        !piece.modelId ||
+        piece.modelId === '0' ||
+        piece.basePrimaryDye === undefined ||
+        piece.baseSecondaryDye === undefined,
+    )
+  )
+    return;
+  if (new Set(pieces.map((piece) => piece.slot)).size !== pieces.length) return;
+  return pieces
+    .map((piece) =>
+      [
+        piece.slot,
+        piece.modelId,
+        piece.basePrimaryDye?.id,
+        piece.baseSecondaryDye?.id,
+      ].join(':'),
+    )
+    .sort()
+    .join('|');
+};
+
+export const armorSetImages = (
+  sets: readonly ArmorSetSummary[],
+  career: Career,
+  index: Record<string, string> = {},
+) => {
+  const { main, off } = sovereignSets[career];
+  const images = new Map<string, string>();
+  const byAppearance = new Map<string, string>();
+  for (const set of sets) {
+    const path = index[set.id === off ? main : set.id];
+    if (!path) continue;
+    const relative = path.replace(/^\/armor-set-previews\//, '');
+    const url = `https://images.returnofreckoning.com/killboard/armor-sets/${relative}`;
+    images.set(set.id, url);
+    const key = appearanceKey(set.pieces);
+    if (key) byAppearance.set(key, url);
+  }
+  for (const set of sets) {
+    if (images.has(set.id)) continue;
+    const key = appearanceKey(set.pieces);
+    const matching = key && byAppearance.get(key);
+    if (matching) images.set(set.id, matching);
+  }
+  return images;
 };
 
 /** Flat stats that get their own column, in the order they are shown. */
@@ -193,7 +250,7 @@ export const armorSetsForCareer = <
   return [...byItemSet.values()];
 };
 
-const sumTotals = (
+export const sumTotals = (
   pieces: readonly ArmorSetPiece[],
   statColumns: readonly Stat[],
 ): ArmorSetTotals => {
@@ -272,7 +329,12 @@ export const summarizeArmorSets = (
       ),
     );
 
+    const backOptions = pieces.filter((piece) => piece.slot === EquipSlot.Back);
+    const equipped = pieces.filter(
+      (piece) => piece.slot !== EquipSlot.Back || piece === backOptions[0],
+    );
     sets.push({
+      backOptions,
       id: itemSet.id,
       name: itemSet.name,
       level: itemSet.level,
@@ -288,7 +350,7 @@ export const summarizeArmorSets = (
         (left, right) => left.itemsRequired - right.itemsRequired,
       ),
       statColumns,
-      totals: sumTotals(pieces, statColumns),
+      totals: sumTotals(equipped, statColumns),
     });
   }
 

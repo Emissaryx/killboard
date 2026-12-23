@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { sum } from 'lodash';
+import sum from 'lodash/sum';
 import { CareerIcon } from '@/components/CareerIcon';
 import { GuildLink } from '@/components/global/GuildLink';
 import { GuildHeraldry } from '@/components/guild/GuildHeraldry';

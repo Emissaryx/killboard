@@ -7,6 +7,7 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  Any: { input: any; output: any; }
   Byte: { input: any; output: any; }
   DateTime: { input: any; output: any; }
   Duration: { input: any; output: any; }
@@ -452,6 +453,8 @@ export type ChapterMapPoint = Location & MapPoint & {
 /** Info about a character */
 export type Character = SearchContent & {
   __typename?: 'Character';
+  /** The art records the client draws the character's own appearance with (its body before any gear), limited to what this character shows. Each equipped item's are on the item, `items.figurePart` */
+  appearanceModel: CharacterAppearanceModel;
   /** Appearance chosen at character creation or the barber (face, hair, colours and racial features), one value each, in the order the client sends them */
   appearanceTraits: Array<Scalars['Int']['output']>;
   /** Career/Class of the character */
@@ -510,6 +513,19 @@ export type CharacterSkirmishTotalsArgs = {
   where?: InputMaybe<SkirmishFilterInput>;
 };
 
+/** The art records the client draws a character's own appearance with, its body before any gear: the character art of its model, and the figure parts its appearance traits pick. Each item's part is on the item, `CharacterItem.figurePart`. */
+export type CharacterAppearanceModel = {
+  __typename?: 'CharacterAppearanceModel';
+  /** The character art of the character's model; null when the model names none or the database lacks it */
+  characterArt?: Maybe<ModelCharacterArt>;
+  /** Name of the character art the character's model is drawn with (monnifs.csv), such as `CMF_Magus_Nude_01`; null when the model names none. When `characterArt` is null, the database lacks it */
+  characterArtName?: Maybe<Scalars['String']['output']>;
+  /** The figure parts of the character art the character shows, in the art's order: those always drawn, and of each choice group the option the character's appearance traits pick */
+  figureParts: Array<ModelFigurePart>;
+  /** Ids of figure parts the character art asks for that the database lacks, left out of `figureParts` */
+  missingFigurePartIds: Array<Scalars['ID']['output']>;
+};
+
 export type CharacterFilterInput = {
   and?: InputMaybe<Array<CharacterFilterInput>>;
   /** Character career */
@@ -565,6 +581,10 @@ export type CharacterItem = {
   alternateAppearance?: Maybe<Item>;
   /** Slot where the item is equipped */
   equipSlot: EquipSlot;
+  /** The figure part the item is drawn with on the character, whether or not its helm or cloak is shown, with the art switches, textures and tint sets it uses; null when it has none or the database lacks it */
+  figurePart?: Maybe<ModelFigurePart>;
+  /** Name of the figure part the item is drawn with on the character, as its look's object names it for the character's career (objects.csv), such as `CM_Armor_MA_01_Body`; null for an item without one, such as a held weapon. When `figurePart` is null, the database lacks it */
+  figurePartName?: Maybe<Scalars['String']['output']>;
   /** Item info */
   item: Item;
   /** Primary dye applied to the item; null when undyed, so it shows the item's basePrimaryDye */
@@ -2979,6 +2999,43 @@ export type MembersEdge = {
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge. */
   node: GuildMember;
+};
+
+/** The character art a character's model is drawn with */
+export type ModelCharacterArt = {
+  __typename?: 'ModelCharacterArt';
+  /** Character art id */
+  id: Scalars['ID']['output'];
+  /** Source file name of the character art, such as `cmf_magus_nude_01.characterart` */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The character art record as the dev API returns it: its race and gender, its figure parts with their choice groups and options, part choices, colour choices and colour entries */
+  record: Scalars['Any']['output'];
+};
+
+/** A figure part a character is drawn with, with the art switches it uses, and the textures and tint sets it draws the character's race and gender with. Records are the world database's as the dev API returns them, fields and raw values (state masks, art switch value columns, tint set colours) as they are; one the database lacks is left out. */
+export type ModelFigurePart = {
+  __typename?: 'ModelFigurePart';
+  /** The art switch records the part's decals and geometries use, by id (0 is an id too), each with its mesh, decal or colour values for every race and gender */
+  artSwitches: Array<Scalars['Any']['output']>;
+  /** Figure part id */
+  id: Scalars['ID']['output'];
+  /** Source file name of the figure part, such as `cm_armor_ma_01_body.figpart` */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The figure part record: its decals, geometries and attachments, with their raw state masks */
+  record: Scalars['Any']['output'];
+  /** The textures the part's decals draw the character with: of each layer, its art switch's value for the character's race and gender, else its texture for the character's gender. For a model without character art, those of every race and gender */
+  textures: Array<ModelTexture>;
+  /** The tint set records of the part's decals: those whose mask, colour and tint are among `textures`, as the client matches a decal's */
+  tintSets: Array<Scalars['Any']['output']>;
+};
+
+/** A texture of a figure part */
+export type ModelTexture = {
+  __typename?: 'ModelTexture';
+  /** Id the records give the texture's source file */
+  id: Scalars['ID']['output'];
+  /** Source file name of the texture, such as `cm_armor_ma_01_body.png` */
+  name: Scalars['String']['output'];
 };
 
 /** An entry of the Tome of Knowledge's Noteworthy Persons */

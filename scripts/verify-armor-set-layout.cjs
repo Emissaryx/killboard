@@ -1,5 +1,7 @@
 const path = require('node:path');
 const os = require('node:os');
+const variants = require('../src/data/armorSetVariants.json');
+const hosted = 'https://images.returnofreckoning.com/killboard/armor-sets/';
 const { withGearPreviewBrowser } = require('./gear-preview-browser.cjs');
 const baseUrl = process.env.GEAR_PREVIEW_BASE_URL ?? 'http://127.0.0.1:3000';
 const screenshotTag = new URL(baseUrl).hostname.replace(/[^a-z0-9]+/gi, '-');
@@ -19,7 +21,7 @@ const screenshotTag = new URL(baseUrl).hostname.replace(/[^a-z0-9]+/gi, '-');
       releaseImage = resolve;
     });
     await loadingPage.route(
-      '**/armor-set-previews/iron-breaker/4099.png',
+      hosted + variants.IRON_BREAKER.MALE['4099'],
       async (route) => {
         routeStarted();
         await gate;
@@ -73,7 +75,7 @@ const screenshotTag = new URL(baseUrl).hostname.replace(/[^a-z0-9]+/gi, '-');
     const errorContext = await browser.newContext();
     const errorPage = await errorContext.newPage();
     await errorPage.route(
-      '**/armor-set-previews/iron-breaker/3186.png',
+      hosted + variants.IRON_BREAKER.MALE['3186'],
       (route) =>
         route.fulfill({
           status: 404,
@@ -118,9 +120,12 @@ const screenshotTag = new URL(baseUrl).hostname.replace(/[^a-z0-9]+/gi, '-');
       const previewCount = await page
         .locator('.armor-set-preview-image-button img')
         .count();
-      if (setCount !== 35 || previewCount !== 35)
+      const expected = Object.keys(
+        variants[career].MALE ?? variants[career].FEMALE,
+      ).length;
+      if (setCount !== 39 || previewCount !== expected)
         throw new Error(
-          `${career}: found ${setCount} cards and ${previewCount} images; expected 35 each.`,
+          `${career}: found ${setCount} cards and ${previewCount} images; expected 39 cards and ${expected} images.`,
         );
       if (await page.getByRole('button', { name: 'Preview Set' }).count())
         throw new Error(`${career}: Preview Set is visible.`);

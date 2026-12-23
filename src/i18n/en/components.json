@@ -1,4 +1,14 @@
 {
+  "gearVariants": {
+    "unknownModel": "Could not check appearance: {{slots}}.",
+    "bodyDecal": "Body decal: {{slots}}.",
+    "noModel": "No compatible preview model: {{slots}}. Item details are still available.",
+    "more": "Load more",
+    "retry": "Retry loading items",
+    "loading": "Loading items…",
+    "noPageMatches": "No matching cloaks in the loaded items.",
+    "failed": "This item could not be equipped. Your current equipment was kept."
+  },
   "characterInfo": {
     "career": "Career:",
     "guild": "Guild:",
@@ -133,9 +143,6 @@
     "loadMore": "Next",
     "loadPrevious": "Previous"
   },
-  "latestKills": {
-    "title": "Recent Kills"
-  },
   "latestSkirmishes": {
     "title": "Recent Skirmishes"
   },
@@ -166,7 +173,13 @@
   },
   "searchBox": {
     "placeholder": "Search",
-    "submit": "Search"
+    "submit": "Search",
+    "scope": "Search in",
+    "scopes": {
+      "all": "Everything",
+      "players": "Players",
+      "guilds": "Guilds"
+    }
   },
   "global": {
     "errorMessage": {

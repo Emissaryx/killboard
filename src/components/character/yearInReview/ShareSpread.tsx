@@ -1,6 +1,7 @@
 import { type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { type ShareMethod, trackShare } from '@/analytics';
 import { WarhammerPanel } from '@/components/global/WarhammerPanel';
 import { PAGE_PARAM } from './YearInReviewTome';
 
@@ -48,7 +49,10 @@ export const ShareSpread = ({
   const [search] = useSearchParams();
   const [picture, setPicture] = useState<Picture | null>(null);
   const [sent, setSent] = useState<Sent>(null);
-  const name = `tome-of-war-${year}-${search.get(PAGE_PARAM) ?? 'title'}.png`;
+  const page = search.get(PAGE_PARAM) ?? 'title';
+  const name = `tome-of-war-${year}-${page}.png`;
+  const shared = (method: ShareMethod) =>
+    trackShare(method, 'year_in_review', `${year}-${page}`);
   const file =
     picture?.state === 'ready' ? shareableFile(picture.blob, name) : null;
 
@@ -96,6 +100,7 @@ export const ShareSpread = ({
         new ClipboardItem({ 'image/png': blob }),
       ]);
       setSent('copied');
+      shared('clipboard');
     } catch {
       setSent('copyFailed');
     }
@@ -152,13 +157,19 @@ export const ShareSpread = ({
                         onClick={() => {
                           navigator
                             .share({ files: [file] })
+                            .then(() => shared('share_sheet'))
                             .catch(() => undefined);
                         }}
                       >
                         {t(`${KEY}.share`)}
                       </button>
                     )}
-                    <a className="button" href={picture.url} download={name}>
+                    <a
+                      className="button"
+                      href={picture.url}
+                      download={name}
+                      onClick={() => shared('download')}
+                    >
                       {t(`${KEY}.download`)}
                     </a>
                     <button type="button" className="button" onClick={close}>

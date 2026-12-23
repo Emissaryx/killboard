@@ -19,6 +19,7 @@ import {
   summarizeInstanceRuns,
   summarizeScenarios,
 } from './yearInReviewStats';
+import { gameFromScoreboard } from './testScenarioGames';
 
 const me = { id: '1', name: 'Me', career: Career.Choppa };
 const buddy = { id: '2', name: 'Buddy', career: Career.Shaman };
@@ -136,19 +137,23 @@ const scenario = (
   name: string,
   winner: number | null,
   myKills: number,
-): YearInReviewScenario => ({
-  id,
-  scenarioId: name === 'Gates of Ekrund' ? '2000' : null,
-  name,
-  startTime: '2026-05-01T10:00:00Z',
-  endTime: '2026-05-01T10:15:00Z',
-  winner,
-  entries: [
-    scoreboardEntry(me, 1, myKills),
-    scoreboardEntry(buddy, 1, 3),
-    scoreboardEntry(foeA, 0, 4),
-  ],
-});
+): YearInReviewScenario =>
+  gameFromScoreboard(
+    {
+      id,
+      scenarioId: name === 'Gates of Ekrund' ? '2000' : null,
+      name,
+      startTime: '2026-05-01T10:00:00Z',
+      endTime: '2026-05-01T10:15:00Z',
+      winner,
+    },
+    [
+      scoreboardEntry(me, 1, myKills),
+      scoreboardEntry(buddy, 1, 3),
+      scoreboardEntry(foeA, 0, 4),
+    ],
+    me.id,
+  );
 
 describe('summarizeScenarios', () => {
   it('totals personal scoreboard numbers and win rate', () => {
@@ -158,7 +163,7 @@ describe('summarizeScenarios', () => {
         scenario('b', 'Gates of Ekrund', 0, 25),
         scenario('c', 'Mourkain Temple', null, 5),
       ],
-      me.id,
+      [{ item: buddy, count: 3 }],
     );
     expect(stats.played).toBe(3);
     expect(stats.decided).toBe(2);
@@ -175,14 +180,16 @@ describe('summarizeScenarios', () => {
     });
     expect(stats.topAllies).toEqual([{ item: buddy, count: 3 }]);
   });
+});
 
-  it('ignores scenarios the character was not in', () => {
-    const other: YearInReviewScenario = {
-      ...scenario('x', 'Other', 0, 1),
-      entries: [scoreboardEntry(buddy, 0, 1)],
-    };
-    expect(summarizeScenarios([other], me.id).played).toBe(0);
-  });
+/** A game of Battle for Praag. */
+const praag = (id: string) => ({
+  id,
+  scenarioId: '2106',
+  name: 'Battle for Praag',
+  startTime: '2026-05-01T10:00:00Z',
+  endTime: '2026-05-01T10:15:00Z',
+  winner: 0,
 });
 
 describe('role statistics', () => {
@@ -194,28 +201,29 @@ describe('role statistics', () => {
     mine: number,
     allyHealing: number,
     enemyHealing: number,
-  ): YearInReviewScenario => ({
-    id,
-    scenarioId: '2106',
-    name: 'Battle for Praag',
-    startTime: '2026-05-01T10:00:00Z',
-    endTime: '2026-05-01T10:15:00Z',
-    winner: 0,
-    entries: [
-      scoreboardEntry(healer, 0, 0, { damage: 100, healingOthers: mine }),
-      scoreboardEntry(ally, 0, 0, { damage: 100, healingOthers: allyHealing }),
-      scoreboardEntry(enemy, 1, 0, {
-        damage: 100,
-        healingOthers: enemyHealing,
-      }),
-    ],
-  });
-
-  it('compares the character with their own side and the best enemy', () => {
-    const stats = summarizeScenarios(
-      [game('a', 300, 100, 200), game('b', 100, 300, 50), game('c', 50, 0, 0)],
+  ): YearInReviewScenario =>
+    gameFromScoreboard(
+      praag(id),
+      [
+        scoreboardEntry(healer, 0, 0, { damage: 100, healingOthers: mine }),
+        scoreboardEntry(ally, 0, 0, {
+          damage: 100,
+          healingOthers: allyHealing,
+        }),
+        scoreboardEntry(enemy, 1, 0, {
+          damage: 100,
+          healingOthers: enemyHealing,
+        }),
+      ],
       healer.id,
     );
+
+  it('compares the character with their own side and the best enemy', () => {
+    const stats = summarizeScenarios([
+      game('a', 300, 100, 200),
+      game('b', 100, 300, 50),
+      game('c', 50, 0, 0),
+    ]);
     const healing = stats.roles.healingOthers;
     expect(healing.total).toBe(450);
     expect(healing.teamTotal).toBe(850);
@@ -240,30 +248,28 @@ describe('role statistics', () => {
   });
 
   it('only treats healers and tanks as such when their numbers show it', () => {
-    const healing = summarizeScenarios([game('a', 300, 0, 0)], healer.id);
+    const healing = summarizeScenarios([game('a', 300, 0, 0)]);
     expect(healing.career).toBe(Career.RunePriest);
     expect(roleFocus(healing)).toBe('healer');
 
-    const damageSpec = summarizeScenarios([game('a', 50, 0, 0)], healer.id);
+    const damageSpec = summarizeScenarios([game('a', 50, 0, 0)]);
     expect(roleFocus(damageSpec)).toBe('damage');
 
     expect(roleFocus({ ...healing, career: Career.Choppa })).toBe('damage');
     expect(roleFocus({ ...healing, career: null })).toBe('damage');
 
-    const guarding = summarizeScenarios(
-      [
-        {
-          ...game('t', 0, 0, 0),
-          entries: [
-            scoreboardEntry(healer, 0, 0, {
-              damage: 100,
-              protectionOthers: 400,
-            }),
-          ],
-        },
-      ],
-      healer.id,
-    );
+    const guarding = summarizeScenarios([
+      gameFromScoreboard(
+        praag('t'),
+        [
+          scoreboardEntry(healer, 0, 0, {
+            damage: 100,
+            protectionOthers: 400,
+          }),
+        ],
+        healer.id,
+      ),
+    ]);
     expect(roleFocus({ ...guarding, career: Career.BlackOrc })).toBe('tank');
     expect(roleFocus({ ...damageSpec, career: Career.BlackOrc })).toBe(
       'damage',

@@ -61,10 +61,10 @@ import type {
 import {
   type HeldMotionBaseline,
   type HeldMotionOrder,
+  type HeldTransition,
   type MiscHeldMotionRow,
-  captureHeldMotionBaseline,
-  clipHeldMotionOrders,
   poseHeldMotionItems,
+  prepareHeldMotion,
 } from '../gearPreviewHeldMotion';
 import {
   appearanceSlotByEquipSlot,
@@ -80,6 +80,12 @@ import {
   wornPart,
   wornRank,
 } from './npcAssets';
+
+type HeldPlayback = {
+  rows: MiscHeldMotionRow[];
+  equipment: HeldMotionBaseline;
+  previous?: HeldTransition;
+};
 
 type ActiveHeldMotion = {
   action: AnimationAction;
@@ -102,36 +108,67 @@ const PlayClip = ({
   mixer,
   clip,
   body,
-  heldMotionRows,
+  playback,
   clipMetadata,
   activeHeldMotionRef,
 }: {
   mixer: AnimationMixer;
   clip: AnimationClip | undefined;
   body: Object3D;
-  heldMotionRows: MiscHeldMotionRow[];
+  playback: HeldPlayback;
   clipMetadata?: MotionClipMetadata;
   activeHeldMotionRef: MutableRefObject<ActiveHeldMotion | null>;
 }) => {
   useEffect(() => {
-    const action = clip == null ? null : mixer.clipAction(clip);
-    action?.reset().play();
-    if (action != null && clip != null) {
+    if (!clip) {
+      playback.previous = undefined;
+      poseHeldMotionItems(body, [], 0, playback.equipment);
+      return;
+    }
+    const action = mixer.clipAction(clip);
+    let motion = prepareHeldMotion(
+      clip,
+      playback.rows,
+      clipMetadata,
+      playback.equipment,
+      playback.previous,
+    );
+    action.reset().play();
+    activeHeldMotionRef.current = {
+      action,
+      orders: motion.orders,
+      baseline: motion.baseline,
+    };
+    poseHeldMotionItems(body, motion.orders, 0, motion.baseline);
+    // An exit clip releases the preceding action once. Replaying the exit
+    // alone must not reapply the previous action's visibility override.
+    const onLoop = (event: { action: AnimationAction }) => {
+      if (event.action !== action || !motion.inherited) return;
+      motion = prepareHeldMotion(
+        clip,
+        playback.rows,
+        clipMetadata,
+        playback.equipment,
+      );
       activeHeldMotionRef.current = {
         action,
-        orders: clipHeldMotionOrders(clip, heldMotionRows, clipMetadata),
-        baseline: captureHeldMotionBaseline(body),
+        orders: motion.orders,
+        baseline: motion.baseline,
       };
-    }
-    return () => {
-      if (activeHeldMotionRef.current?.action === action)
-        activeHeldMotionRef.current = null;
-      action?.stop();
-      if (clip != null) {
-        mixer.uncacheAction(clip);
-      }
+      poseHeldMotionItems(body, motion.orders, action.time, motion.baseline);
     };
-  }, [mixer, clip, body, heldMotionRows, clipMetadata, activeHeldMotionRef]);
+    if (motion.inherited) mixer.addEventListener('loop', onLoop);
+    return () => {
+      mixer.removeEventListener('loop', onLoop);
+      if (activeHeldMotionRef.current?.action === action) {
+        // Leave the current pose intact while the next GLB is loading.
+        playback.previous = motion.transitionAt(action.time);
+        activeHeldMotionRef.current = null;
+      }
+      action.stop();
+      mixer.uncacheAction(clip);
+    };
+  }, [mixer, clip, body, playback, clipMetadata, activeHeldMotionRef]);
   return null;
 };
 
@@ -139,39 +176,42 @@ const MotionClip = ({
   mixer,
   motion,
   body,
-  heldMotionRows,
+  playback,
   activeHeldMotionRef,
 }: {
   mixer: AnimationMixer;
   motion: string;
   body: Object3D;
-  heldMotionRows: MiscHeldMotionRow[];
+  playback: HeldPlayback;
   activeHeldMotionRef: MutableRefObject<ActiveHeldMotion | null>;
 }) => {
   const { animations } = useGLTF(motionUrl(motion));
-  const [metadata, setMetadata] = useState<MotionClipMetadata | null>(null);
+  const [metadata, setMetadata] = useState<{
+    motion: string;
+    value: MotionClipMetadata;
+  } | null>(null);
   useEffect(() => {
     let active = true;
     setMetadata(null);
     void fetchMotionClipMetadata(motionUrl(motion))
       .then((value) => {
-        if (active) setMetadata(value);
+        if (active) setMetadata({ motion, value });
       })
       .catch(() => {
-        if (active) setMetadata({});
+        if (active) setMetadata({ motion, value: {} });
       });
     return () => {
       active = false;
     };
   }, [motion]);
-  if (metadata == null) return null;
+  if (metadata?.motion !== motion) return null;
   return (
     <PlayClip
       mixer={mixer}
       clip={animations[0]}
       body={body}
-      heldMotionRows={heldMotionRows}
-      clipMetadata={metadata}
+      playback={playback}
+      clipMetadata={metadata.value}
       activeHeldMotionRef={activeHeldMotionRef}
     />
   );
@@ -820,6 +860,26 @@ const NpcModel = ({
   useEffect(() => {
     if (hasTrophies) return trophySockets.bind(scene, scene);
   }, [hasTrophies, scene, trophySockets]);
+  // Prepared snapshots clone these arrays even for speed and pause changes.
+  // Only changed routing or equipment should start a new playback session.
+  const playbackKey = JSON.stringify({
+    rows: heldMotionRows,
+    items: heldItems,
+  });
+  const playback = useMemo<HeldPlayback>(() => {
+    const { rows, items } = JSON.parse(playbackKey) as {
+      rows: MiscHeldMotionRow[];
+      items: HeldItem[];
+    };
+    const equipment = new Map<number, { hidden: boolean; stowed: boolean }>();
+    for (const item of items)
+      if (item.slot != null)
+        equipment.set(item.slot, {
+          hidden: false,
+          stowed: Boolean(item.initiallyStowed),
+        });
+    return { rows, equipment };
+  }, [playbackKey, scene]);
   const activeHeldMotionRef = useRef<ActiveHeldMotion | null>(null);
   // Until the figure's textures are made the model shows its own, the art's default colours
   const figureTextures = useFigureTextures(
@@ -1047,7 +1107,7 @@ const NpcModel = ({
     mixer.update(delta * speed);
     trophySockets.updateModels();
     const active = activeHeldMotionRef.current;
-    if (active != null)
+    if (active?.orders.length)
       poseHeldMotionItems(
         scene,
         active.orders,
@@ -1239,31 +1299,25 @@ const NpcModel = ({
           mixer={mixer}
           clip={npc.animations[0]}
           body={scene}
-          heldMotionRows={heldMotionRows}
+          playback={playback}
           activeHeldMotionRef={activeHeldMotionRef}
         />
       ) : (
         <ErrorBoundary
           fallback={null}
-          onError={onMotionError}
+          onError={(error) => {
+            playback.previous = undefined;
+            poseHeldMotionItems(scene, [], 0, playback.equipment);
+            onMotionError(error);
+          }}
           resetKeys={[motion]}
         >
-          <Suspense
-            fallback={
-              <PlayClip
-                mixer={mixer}
-                clip={npc.animations[0]}
-                body={scene}
-                heldMotionRows={heldMotionRows}
-                activeHeldMotionRef={activeHeldMotionRef}
-              />
-            }
-          >
+          <Suspense fallback={null}>
             <MotionClip
               mixer={mixer}
               motion={motion}
               body={scene}
-              heldMotionRows={heldMotionRows}
+              playback={playback}
               activeHeldMotionRef={activeHeldMotionRef}
             />
           </Suspense>

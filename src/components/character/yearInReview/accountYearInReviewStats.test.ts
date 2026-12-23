@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { Career } from '@/__generated__/graphql';
 import {
   type AccountCharacterYear,
-  type SideEntry,
   accountDungeons,
   deedRanking,
   mergeRanked,
@@ -14,8 +13,10 @@ import {
 import {
   type YearInReviewInstanceRun,
   type YearInReviewScenario,
+  type YearInReviewScenarioEntry,
   emptyBattleTotals,
 } from './yearInReviewStats';
+import { gameFromScoreboard } from './testScenarioGames';
 
 const year = (
   id: string,
@@ -59,7 +60,7 @@ const year = (
     zones: [],
     deathZones: [],
     hourOfWeek: [],
-    scenarioGames: { games: [], sampled: false },
+    scenarioGames: { games: [], allies: [] },
     dungeonRuns: { runs: [], totalRuns: 0 },
     ...rest,
   };
@@ -103,78 +104,78 @@ const row = (
   team: number,
   healingOthers: number,
   { career = Career.Zealot, damage = 0, protection = 0 } = {},
-): SideEntry => ({
-  characterId,
+): YearInReviewScenarioEntry => ({
   team,
-  career,
-  healingOthers,
-  damage,
-  protectionOthers: protection,
+  kills: 0,
+  deaths: 0,
   deathBlows: 0,
+  damage,
+  healing: healingOthers,
+  healingOthers,
+  healingSelf: 0,
+  protection,
+  protectionOthers: protection,
+  damageReceived: 0,
+  resurrectionsDone: 0,
+  medals: 0,
+  character: { id: characterId, name: characterId, career },
 });
 
+/** One of the character's scenarios, from its whole scoreboard. */
+const game = (
+  id: string,
+  name: string,
+  winner: number | null,
+  entries: YearInReviewScenarioEntry[],
+  characterId = 'me',
+): YearInReviewScenario =>
+  gameFromScoreboard(
+    {
+      id,
+      scenarioId: null,
+      name,
+      startTime: '2026-05-01T18:00:00Z',
+      endTime: '2026-05-01T18:15:00Z',
+      winner,
+    },
+    entries,
+    characterId,
+  );
+
+/** The character's games, from their whole scoreboards. */
+const games = (...scoreboards: YearInReviewScenarioEntry[][]) =>
+  scoreboards.map((entries, index) =>
+    game(String(index), 'Gates of Ekrund', 0, entries),
+  );
+
 /** A scoreboard where the character damaged the most, and healed some. */
-const damaging = (career: Career): SideEntry[] => [
+const damaging = (career: Career): YearInReviewScenarioEntry[] => [
   row('me', 0, 100, { career, damage: 900 }),
   row('a', 0, 0, { damage: 500 }),
 ];
 
 /** A scoreboard where the character guarded the most, but damaged more. */
-const guarding = (career: Career): SideEntry[] => [
+const guarding = (career: Career): YearInReviewScenarioEntry[] => [
   row('me', 0, 0, { career, protection: 500, damage: 900 }),
   row('a', 0, 0, { protection: 100 }),
 ];
 
-const entry = (id: string, team: number, healingOthers: number) => ({
-  team,
-  kills: 0,
-  deaths: 0,
-  deathBlows: 0,
-  damage: 0,
-  healing: healingOthers,
-  healingOthers,
-  healingSelf: 0,
-  protection: 0,
-  protectionOthers: 0,
-  damageReceived: 0,
-  resurrectionsDone: 0,
-  medals: 0,
-  character: { id, name: id, career: Career.Zealot },
-});
-
-const game = (
-  id: string,
-  name: string,
-  winner: number | null,
-  entries: ReturnType<typeof entry>[],
-): YearInReviewScenario => ({
-  id,
-  scenarioId: null,
-  name,
-  startTime: '2026-05-01T18:00:00Z',
-  endTime: '2026-05-01T18:15:00Z',
-  winner,
-  entries,
-});
+const entry = (id: string, team: number, healingOthers: number) =>
+  row(id, team, healingOthers);
 
 describe('scenarioDeeds', () => {
   it('lists the character’s best games for each deed, most first', () => {
-    const deeds = scenarioDeeds(
-      [
-        game('1', 'Gates of Ekrund', 0, [
-          entry('me', 0, 200),
-          entry('a', 1, 900),
-        ]),
-        game('2', 'Mourkain Temple', 0, [entry('me', 0, 0), entry('a', 1, 50)]),
-        game('3', 'Battle for Praag', 1, [
-          entry('me', 1, 500),
-          entry('a', 0, 10),
-        ]),
-        // Not in it.
-        game('4', 'Tor Anroc', 0, [entry('a', 0, 999)]),
-      ],
-      'me',
-    );
+    const deeds = scenarioDeeds([
+      game('1', 'Gates of Ekrund', 0, [
+        entry('me', 0, 200),
+        entry('a', 1, 900),
+      ]),
+      game('2', 'Mourkain Temple', 0, [entry('me', 0, 0), entry('a', 1, 50)]),
+      game('3', 'Battle for Praag', 1, [
+        entry('me', 1, 500),
+        entry('a', 0, 10),
+      ]),
+    ]);
     expect(deeds.sides.played).toBe(3);
     expect(deeds.best.healingOthers).toEqual([
       { scenario: { id: '3', name: 'Battle for Praag' }, value: 500 },
@@ -187,15 +188,12 @@ describe('scenarioDeeds', () => {
 describe('scenarioSides', () => {
   it('counts how each deed went against both sides', () => {
     const sides = scenarioSides(
-      [
+      games(
         // Top healer on their side, out-healing the other side's best.
         [row('me', 0, 300), row('a', 0, 100), row('b', 1, 200)],
         // Second on their side, and out-healed.
         [row('me', 1, 100), row('a', 1, 400), row('b', 0, 500)],
-        // Not in it.
-        [row('a', 0, 100)],
-      ],
-      'me',
+      ),
     );
     expect(sides.played).toBe(2);
     expect(sides.deeds.healingOthers).toEqual({
@@ -211,13 +209,12 @@ describe('scenarioSides', () => {
 
   it('counts healing only from a healer career’s games spent healing', () => {
     const healer = scenarioSides(
-      [
+      games(
         // Healing.
         [row('me', 0, 300, { damage: 100 }), row('a', 0, 100)],
         // In a damage spec: top healer on the side, but not healing.
         [row('me', 0, 200, { damage: 900 }), row('a', 0, 100)],
-      ],
-      'me',
+      ),
     );
     expect(healer.played).toBe(2);
     expect(healer.deeds.healingOthers).toMatchObject({
@@ -229,8 +226,10 @@ describe('scenarioSides', () => {
 
     // A damage career out-healing their side doesn't count either.
     const witchHunter = scenarioSides(
-      [[row('me', 0, 300, { career: Career.WitchHunter }), row('a', 0, 100)]],
-      'me',
+      games([
+        row('me', 0, 300, { career: Career.WitchHunter }),
+        row('a', 0, 100),
+      ]),
     );
     expect(witchHunter.deeds.healingOthers.played).toBe(0);
     expect(witchHunter.deeds.damage.played).toBe(1);
@@ -238,55 +237,64 @@ describe('scenarioSides', () => {
 
   it('counts protection only from tank careers’ games', () => {
     // A tank always tanks, whatever they did most.
-    const tank = scenarioSides([guarding(Career.IronBreaker)], 'me');
+    const tank = scenarioSides(games(guarding(Career.IronBreaker)));
     expect(tank.deeds.protectionOthers).toMatchObject({
       played: 1,
       total: 500,
       topOnTeam: 1,
     });
     // Anyone else guarding their side doesn't count.
-    const zealot = scenarioSides([guarding(Career.Zealot)], 'me');
+    const zealot = scenarioSides(games(guarding(Career.Zealot)));
     expect(zealot.deeds.protectionOthers.played).toBe(0);
     expect(zealot.deeds.damage.played).toBe(1);
   });
 
   it('counts damage only from games spent damaging, never a tank’s', () => {
     // Damage careers, and healers in a damage spec.
-    const witchHunter = scenarioSides([damaging(Career.WitchHunter)], 'me');
+    const witchHunter = scenarioSides(games(damaging(Career.WitchHunter)));
     expect(witchHunter.deeds.damage).toMatchObject({
       played: 1,
       total: 900,
       topOnTeam: 1,
     });
-    const zealot = scenarioSides([damaging(Career.Zealot)], 'me');
+    const zealot = scenarioSides(games(damaging(Career.Zealot)));
     expect(zealot.deeds.damage.played).toBe(1);
     // A tank out-damaging their side still tanked.
-    const tank = scenarioSides([damaging(Career.IronBreaker)], 'me');
+    const tank = scenarioSides(games(damaging(Career.IronBreaker)));
     expect(tank.deeds.damage.played).toBe(0);
     expect(tank.played).toBe(1);
   });
 
   it('adds up every character’s, unless one’s scenarios did not load', () => {
+    const ally = entry('ally', 0, 0).character;
     const mine = {
       games: [
-        game('g1', 'Mourkain Temple', 0, [
-          entry('1', 0, 300),
-          entry('ally', 0, 50),
-          entry('b', 1, 200),
-        ]),
+        game(
+          'g1',
+          'Mourkain Temple',
+          0,
+          [entry('1', 0, 300), entry('ally', 0, 50), entry('b', 1, 200)],
+          '1',
+        ),
       ],
-      sampled: false,
+      allies: [{ item: ally, count: 1 }],
     };
     const theirs = {
       games: [
-        game('g2', 'Mourkain Temple', 1, [
-          entry('2', 0, 100),
-          entry('ally', 0, 200),
-          entry('1', 0, 0),
-        ]),
-        game('g3', 'Nordenwatch', null, [entry('2', 1, 10)]),
+        game(
+          'g2',
+          'Mourkain Temple',
+          1,
+          [entry('2', 0, 100), entry('ally', 0, 200), entry('1', 0, 0)],
+          '2',
+        ),
+        game('g3', 'Nordenwatch', null, [entry('2', 1, 10)], '2'),
       ],
-      sampled: true,
+      // The account's own characters aren't their allies.
+      allies: [
+        { item: ally, count: 1 },
+        { item: entry('1', 0, 0).character, count: 1 },
+      ],
     };
     const loaded = summarizeAccountYear(
       [
@@ -304,16 +312,12 @@ describe('scenarioSides', () => {
       played: 3,
       decided: 2,
       won: 1,
-      sampled: true,
     });
     expect(loaded.scenarioStats?.favourite[0]).toMatchObject({
       item: { name: 'Mourkain Temple' },
       count: 2,
     });
-    // The account's own characters aren't their allies.
-    expect(loaded.scenarioStats?.topAllies).toEqual([
-      { item: entry('ally', 0, 0).character, count: 2 },
-    ]);
+    expect(loaded.scenarioStats?.topAllies).toEqual([{ item: ally, count: 2 }]);
     expect(
       summarizeAccountYear(
         [

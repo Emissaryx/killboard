@@ -12,10 +12,12 @@ export type ServerYear = {
   dungeonRuns: number;
 };
 
+// The kills per hour the server keeps counted, which add up quicker than
+// counting the kills themselves.
 const SERVER_KILLS = gql`
-  query GetYearInReviewServerKills($where: KillFilterInput!) {
-    kills(where: $where, first: 0) {
-      totalCount
+  query GetYearInReviewServerKills($from: DateTime!, $to: DateTime!) {
+    killsSeries(from: $from, to: $to) {
+      total
     }
   }
 `;
@@ -56,7 +58,7 @@ export const DUNGEON_PART_INSTANCES = [
   '156',
 ];
 
-/** Kills counted at once: a month at a time is quicker than the year. */
+/** Months counted at once; the server counts at most 31 days at a time. */
 const KILL_MONTHS_AT_ONCE = 4;
 
 const range = (from: Date, to: Date) => ({
@@ -67,8 +69,8 @@ const range = (from: Date, to: Date) => ({
 /**
  * Counts the kills, scenarios and completed dungeon runs of the whole
  * server over `year`, and only that year, however long after it is read.
- * The kills are counted a month at a time: the server counts a month in
- * well under a second, but takes several over the whole year.
+ * The kills are added up a month at a time, from the server's kills per
+ * hour; it gives at most 31 days of them at once.
  */
 export const loadServerYear = async (
   client: ApolloClient,
@@ -101,11 +103,11 @@ export const loadServerYear = async (
       months.slice(at, at + KILL_MONTHS_AT_ONCE).map(async (month) => {
         const { data } = await client.query<GetYearInReviewServerKillsQuery>({
           query: SERVER_KILLS,
-          variables: { where: { time: month } },
+          variables: { from: month.gte, to: month.lt },
         });
-        const count = data?.kills?.totalCount;
-        if (count == null) throw new Error('The kills were not counted');
-        return count;
+        const hours = data?.killsSeries;
+        if (hours == null) throw new Error('The kills were not counted');
+        return hours.reduce((sum, hour) => sum + hour.total, 0);
       }),
     );
     kills += counts.reduce((sum, count) => sum + count, 0);

@@ -38,7 +38,10 @@ export const heldMotionRowsForWeaponPose = (
     return row;
   });
 
-const undoOf: Record<number, number> = { 1: 2, 2: 1, 3: 4, 4: 3 };
+export type HeldTransition = {
+  temporary: Set<string>;
+  stowed: Set<number>;
+};
 const heldSlots = [0, 1, 2, 3, 4];
 
 /** Adapted from Wartool castHeldOrders.ts for player preview hide/show/stow/retrieve events. */
@@ -46,16 +49,44 @@ export const heldMotionOrders = (
   events: HeldMotionEvent[],
   rows: MiscHeldMotionRow[],
   actionEnd: number | null,
+  baseline?: HeldMotionBaseline,
+  inherited: ReadonlySet<string> = new Set(),
 ): HeldMotionOrder[] => {
   const orders: HeldMotionOrder[] = [];
   const active = new Map<string, MiscHeldMotionRow[]>();
+  const combat: HeldMotionOrder[] = [];
+  for (const name of inherited) {
+    const matching = rows.filter((row) => row.action.toLowerCase() === name);
+    active.set(name, matching);
+    for (const { type, target } of matching)
+      orders.push({ time: 0, type, target });
+  }
   const undo = (name: string, time: number) => {
     const rowsForEvent = active.get(name);
     if (!rowsForEvent) return;
     active.delete(name);
+    // Release only this temporary override. Other active overrides and the
+    // equipment's initial stow state still apply.
+    const remaining = [...active.values()]
+      .flat()
+      .map(({ type, target }) => ({ time, type, target }));
+    const restored = heldMotionStateAt(
+      [...combat, ...remaining],
+      time,
+      baseline,
+    );
     for (const row of rowsForEvent) {
-      const type = undoOf[row.type];
-      if (type != null) orders.push({ time, type, target: row.target });
+      const slots = row.target === 0 ? heldSlots : [row.target - 1];
+      const types = slots.map((slot) => {
+        const state = restored.get(slot);
+        return row.type <= 2 ? (state?.hidden ? 1 : 2) : state?.stowed ? 3 : 4;
+      });
+      if (types.every((type) => type === types[0]))
+        orders.push({ time, type: types[0], target: row.target });
+      else
+        slots.forEach((slot, i) =>
+          orders.push({ time, type: types[i], target: slot + 1 }),
+        );
     }
   };
 
@@ -65,8 +96,15 @@ export const heldMotionOrders = (
     if (type === 'combat') {
       const played = rows.filter((row) => row.action.toLowerCase() === name);
       for (const row of played) {
-        if (row.type >= 1 && row.type <= 4)
-          orders.push({ time: event.time, type: row.type, target: row.target });
+        if (row.type >= 1 && row.type <= 4) {
+          const order = {
+            time: event.time,
+            type: row.type,
+            target: row.target,
+          };
+          orders.push(order);
+          combat.push(order);
+        }
       }
       continue;
     }
@@ -119,7 +157,7 @@ export const poseHeldMotionItems = (
   time: number,
   baseline?: HeldMotionBaseline,
 ) => {
-  if (orders.length === 0) return;
+  if (orders.length === 0 && !baseline) return;
   const states = heldMotionStateAt(orders, time, baseline);
   const items: Object3D[] = [];
   body.traverse((object) => {
@@ -138,30 +176,9 @@ export const poseHeldMotionItems = (
   body.updateMatrixWorld(true);
 };
 
-export const captureHeldMotionBaseline = (
-  body: Object3D,
-): Map<number, HeldMotionState> => {
-  const baseline = new Map(
-    heldSlots.map((slot) => [slot, { hidden: false, stowed: false }]),
-  );
-  body.traverse((item) => {
-    const slot = item.userData.heldSlot;
-    if (typeof slot !== 'number') return;
-    const state = baseline.get(slot);
-    if (!state) return;
-    state.hidden = !item.visible;
-    state.stowed =
-      typeof item.userData.stowBone === 'string' &&
-      item.parent?.name === item.userData.stowBone;
-  });
-  return baseline;
-};
+type MotionClip = { userData?: Record<string, unknown>; duration: number };
 
-export const clipHeldMotionOrders = (
-  clip: { userData?: Record<string, unknown>; duration: number },
-  rows: MiscHeldMotionRow[],
-  metadata?: Record<string, unknown>,
-) => {
+const readMotion = (clip: MotionClip, metadata?: Record<string, unknown>) => {
   const extras = { ...clip.userData, ...metadata };
   const events = Array.isArray(extras.war_events)
     ? extras.war_events.flatMap((entry): HeldMotionEvent[] => {
@@ -188,5 +205,66 @@ export const clipHeldMotionOrders = (
     Number.isFinite(extras.war_duration)
       ? extras.war_duration
       : null;
+  return { events: events.sort((a, b) => a.time - b.time), actionEnd };
+};
+
+export const clipHeldMotionOrders = (
+  clip: MotionClip,
+  rows: MiscHeldMotionRow[],
+  metadata?: Record<string, unknown>,
+) => {
+  const { events, actionEnd } = readMotion(clip, metadata);
   return heldMotionOrders(events, rows, actionEnd);
+};
+
+// Start each pose from equipment state. Carry a previous override only if
+// this clip explicitly releases it, or draws an already holstered item.
+export const prepareHeldMotion = (
+  clip: MotionClip,
+  rows: MiscHeldMotionRow[],
+  metadata: Record<string, unknown> | undefined,
+  equipment: HeldMotionBaseline,
+  previous?: HeldTransition,
+) => {
+  const { events, actionEnd } = readMotion(clip, metadata);
+  const baseline = new Map(equipment);
+  const inherited = new Set<string>();
+  for (const event of events) {
+    const name = event.parameter.toLowerCase();
+    if (
+      event.type.toLowerCase() === 'misc_off' &&
+      previous?.temporary.has(name)
+    )
+      inherited.add(name);
+  }
+  const combat = heldMotionOrders(
+    events.filter((event) => event.type.toLowerCase() === 'combat'),
+    rows,
+    null,
+  );
+  for (const [slot, state] of equipment) {
+    const first = combat.find(
+      (order) =>
+        order.target === slot + 1 && (order.type === 3 || order.type === 4),
+    );
+    if (first?.type === 4 && previous?.stowed.has(slot))
+      baseline.set(slot, { ...state, stowed: true });
+  }
+  const orders = heldMotionOrders(events, rows, actionEnd, baseline, inherited);
+  const transitionAt = (time: number): HeldTransition => {
+    const temporary = new Set(inherited);
+    for (const event of events) {
+      if (event.time > time) break;
+      const name = event.parameter.toLowerCase(),
+        type = event.type.toLowerCase();
+      if (type === 'misc_on' || type === 'misc') temporary.add(name);
+      if (type === 'misc_off') temporary.delete(name);
+    }
+    if (actionEnd != null && time >= actionEnd) temporary.clear();
+    const stowed = new Set<number>();
+    for (const [slot, state] of heldMotionStateAt(combat, time, baseline))
+      if (state.stowed) stowed.add(slot);
+    return { temporary, stowed };
+  };
+  return { orders, baseline, transitionAt, inherited: inherited.size > 0 };
 };

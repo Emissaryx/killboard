@@ -1,4 +1,3 @@
-import { LatestKills } from '@/components/kill/LatestKills';
 import { WeeklyLeaderboard } from '@/components/kill/WeeklyLeaderboard';
 import { SearchBox } from '@/components/global/SearchBox';
 import { MonthlyLeaderboard } from '@/components/kill/MonthlyLeaderboard';
@@ -29,7 +28,7 @@ export const Home = ({
       )}
       {tab === 'players' && (
         <>
-          <SearchBox scope="players" />
+          <SearchBox />
           <div className="columns home-leaderboard-columns">
             <div className="column is-6">
               <MonthlyLeaderboard />
@@ -38,12 +37,11 @@ export const Home = ({
               <WeeklyLeaderboard />
             </div>
           </div>
-          <LatestKills />
         </>
       )}
       {tab === 'guilds' && (
         <>
-          <SearchBox scope="guilds" />
+          <SearchBox />
           <div
             className="is-flex is-justify-content-flex-end is-flex-wrap-wrap mb-4"
             style={{ gap: '0.5rem' }}
@@ -63,7 +61,6 @@ export const Home = ({
               <WeeklyLeaderboardGuild />
             </div>
           </div>
-          <LatestKills />
         </>
       )}
       {tab === 'skirmishes' && (

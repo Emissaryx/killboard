@@ -1,33 +1,55 @@
+import type { ApolloClient } from '@apollo/client';
+import type {
+  GetCharacterAppearanceRecordsQuery,
+  GetCharacterAppearanceRecordsQueryVariables,
+} from '@/__generated__/graphql';
+import {
+  CHARACTER_APPEARANCE_RECORDS,
+  appearanceSourcesFromRecords,
+} from './armoryAppearanceRecords';
 import type { ArmoryRenderSources } from './armoryCharacterRenderPreparation';
 import { parseAnimMatrix } from './wartool/npcAssets';
 import type { AnimSet } from './wartool/npcAssets';
 import type { MiscHeldMotionRow } from './gearPreviewHeldMotion';
-import {
-  type WartoolTintSet,
-  mergeFigurePartSnapshots,
-} from './wartool/sourceData';
-
 import { clientAssetsUrl as GAME_ASSET_ROOT } from './wartool/npcAssets';
 import {
   readCharacterSourceJson as fetchJson,
   readCharacterSourceText as fetchText,
 } from './wartool/characterSourceRequests';
 
-type CompactTintSets = { fields: string[]; rows: number[][] };
-
-/** Load the same published Gear Preview source snapshots for the shared renderer adapter. */
-export const loadArmoryCharacterRenderSources = async (
+/** Load one character's art records, for its race and gender.
+ * They stay out of the Apollo cache: a figure part's textures depend on the
+ * character, and its items would replace those of the Armory's own query.
+ */
+const loadAppearanceSources = async (
+  client: ApolloClient,
+  characterId: string,
   signal: AbortSignal,
+) => {
+  const { data } = await client.query<
+    GetCharacterAppearanceRecordsQuery,
+    GetCharacterAppearanceRecordsQueryVariables
+  >({
+    query: CHARACTER_APPEARANCE_RECORDS,
+    variables: { id: characterId },
+    fetchPolicy: 'no-cache',
+    // Without this, a reload could join the request its predecessor aborted.
+    context: { fetchOptions: { signal }, queryDeduplication: false },
+  });
+  if (!data?.character)
+    throw new Error(`No appearance records for character ${characterId}`);
+  return appearanceSourcesFromRecords(data.character);
+};
+
+/** Load the character's art records and the published files shared by every character. */
+export const loadArmoryCharacterRenderSources = async (
+  client: ApolloClient,
+  characterId: string,
   characterModelId: number,
+  signal: AbortSignal,
 ): Promise<ArmoryRenderSources> => {
   const [
-    appearance,
-    dyes,
-    switchStrings,
-    itemAppearance,
-    itemSwitches,
-    itemTintSets,
-    itemStrings,
+    appearanceSources,
     figures,
     npcIndex,
     heldModels,
@@ -40,34 +62,7 @@ export const loadArmoryCharacterRenderSources = async (
     animMatrixText,
     heldMotionIndex,
   ] = await Promise.all([
-    fetchJson<ArmoryRenderSources['appearance']>(
-      '/gear-preview/figleaf-appearance.json',
-      signal,
-    ),
-    fetchJson<ArmoryRenderSources['dyes']>(
-      '/gear-preview/figleaf-dye-data.json',
-      signal,
-    ),
-    fetchJson<Record<string, string>>(
-      '/gear-preview/figleaf-switch-strings.json',
-      signal,
-    ),
-    fetchJson<{ parts: ArmoryRenderSources['appearance']['parts'] }>(
-      '/gear-preview/figleaf-item-appearance.json',
-      signal,
-    ),
-    fetchJson<{ switches: ArmoryRenderSources['appearance']['switches'] }>(
-      '/gear-preview/figleaf-item-switches.json',
-      signal,
-    ),
-    fetchJson<CompactTintSets>(
-      '/gear-preview/figleaf-item-tint-sets.json',
-      signal,
-    ),
-    fetchJson<{ strings: Record<string, string> }>(
-      '/gear-preview/figleaf-item-source-strings.json',
-      signal,
-    ),
+    loadAppearanceSources(client, characterId, signal),
     fetchJson<ArmoryRenderSources['figures']>(
       `${GAME_ASSET_ROOT}/art/figures/index.json`,
       signal,
@@ -130,30 +125,8 @@ export const loadArmoryCharacterRenderSources = async (
           signal,
         ).then((set) => ({ ...set, set: animationSetId }));
 
-  const itemTintRows = itemTintSets.rows.map((values) =>
-    Object.fromEntries(
-      itemTintSets.fields.map((field, index) => [field, values[index]]),
-    ),
-  ) as unknown as WartoolTintSet[];
-  const tintSetsBySource = new Map(
-    [...dyes.tintSets, ...itemTintRows].map((entry) => [
-      `${entry.maskSourceIndex},${entry.colorSourceIndex},${entry.tintSourceIndex}`,
-      entry,
-    ]),
-  );
-
   return {
-    appearance: {
-      ...appearance,
-      parts: mergeFigurePartSnapshots(appearance.parts, itemAppearance.parts),
-      switches: { ...appearance.switches, ...itemSwitches.switches },
-    },
-    dyes: { tintSets: [...tintSetsBySource.values()] },
-    strings: {
-      ...switchStrings,
-      ...appearance.strings,
-      ...itemStrings.strings,
-    },
+    ...appearanceSources,
     figures,
     npcIndex,
     heldModels: heldModels.models,

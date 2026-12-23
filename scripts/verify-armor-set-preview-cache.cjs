@@ -8,6 +8,7 @@ const gaps = JSON.parse(
   fs.readFileSync('public/armor-set-previews/catalogue-gaps.json', 'utf8'),
 );
 const root = 'public/armor-set-previews';
+const cacheRoot = process.env.ARMOR_PREVIEW_CACHE ?? root;
 const allPaths = [];
 const errors = [];
 for (const career of careers) {
@@ -52,7 +53,10 @@ for (const career of careers) {
       );
       continue;
     }
-    const filename = path.join('public', image.replace(/^\//, ''));
+    const filename = path.join(
+      cacheRoot,
+      image.replace(/^\/armor-set-previews\//, ''),
+    );
     if (!fs.existsSync(filename)) {
       errors.push(
         `${career}/${id}: referenced image file is missing (${image}).`,

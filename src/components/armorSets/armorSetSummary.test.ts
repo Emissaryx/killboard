@@ -4,6 +4,7 @@ import {
   type ArmorSetItemSet,
   type ArmorSetPiece,
   type ArmorSetRow,
+  armorSetImages,
   armorSetTableColumnWidths,
   armorSetTableLayout,
   armorSetsForCareer,
@@ -234,6 +235,45 @@ const named = (
   itemSet(id, name, [piece({ id, renownRankRequirement })], level);
 
 describe('summarizeArmorSets ordering', () => {
+  it('counts only one cloak while retaining both options', () => {
+    const [tier] = summarizeArmorSets(
+      tierFour([
+        itemSet('1', 'Beastlord', [
+          piece({ id: '1', slot: EquipSlot.Back }),
+          piece({ id: '2', slot: EquipSlot.Back }),
+          piece({ id: '3' }),
+        ]),
+      ]),
+      Career.SwordMaster,
+    );
+    expect(tier.sets[0].backOptions).toHaveLength(2);
+    expect(tier.sets[0].totals.armor).toBe(200);
+  });
+
+  it('reuses a hosted preview only for identical models, slots and dyes', () => {
+    const base = piece({
+      modelId: '10',
+      basePrimaryDye: null,
+      baseSecondaryDye: null,
+    });
+    const [tier] = summarizeArmorSets(
+      tierFour([
+        itemSet('1', 'Original', [base]),
+        itemSet('2', 'Equivalent', [{ ...base, id: '2' }]),
+        itemSet('3', 'Dyed', [{ ...base, basePrimaryDye: { id: '12' } }]),
+        itemSet('4', 'Other slot', [{ ...base, slot: EquipSlot.Back }]),
+        itemSet('5', 'Unknown', [{ ...base, modelId: null }]),
+      ]),
+      Career.SwordMaster,
+    );
+    const images = armorSetImages(tier.sets, Career.SwordMaster, {
+      '1': 'sword-master/1.png',
+    });
+    expect(images.size).toBe(2);
+    expect(images.get('2')).toBe(
+      'https://images.returnofreckoning.com/killboard/armor-sets/sword-master/1.png',
+    );
+  });
   it('orders lower renown requirements before higher requirements', () => {
     const sets = summarizeArmorSets(
       tierFour([

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "source": "https://wiki.returnofreckoning.com/The_Cloak_Room",
+  "records": [
+    { "itemId": "5372", "method": "tomeUnlock" },
+    { "itemId": "207805", "method": "tomeUnlock" },
+    { "itemId": "207817", "method": "tomeUnlock" },
+    { "itemId": "207818", "method": "tomeUnlock" },
+    { "itemId": "207819", "method": "tomeUnlock" },
+    { "itemId": "207820", "method": "tomeUnlock" },
+    { "itemId": "380130", "method": "tomeUnlock" },
+    { "itemId": "380131", "method": "tomeUnlock" },
+    { "itemId": "380156", "method": "tomeUnlock" },
+    { "itemId": "380157", "method": "tomeUnlock" },
+    { "itemId": "630003", "method": "tomeUnlock" }
+  ]
+}
