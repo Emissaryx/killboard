@@ -109,6 +109,12 @@ describe('signing in', () => {
     );
   });
 
+  it('builds the callback under the canonical Killboard mount', () => {
+    expect(redirectUri('https://theemissary.dev', '/killboard')).toBe(
+      'https://theemissary.dev/killboard/auth/callback',
+    );
+  });
+
   it('trades the code for tokens and returns where the user came from', async () => {
     vi.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
     const url = await startSignIn('/kills?page=2');

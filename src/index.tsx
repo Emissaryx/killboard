@@ -7,6 +7,7 @@ import { ErrorLink } from '@apollo/client/link/error';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { ApolloProvider } from '@apollo/client/react';
 import { BrowserRouter } from 'react-router';
+import { appBasePath } from './appBasePath';
 import App from './App';
 import { createCache } from './apolloCache';
 import { setSignedIn, trackApiError } from './analytics';
@@ -59,7 +60,9 @@ const root = createRoot(container);
 root.render(
   <React.StrictMode>
     <ApolloProvider client={client}>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <BrowserRouter
+        basename={appBasePath(window.location.pathname) || undefined}
+      >
         <App />
       </BrowserRouter>
     </ApolloProvider>

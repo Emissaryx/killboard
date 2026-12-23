@@ -1,1 +1,6 @@
+/killboard/assets/* /assets/:splat 200
+/killboard/images/* /images/:splat 200
+/killboard/gear-preview/* /gear-preview/:splat 200
+/killboard/favicon.ico /favicon.ico 200
+/killboard/manifest.json /manifest.json 200
 /* /index.html 200
