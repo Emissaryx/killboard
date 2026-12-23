@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { useApolloClient } from '@apollo/client/react';
 import { useTranslation } from 'react-i18next';
 import type { GetCharacterArmoryQuery } from '@/__generated__/graphql';
 import { ArmoryCharacterViewer } from './ArmoryCharacterViewer';
@@ -9,6 +10,7 @@ import { ArmoryViewerFallback } from './ArmoryViewerFallback';
 import { paperDollPlatform } from './paperDollPlatform';
 import { loadArmoryCharacterRenderSources } from './loadArmoryCharacterRenderSources';
 import { idNumber } from '@/utils/ids';
+import { isCrawler } from '@/utils/crawler';
 
 type ArmoryCharacter = NonNullable<GetCharacterArmoryQuery['character']>;
 type LoadState =
@@ -35,7 +37,14 @@ export const ArmoryCharacterViewerPanel = ({
   onReturnToBonuses: () => void;
 }): ReactElement => {
   const { t } = useTranslation('pages');
-  const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
+  const client = useApolloClient();
+  // Crawlers get the recorded identity instead of the 3D viewer: its code,
+  // data and models are a large download, and crawlers that render pages were
+  // most of the site's bandwidth.
+  const [crawler] = useState(isCrawler);
+  const [loadState, setLoadState] = useState<LoadState>(
+    crawler ? { status: 'failed' } : { status: 'loading' },
+  );
   const [showHelm, setShowHelm] = useState(character.showHelm);
   const [showCloak, setShowCloak] = useState(character.showCloak);
   const [background, setBackground] = useState<ArmoryBackground>('gold');
@@ -50,11 +59,14 @@ export const ArmoryCharacterViewerPanel = ({
   }, [character.id]);
 
   useEffect(() => {
+    if (crawler) return undefined;
     const controller = new AbortController();
     setLoadState({ status: 'loading' });
     void loadArmoryCharacterRenderSources(
-      controller.signal,
+      client,
+      character.id,
       idNumber(character.modelId),
+      controller.signal,
     ).then(
       (sources) => setLoadState({ status: 'ready', sources }),
       () => {
@@ -62,7 +74,7 @@ export const ArmoryCharacterViewerPanel = ({
       },
     );
     return () => controller.abort();
-  }, [character.id]);
+  }, [character.id, client, crawler]);
 
   const prepared = useMemo(
     () =>

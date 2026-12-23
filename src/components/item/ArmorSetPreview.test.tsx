@@ -32,6 +32,13 @@ describe('ArmorSetPreview image state', () => {
       screen.getByRole('button', { name: 'Enlarge rendered armor preview' }),
     );
     expect(screen.getByRole('dialog')).toBeVisible();
+    const close = screen.getByRole('button', { name: 'Close armor preview' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Enlarge rendered armor preview' }),
+    ).toHaveFocus();
   });
 
   it('shows unavailable only when there is no image or the image request fails', () => {

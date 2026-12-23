@@ -43,6 +43,26 @@ export type YearInReviewScenarioEntry = {
   character: YearInReviewCharacterRef;
 };
 
+/** The scenario scores weighed against both sides. */
+export const sidedScores = [
+  'damage',
+  'healingOthers',
+  'protectionOthers',
+  'deathBlows',
+] as const;
+export type SidedScore = (typeof sidedScores)[number];
+
+/** A score on a scenario's scoreboard, as the character's side and the enemy had it. */
+export type ScenarioSide = {
+  /** The character's side added up, them included. */
+  teamTotal: number;
+  /** The most of the character's teammates, them left out. */
+  teamBest: number;
+  /** The most on the other side. */
+  enemyBest: number;
+};
+
+/** One of the character's scenarios: their own scoreboard row, and how both sides did. */
 export type YearInReviewScenario = {
   id: string;
   /** Which scenario it was, as the game numbers them. */
@@ -51,7 +71,8 @@ export type YearInReviewScenario = {
   startTime: string;
   endTime: string | null;
   winner: number | null;
-  entries: YearInReviewScenarioEntry[];
+  entry: YearInReviewScenarioEntry;
+  sides: Record<SidedScore, ScenarioSide>;
 };
 
 export type Ranked<T> = { item: T; count: number };
@@ -227,28 +248,17 @@ export const emptySideStats = (): SideStats => ({
 });
 
 /**
- * Adds one scenario to `stats`: the character's `entry` measured by `value`
- * against the rest of the scoreboard's `entries`.
+ * Adds one scenario to `stats`: the character's `mine` measured against
+ * their side and the enemy's.
  */
-export const addScenarioSide = <E extends { team: unknown }>(
+export const addScenarioSide = (
   stats: SideStats,
-  entries: readonly E[],
-  entry: E,
-  value: (e: E) => number,
+  { teamTotal, teamBest, enemyBest }: ScenarioSide,
+  mine: number,
 ): void => {
-  const mine = value(entry);
-  let teamBest = 0;
-  let enemyBest = 0;
-  for (const other of entries) {
-    if (other.team === entry.team) {
-      stats.teamTotal += value(other);
-      if (other !== entry) teamBest = Math.max(teamBest, value(other));
-    } else {
-      enemyBest = Math.max(enemyBest, value(other));
-    }
-  }
   stats.played += 1;
   stats.total += mine;
+  stats.teamTotal += teamTotal;
   if (mine > 0 && mine >= teamBest) stats.topOnTeam += 1;
   if (enemyBest > 0) {
     stats.contested += 1;
@@ -293,9 +303,13 @@ export type ScenarioStats = {
   topAllies: Ranked<YearInReviewCharacterRef>[];
 };
 
+/**
+ * The character's scenarios added up; `allies` are the teammates they played
+ * with most, as the server counted them over every scenario.
+ */
 export const summarizeScenarios = (
-  scenarios: YearInReviewScenario[],
-  characterId: string,
+  scenarios: readonly YearInReviewScenario[],
+  allies: readonly Ranked<YearInReviewCharacterRef>[] = [],
 ): ScenarioStats => {
   const stats: ScenarioStats = {
     career: null,
@@ -321,14 +335,11 @@ export const summarizeScenarios = (
     hours: Array.from({ length: 24 }, () => 0),
     weekdays: Array.from({ length: 7 }, () => 0),
     favourite: [],
-    topAllies: [],
+    topAllies: allies.slice(0, 5),
   };
-  const allies: YearInReviewCharacterRef[] = [];
 
   for (const scenario of scenarios) {
-    const entry = scenario.entries.find((e) => e.character.id === characterId);
-    if (!entry) continue;
-
+    const { entry } = scenario;
     stats.played += 1;
     stats.career = entry.character.career;
     const start = new Date(scenario.startTime);
@@ -361,27 +372,18 @@ export const summarizeScenarios = (
     for (const metric of roleMetrics) {
       const role = stats.roles[metric];
       const mine = entry[metric];
-      addScenarioSide(role, scenario.entries, entry, (e) => e[metric]);
+      addScenarioSide(role, scenario.sides[metric], mine);
       if (mine > 0 && (!role.best || mine > role.best.value)) {
         role.best = { scenario, value: mine };
-      }
-    }
-
-    for (const other of scenario.entries) {
-      if (other.team === entry.team && other.character.id !== characterId) {
-        allies.push(other.character);
       }
     }
   }
 
   stats.favourite = rankBy(
-    scenarios
-      .filter((s) => s.entries.some((e) => e.character.id === characterId))
-      .map((s) => ({ id: s.scenarioId, name: s.name })),
+    scenarios.map((s) => ({ id: s.scenarioId, name: s.name })),
     (s) => s.name,
     3,
   );
-  stats.topAllies = rankBy(allies, (a) => a.id, 5);
   return stats;
 };
 

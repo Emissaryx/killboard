@@ -1,7 +1,8 @@
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useTranslation } from 'react-i18next';
-import _ from 'lodash';
+import orderBy from 'lodash/orderBy';
+import uniqBy from 'lodash/uniqBy';
 import type { Query } from '@/__generated__/graphql';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { SkirmishListTable } from '@/components/skirmish/SkirmishListTable';
@@ -84,8 +85,8 @@ export const TopSkirmishes = (): ReactElement => {
     );
   }
 
-  const skirmishes = _.uniqBy(
-    _.orderBy(data?.topSkirmishes, (s) => s.kills?.totalCount, 'desc'),
+  const skirmishes = uniqBy(
+    orderBy(data?.topSkirmishes, (s) => s.kills?.totalCount, 'desc'),
     (s) => s.id,
   );
 

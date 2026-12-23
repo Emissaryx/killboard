@@ -1415,16 +1415,10 @@ $flip-scale: math.div(3.3, 1.18);
   }
 
   .tome-page {
-    // Down the column, a page is as tall as what it holds.
+    // Down the column, a page is as tall as what it holds, but never less
+    // than the book, so it keeps one height from page to page as on desktop.
     flex: 0 0 auto;
     font-size: u(21);
-    // Short pages need not be book-tall when they're read one at a time.
-    min-height: u(540);
-  }
-
-  // A picture keeps its shape.
-  .tome-spread.has-backdrop .tome-page {
-    min-height: u(750);
   }
 
   .tome {

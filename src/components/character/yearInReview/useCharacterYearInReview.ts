@@ -1,16 +1,15 @@
-import { type ApolloClient, CombinedGraphQLErrors, gql } from '@apollo/client';
+import { type ApolloClient, gql } from '@apollo/client';
 import { useApolloClient } from '@apollo/client/react';
 import { useCallback, useMemo } from 'react';
 import type {
   GetCharacterYearInReviewAttackersQuery,
-  GetCharacterYearInReviewBattleTotalsQuery,
+  GetCharacterYearInReviewBattleMonthsQuery,
   GetCharacterYearInReviewInstanceRunPageQuery,
   GetCharacterYearInReviewKillCountsQuery,
   GetCharacterYearInReviewMonthQuery,
   GetCharacterYearInReviewRunCountQuery,
-  GetCharacterYearInReviewScenarioPageQuery,
+  GetCharacterYearInReviewScenarioGamesQuery,
   KillFilterInput,
-  ScenarioRecordFilterInput,
 } from '@/__generated__/graphql';
 import {
   type LazyParts,
@@ -22,6 +21,7 @@ import { type CitySiegeYear, loadCitySieges } from './citySieges';
 import { type LiveEventsYear, loadLiveEvents } from './liveEvents';
 import { type ServerYear, loadServerYear } from './serverYear';
 import { type WarStory, loadWarStory } from './warStory';
+import { keptLoaders } from './yearInReviewCache';
 import { type ScenarioDeeds, scenarioDeeds } from './accountYearInReviewStats';
 import {
   type AttackerStats,
@@ -34,6 +34,7 @@ import {
   type YearInReviewCharacterRef,
   type YearInReviewInstanceRun,
   type YearInReviewScenario,
+  addBattleTotals,
   addHourOfWeek,
   emptyBattleTotals,
   localHoursFromHourOfWeek,
@@ -49,7 +50,6 @@ const YEAR_IN_REVIEW_MONTH = gql`
     $soloKills: KillFilterInput!
     $deaths: KillFilterInput!
     $scenarios: ScenarioRecordFilterInput!
-    $skirmishes: SkirmishFilterInput!
   ) {
     kills: kills(where: $kills, first: 0) {
       totalCount
@@ -61,9 +61,6 @@ const YEAR_IN_REVIEW_MONTH = gql`
       totalCount
     }
     scenarios: scenarios(where: $scenarios, first: 0) {
-      totalCount
-    }
-    skirmishes: skirmishes(where: $skirmishes, first: 0) {
       totalCount
     }
   }
@@ -152,35 +149,76 @@ const YEAR_IN_REVIEW_ATTACKERS = gql`
   }
 `;
 
-export const YEAR_IN_REVIEW_SCENARIO_PAGE = gql`
-  query GetCharacterYearInReviewScenarioPage(
-    $where: ScenarioRecordFilterInput!
-    $after: String
+const YEAR_IN_REVIEW_SCENARIO_SIDE_FRAGMENT = gql`
+  fragment YearInReviewScenarioSide on ScenarioSide {
+    teamTotal
+    teamBest
+    enemyBest
+  }
+`;
+
+/** How many of the teammates a character played with most are listed. */
+const ALLIES_LISTED = 10;
+
+// Every scenario of the period, each with the character's own scoreboard
+// row and how both sides did, as the server works them out.
+export const YEAR_IN_REVIEW_SCENARIO_GAMES = gql`
+  ${YEAR_IN_REVIEW_SCENARIO_SIDE_FRAGMENT}
+  query GetCharacterYearInReviewScenarioGames(
+    $characterId: ID!
+    $from: DateTime!
+    $to: DateTime!
+    $allies: Int!
   ) {
-    scenarios(where: $where, first: 50, after: $after) {
-      nodes {
-        id
-        startTime
-        endTime
-        winner
-        scenario {
-          id
-          name
+    character(id: $characterId) {
+      id
+      scenarioGames(from: $from, to: $to) {
+        games {
+          scenario {
+            id
+            startTime
+            endTime
+            winner
+            scenario {
+              id
+              name
+            }
+          }
+          entry {
+            team
+            kills
+            deaths
+            deathBlows
+            damage
+            healing
+            healingOthers
+            healingSelf
+            protection
+            protectionOthers
+            damageReceived
+            resurrectionsDone
+            medals
+            character {
+              id
+              name
+              career
+            }
+          }
+          damage {
+            ...YearInReviewScenarioSide
+          }
+          healingOthers {
+            ...YearInReviewScenarioSide
+          }
+          protectionOthers {
+            ...YearInReviewScenarioSide
+          }
+          deathBlows {
+            ...YearInReviewScenarioSide
+          }
         }
-        scoreboardEntries {
-          team
-          kills
-          deaths
-          deathBlows
-          damage
-          healing
-          healingOthers
-          healingSelf
-          protection
-          protectionOthers
-          damageReceived
-          resurrectionsDone
-          medals
+        allies(first: $allies) {
+          count
           character {
             id
             name
@@ -207,20 +245,24 @@ export const YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT = gql`
   }
 `;
 
-export const YEAR_IN_REVIEW_BATTLE_TOTALS = gql`
+// The server keeps each character's battles added up a day at a time.
+const YEAR_IN_REVIEW_BATTLE_MONTHS = gql`
   ${YEAR_IN_REVIEW_BATTLE_TOTALS_FRAGMENT}
-  query GetCharacterYearInReviewBattleTotals(
+  query GetCharacterYearInReviewBattleMonths(
     $characterId: ID!
-    $rvr: SkirmishFilterInput!
-    $scenarios: SkirmishFilterInput!
+    $from: DateTime!
+    $to: DateTime!
   ) {
     character(id: $characterId) {
       id
-      rvr: skirmishTotals(where: $rvr) {
-        ...YearInReviewBattleTotals
-      }
-      scenarios: skirmishTotals(where: $scenarios) {
-        ...YearInReviewBattleTotals
+      skirmishMonths(from: $from, to: $to) {
+        month
+        rvr {
+          ...YearInReviewBattleTotals
+        }
+        scenarios {
+          ...YearInReviewBattleTotals
+        }
       }
     }
   }
@@ -280,7 +322,6 @@ const YEAR_IN_REVIEW_RUN_COUNT = gql`
 `;
 
 /** Pages fetched at most per list, so very active characters get a sample. */
-const MAX_SCENARIO_PAGES = 40;
 export const MAX_INSTANCE_RUN_PAGES = 20;
 const CONCURRENCY = 4;
 /**
@@ -316,7 +357,10 @@ export type CharacterYearParts = {
   kills: { stats: KillStats; zoneNames: Record<string, string> };
   attackers: AttackerStats | null;
   battle: YearInReviewBattleSplit | null;
-  scenarios: { games: YearInReviewScenario[]; sampled: boolean };
+  scenarios: {
+    games: YearInReviewScenario[];
+    allies: Ranked<YearInReviewCharacterRef>[];
+  };
   dungeons: YearInReviewDungeons | null;
   warStory: WarStory | null;
   server: ServerYear | null;
@@ -336,9 +380,8 @@ export type CharacterYearInReview = CharacterYearCover & {
   /** Null when the server could not count them. */
   attackers: AttackerStats | null;
   scenarios: ScenarioStats;
-  /** How each deed went in the scenarios loaded. */
+  /** How each deed went in the scenarios. */
   deeds: ScenarioDeeds;
-  scenariosSampled: boolean;
   /** Null when the totals could not be loaded. */
   battle: YearInReviewBattleSplit | null;
   /** Null when the dungeon runs could not be loaded. */
@@ -403,15 +446,6 @@ export const withDeadline = <T>(
     );
   });
 
-/**
- * Whether every error in a partial result is on the top-level field `field`,
- * so the rest of the result can be trusted.
- */
-export const onlyFieldFailed = (error: unknown, field: string): boolean =>
-  CombinedGraphQLErrors.is(error) &&
-  error.errors.length > 0 &&
-  error.errors.every(({ path }) => path?.[0] === field);
-
 const runLimited = async <T>(
   tasks: (() => Promise<T>)[],
   onDone: () => void,
@@ -449,36 +483,107 @@ export const rankCharacters = (
     character && character.id !== skipId ? [{ item: character, count }] : [],
   );
 
-type ScenarioNode = NonNullable<
-  NonNullable<GetCharacterYearInReviewScenarioPageQuery['scenarios']>['nodes']
->[number];
+type ScenarioGamesNode = NonNullable<
+  GetCharacterYearInReviewScenarioGamesQuery['character']
+>['scenarioGames'];
 
-export const toYearInReviewScenario = (
-  node: ScenarioNode,
-): YearInReviewScenario => ({
-  id: node.id,
-  scenarioId: node.scenario?.id ?? null,
-  name: node.scenario?.name ?? '',
-  startTime: node.startTime,
-  endTime: node.endTime ?? null,
-  winner: node.winner ?? null,
-  entries: node.scoreboardEntries.map((e) => ({
-    team: e.team,
-    kills: e.kills,
-    deaths: e.deaths,
-    deathBlows: e.deathBlows,
-    damage: e.damage,
-    healing: e.healing,
-    healingOthers: e.healingOthers,
-    healingSelf: e.healingSelf,
-    protection: e.protection,
-    protectionOthers: e.protectionOthers,
-    damageReceived: e.damageReceived,
-    resurrectionsDone: e.resurrectionsDone,
-    medals: e.medals,
-    character: e.character,
+/** A character's scenarios of the year, and the teammates they played with most. */
+export type YearInReviewScenarioGames = {
+  games: YearInReviewScenario[];
+  allies: Ranked<YearInReviewCharacterRef>[];
+};
+
+export const toYearInReviewScenarioGames = ({
+  games,
+  allies,
+}: ScenarioGamesNode): YearInReviewScenarioGames => ({
+  games: games.map(({ scenario, entry, ...sides }) => ({
+    id: scenario.id,
+    scenarioId: scenario.scenario?.id ?? null,
+    name: scenario.scenario?.name ?? '',
+    startTime: scenario.startTime,
+    endTime: scenario.endTime ?? null,
+    winner: scenario.winner ?? null,
+    entry: {
+      team: entry.team,
+      kills: entry.kills,
+      deaths: entry.deaths,
+      deathBlows: entry.deathBlows,
+      damage: entry.damage,
+      healing: entry.healing,
+      healingOthers: entry.healingOthers,
+      healingSelf: entry.healingSelf,
+      protection: entry.protection,
+      protectionOthers: entry.protectionOthers,
+      damageReceived: entry.damageReceived,
+      resurrectionsDone: entry.resurrectionsDone,
+      medals: entry.medals,
+      character: entry.character,
+    },
+    sides: {
+      damage: sides.damage,
+      healingOthers: sides.healingOthers,
+      protectionOthers: sides.protectionOthers,
+      deathBlows: sides.deathBlows,
+    },
   })),
+  allies: rankCharacters(allies),
 });
+
+/** Loads a character's scenarios of the year. */
+export const loadScenarioGames = async (
+  client: ApolloClient,
+  characterId: string,
+  year: number,
+): Promise<YearInReviewScenarioGames> => {
+  const { gte, lt } = yearRange(year);
+  const { data: result } = await withRetry(() =>
+    client.query<GetCharacterYearInReviewScenarioGamesQuery>({
+      query: YEAR_IN_REVIEW_SCENARIO_GAMES,
+      variables: { characterId, from: gte, to: lt, allies: ALLIES_LISTED },
+    }),
+  );
+  const games = result?.character?.scenarioGames;
+  if (!games) throw new Error('Scenarios are not available');
+  return toYearInReviewScenarioGames(games);
+};
+
+/** A character's battles of the year: added up, and joined each month. */
+export type YearInReviewBattleMonths = {
+  battle: YearInReviewBattleSplit;
+  /** Battles joined each month, January first. */
+  months: number[];
+};
+
+/**
+ * Loads a character's battles of the year. Asked for again, the answer comes
+ * from Apollo's cache, so the parts that need it can each ask.
+ */
+export const loadBattleMonths = async (
+  client: ApolloClient,
+  characterId: string,
+  year: number,
+): Promise<YearInReviewBattleMonths> => {
+  const { gte, lt } = yearRange(year);
+  const { data: result } = await withRetry(() =>
+    client.query<GetCharacterYearInReviewBattleMonthsQuery>({
+      query: YEAR_IN_REVIEW_BATTLE_MONTHS,
+      variables: { characterId, from: gte, to: lt },
+    }),
+  );
+  const character = result?.character;
+  if (!character) throw new Error('Battles are not available');
+  const months = Array.from({ length: 12 }, () => 0);
+  let rvr = emptyBattleTotals();
+  let scenarios = emptyBattleTotals();
+  for (const month of character.skirmishMonths) {
+    const index = new Date(month.month).getUTCMonth();
+    months[index] += month.rvr.skirmishes + month.scenarios.skirmishes;
+    rvr = addBattleTotals(rvr, toBattleTotals(month.rvr));
+    scenarios = addBattleTotals(scenarios, toBattleTotals(month.scenarios));
+  }
+  return { battle: { rvr, scenarios }, months };
+};
 
 type InstanceRunNode = NonNullable<
   NonNullable<
@@ -534,13 +639,7 @@ const characterYearLoaders = (
     victimCharacterId: { eq: characterId },
     time,
   };
-  const inScenario: ScenarioRecordFilterInput['scoreboardEntries'] = {
-    some: { characterId: { eq: characterId } },
-  };
-  const scenarioWhere: ScenarioRecordFilterInput = {
-    startTime: time,
-    scoreboardEntries: inScenario,
-  };
+  const inScenario = { some: { characterId: { eq: characterId } } };
   // These come from newer parts of the API; the rest of the year still
   // shows if any of them fails or is too slow.
   const optional = <T>(
@@ -582,20 +681,28 @@ const characterYearLoaders = (
 
   return {
     cover: async ({ tick, expect }) => {
-      expect(13);
+      expect(14);
       const runCount = loadRunCount().then((value) => {
         tick();
         return value;
       });
-      const months = await runLimited(
+      // Null when they could not be counted; the rest of the cover still shows.
+      const battleMonths = loadBattleMonths(client, characterId, year).then(
+        (value) => {
+          tick();
+          return value.months;
+        },
+        () => {
+          tick();
+          return null;
+        },
+      );
+      const counts = await runLimited(
         Array.from({ length: 12 }, (_, month) => async () => {
           const monthTime = yearRange(year, month);
-          const { data: result, error: monthError } =
+          const { data: result } =
             await client.query<GetCharacterYearInReviewMonthQuery>({
               query: YEAR_IN_REVIEW_MONTH,
-              // The skirmish count can time out for a busy character in a
-              // month they sat out; the other counts are still good then.
-              errorPolicy: 'all',
               variables: {
                 kills: {
                   killerCharacterId: { eq: characterId },
@@ -614,27 +721,22 @@ const characterYearLoaders = (
                   startTime: monthTime,
                   scoreboardEntries: inScenario,
                 },
-                skirmishes: {
-                  startTime: monthTime,
-                  scoreboardEntries: inScenario,
-                },
               },
             });
-          if (monthError && !onlyFieldFailed(monthError, 'skirmishes')) {
-            throw monthError;
-          }
           return {
             kills: result?.kills?.totalCount ?? 0,
             soloKills: result?.soloKills?.totalCount ?? 0,
             deaths: result?.deaths?.totalCount ?? 0,
             scenarios: result?.scenarios?.totalCount ?? 0,
-            skirmishes: monthError
-              ? null
-              : (result?.skirmishes?.totalCount ?? 0),
           };
         }),
         tick,
       );
+      const battles = await battleMonths;
+      const months = counts.map((month, index) => ({
+        ...month,
+        skirmishes: battles ? battles[index] : null,
+      }));
       const totals = months.reduce<YearInReviewMonth>(
         (sum, m) => ({
           kills: sum.kills + m.kills,
@@ -727,49 +829,18 @@ const characterYearLoaders = (
     battle: (context) =>
       optional(
         context,
-        withRetry(() =>
-          client.query<GetCharacterYearInReviewBattleTotalsQuery>({
-            query: YEAR_IN_REVIEW_BATTLE_TOTALS,
-            variables: {
-              characterId,
-              rvr: { startTime: time, scenarioId: { eq: '0' } },
-              scenarios: { startTime: time, scenarioId: { neq: '0' } },
-            },
-          }),
-        ).then(({ data: result }) => {
-          const character = result?.character;
-          if (character == null) {
-            throw new Error('Battle totals are not available');
-          }
-          return {
-            rvr: toBattleTotals(character.rvr),
-            scenarios: toBattleTotals(character.scenarios),
-          };
-        }),
+        loadBattleMonths(client, characterId, year).then(
+          ({ battle }) => battle,
+        ),
       ),
 
     scenarios: async ({ get, tick, expect }) => {
       const { totals } = await get('cover');
-      const pages = samplePageIndexes(totals.scenarios, MAX_SCENARIO_PAGES);
-      expect(pages.length);
-      const chunks = await runLimited(
-        pages.map(
-          (page) => () =>
-            client
-              .query<GetCharacterYearInReviewScenarioPageQuery>({
-                query: YEAR_IN_REVIEW_SCENARIO_PAGE,
-                variables: { where: scenarioWhere, after: offsetCursor(page) },
-              })
-              .then(({ data: result }) =>
-                (result?.scenarios?.nodes ?? []).map(toYearInReviewScenario),
-              ),
-        ),
-        tick,
-      );
-      return {
-        games: chunks.flat(),
-        sampled: pages.length < Math.ceil(totals.scenarios / 50),
-      };
+      if (totals.scenarios === 0) return { games: [], allies: [] };
+      expect(1);
+      const games = await loadScenarioGames(client, characterId, year);
+      tick();
+      return games;
     },
 
     dungeons: (context) => {
@@ -826,7 +897,10 @@ export const useCharacterYearInReview = (
 } => {
   const client = useApolloClient();
   const loaders = useMemo(
-    () => characterYearLoaders(client, characterId, year),
+    () =>
+      keptLoaders(characterYearLoaders(client, characterId, year), {
+        key: `character:${year}:${characterId}`,
+      }),
     [client, characterId, year],
   );
   const { parts, failed, progress, request } = useLazyParts(loaders, ['cover']);
@@ -839,9 +913,8 @@ export const useCharacterYearInReview = (
       year,
       kills: parts.kills?.stats ?? emptyKillStats(year),
       attackers: parts.attackers ?? null,
-      scenarios: summarizeScenarios(games, characterId),
-      deeds: scenarioDeeds(games, characterId),
-      scenariosSampled: parts.scenarios?.sampled ?? false,
+      scenarios: summarizeScenarios(games, parts.scenarios?.allies),
+      deeds: scenarioDeeds(games),
       battle: parts.battle ?? null,
       dungeons: parts.dungeons ?? null,
       warStory: parts.warStory ?? null,

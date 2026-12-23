@@ -1,4 +1,5 @@
 const os = require('node:os');
+const variants = require('../src/data/armorSetVariants.json');
 const path = require('node:path');
 const { withGearPreviewBrowser } = require('./gear-preview-browser.cjs');
 const baseUrl = process.env.GEAR_PREVIEW_BASE_URL ?? 'http://127.0.0.1:3000';
@@ -32,16 +33,18 @@ const cases = [
       const sets = page.locator('.armor-set');
       await sets.first().waitFor({ state: 'visible', timeout: 60_000 });
       const count = await sets.count();
-      if (count !== 35)
+      if (count !== 39)
         throw new Error(
-          `${testCase.career} rendered ${count} sets instead of 35.`,
+          `${testCase.career} rendered ${count} sets instead of 39.`,
         );
       const imageCount = await page
         .locator('.armor-set-preview-image-button img')
         .count();
-      if (imageCount !== 35)
+      const models = variants[testCase.career];
+      const expected = Object.keys(models.MALE ?? models.FEMALE).length;
+      if (imageCount !== expected)
         throw new Error(
-          `${testCase.career} rendered ${imageCount} previews instead of 35.`,
+          `${testCase.career} rendered ${imageCount} previews instead of ${expected}.`,
         );
       for (const sampleIndex of [0, 17, 34]) {
         const image = page

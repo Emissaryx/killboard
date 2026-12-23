@@ -1,4 +1,3 @@
-const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { withGearPreviewBrowser } = require('./gear-preview-browser.cjs');
@@ -22,26 +21,22 @@ const compare = (left, right) =>
     const tiersChecked = [];
     let blackOrcTier4 = [];
     for (const career of careers) {
-      const slug = career.toLowerCase().replaceAll('_', '-');
-      const manifest = JSON.parse(
-        fs.readFileSync(
-          path.join(
-            process.cwd(),
-            'public',
-            'armor-set-previews',
-            slug,
-            'manifest.json',
-          ),
-          'utf8',
-        ),
-      );
-      const sourceNames = new Map(
-        manifest.sets.map((set) => [set.id, set.name]),
+      const sourceNames = new Map();
+      const response = page.waitForResponse(
+        (response) =>
+          response.url().includes('/graphql') &&
+          response.request().postDataJSON()?.operationName ===
+            'ArmorSetOverview',
       );
       await page.goto(`${baseUrl}/items/armor-sets?career=${career}`, {
         waitUntil: 'networkidle',
         timeout: 60_000,
       });
+      const { data } = await (await response).json();
+      for (const row of data.armorSets)
+        for (const set of row.itemSets) sourceNames.set(set.id, set.name);
+      const secondary = data.secondary?.itemSet;
+      if (secondary) sourceNames.set(secondary.id, secondary.name);
       const tiers = await page
         .locator('.armor-sets-tier')
         .evaluateAll((sections) =>

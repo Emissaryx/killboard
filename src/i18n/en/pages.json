@@ -307,6 +307,26 @@
     "comparisonMethodNote": "Totals include item statistics and numeric set bonuses whose piece thresholds are met. Conditional ability effects are listed separately. Differences are second set minus first; recorded values alone do not determine which set is better.",
     "loadoutComparisonMethodNote": "Totals reflect the selected pieces and active numeric set bonuses. Conditional effects are listed separately. Differences are second loadout minus first; recorded values alone do not determine which build is better."
   },
+  "cloakGallery": {
+    "title": "Cloak Gallery",
+    "otherCloaks": "Other cloaks",
+    "origin": "Origin",
+    "all": "All",
+    "chosen": "{{count}} chosen",
+    "done": "Done",
+    "search": "Search cloaks",
+    "dyeable": "Dyeable",
+    "sortBy": "Sort by",
+    "sort": {
+      "nameAsc": "Name (A–Z)",
+      "nameDesc": "Name (Z–A)",
+      "liveEvent": "Live Event",
+      "source": "Acquisition source",
+      "rarityDesc": "Rarity (highest first)",
+      "rarityAsc": "Rarity (lowest first)",
+      "dyeableFirst": "Dyeable first"
+    }
+  },
   "playerFeud": {
     "playerFeudId": "#{{playerId1}} vs #{{playerId2}}"
   },
@@ -321,8 +341,6 @@
     "type": "Type",
     "levelShort": "Lvl {{level}}",
     "renownRankShort": "RR {{rank}}",
-    "searchAllContent": "Search all content instead",
-    "searchPlayersOnly": "Search players only",
     "types": {
       "Character": "Character",
       "Guild": "Guild",
@@ -865,10 +883,15 @@
     "questGiver": "Quest giver"
   },
   "armorSets": {
+    "previewGender": "Preview model",
+    "male": "Male",
+    "female": "Female",
     "selectCareerPrompt": "Choose a career to see its armor sets by tier.",
     "previewImageAlt": "{{set}} armor preview for {{career}}",
     "previewImageLoading": "Loading armor preview…",
     "previewImageUnavailable": "Rendered preview unavailable",
+    "chooseBack": "Choose one cloak for the stat and cost totals.",
+    "includeBack": "Include {{name}} in totals",
     "enlargePreview": "Enlarge rendered armor preview",
     "closePreview": "Close armor preview",
     "previewSet": "Preview Set",
@@ -892,7 +915,7 @@
     "bonusThreshold": "{{count}} pc",
     "noSets": "No armor sets found for this career.",
     "unknownCost": "No player-accessible cost is recorded",
-    "costPartial": "(partial)",
+    "costPartialTooltip": "Partial total — one or more items have no listed cost.",
     "statAbbreviation": {
       "STRENGTH": "Str",
       "BALLISTIC_SKILL": "BS",
@@ -980,7 +1003,6 @@
     "favouriteScenarioName_other": "{{name}} ({{count}} games).",
     "viewScoreboard": "View scoreboard",
     "allKills": "See every kill",
-    "scenarioSampleNote": "Based on {{sampled}} of your {{total}} scenarios, spread across the year.",
     "role": {
       "source_one": "Counted from your {{count}} scenario.",
       "source_other": "Counted from your {{count}} scenarios.",
@@ -1239,7 +1261,8 @@
       "all": "All characters"
     },
     "unnamedAccount": "Account {{number}}",
-    "noCharactersOnAccount": "No characters on this account yet."
+    "noCharactersOnAccount": "No characters on this account yet.",
+    "yearInReview": "Your {{year}} in Review"
   },
   "myCharacter": {
     "title": "Character",

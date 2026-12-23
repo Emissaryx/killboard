@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetPageViewTracking } from './analytics';
 import App from './App';
 
 vi.mock('@/components/global/MainNav', () => ({ MainNav: () => null }));
@@ -39,7 +40,7 @@ const HistoryControls = () => {
 };
 
 describe('character routes', () => {
-  it('defaults generic character URLs to Armory and preserves explicit tab routes in history', () => {
+  it('defaults generic character URLs to Armory and preserves explicit tab routes in history', async () => {
     render(
       <MemoryRouter initialEntries={['/character/1655455']}>
         <HistoryControls />
@@ -47,7 +48,7 @@ describe('character routes', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('character-tab')).toHaveAttribute(
+    expect(await screen.findByTestId('character-tab')).toHaveAttribute(
       'data-tab',
       'armory',
     );
@@ -90,15 +91,39 @@ describe('character routes', () => {
     ['/character/1655455/kills', 'kills'],
     ['/character/1655455/scenarios', 'scenarios'],
     ['/character/1655455/skirmishes', 'skirmishes'],
-  ])('keeps %s mapped to %s', (path, tab) => {
+  ])('keeps %s mapped to %s', async (path, tab) => {
     render(
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('character-tab')).toHaveAttribute(
+    expect(await screen.findByTestId('character-tab')).toHaveAttribute(
       'data-tab',
       tab,
     );
+  });
+});
+
+describe('page views', () => {
+  beforeEach(() => resetPageViewTracking());
+  afterEach(() => {
+    globalThis.gtag = undefined;
+    resetPageViewTracking();
+  });
+
+  it('names the matched route, once per navigation', async () => {
+    const gtag = vi.fn();
+    globalThis.gtag = gtag;
+    render(
+      <MemoryRouter initialEntries={['/character/1655455']}>
+        <App />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('link', { name: 'Kills' }));
+
+    const titles = gtag.mock.calls
+      .filter((call) => call[0] === 'event' && call[1] === 'page_view')
+      .map((call) => (call[2] as { page_title: string }).page_title);
+    expect(titles).toEqual(['/character/:id', '/character/:id/kills']);
   });
 });

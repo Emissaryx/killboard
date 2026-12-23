@@ -1,0 +1,19 @@
+.search-box {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+
+  .search-box-query {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .search-box-scope {
+    flex: 0 0 8.5rem;
+
+    // Match the height of the search field beside it.
+    .warhammer-select-trigger {
+      height: 2.5em;
+    }
+  }
+}

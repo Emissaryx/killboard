@@ -95,6 +95,9 @@ describe('My Characters', () => {
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Your 2026 in Review' }),
+    ).toHaveAttribute('href', '/profile/year-in-review');
     expect(screen.queryByRole('link', { name: 'By account' })).toBeNull();
   });
 

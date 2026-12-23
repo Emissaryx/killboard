@@ -5,6 +5,8 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { CareerIcon } from '@/components/CareerIcon';
 import { GuildLink } from '@/components/global/GuildLink';
 import { SearchBox } from '@/components/global/SearchBox';
+import { parseSearchScope } from '@/components/global/searchScope';
+import { GuildSearchResults } from '@/pages/SearchGuild';
 import { ErrorMessage } from '@/components/global/ErrorMessage';
 import { QueryPagination } from '@/components/global/QueryPagination';
 import { ItemPopupTrigger } from '@/components/item/ItemPopupTrigger';
@@ -276,12 +278,15 @@ const ResultInfo = ({
   return null;
 };
 
-export const Search = (): ReactElement => {
+const ContentSearchResults = ({
+  query,
+  playersOnly,
+}: {
+  query: string;
+  playersOnly: boolean;
+}): ReactElement => {
   const [perPage, setPerPage] = useState(25);
   const { t } = useTranslation(['common', 'pages']);
-  const { query = '' } = useParams();
-  const [searchParams] = useSearchParams();
-  const playersOnly = searchParams.get('scope') === 'players';
   const unifiedSearch = useQuery<SearchQuery>(SEARCH, {
     variables: { first: perPage, query },
     skip: playersOnly,
@@ -301,6 +306,93 @@ export const Search = (): ReactElement => {
     : unifiedSearch.data?.search;
   const results = connection?.nodes ?? [];
 
+  if (loading) {
+    return <progress className="progress" aria-label={t('common:loading')} />;
+  }
+  if (error) {
+    return <ErrorMessage name={error.name} message={error.message} />;
+  }
+  if (connection == null) {
+    return <ErrorMessage customText={t('common:notFound')} />;
+  }
+
+  return (
+    <>
+      <p className="help search-result-count">
+        {t('pages:searchPage.matchCount', { count: connection.totalCount })}
+      </p>
+      <div className="table-container">
+        <table
+          className={clsx(
+            'table',
+            'is-striped',
+            'is-hoverable',
+            isMobile ? 'is-narrow' : 'is-fullwidth',
+          )}
+        >
+          <thead>
+            <tr>
+              <th></th>
+              <th>{t('pages:searchPage.name')}</th>
+              <th>{t('pages:searchPage.info')}</th>
+              <th align="right">{t('pages:searchPage.type')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.length === 0 ? (
+              <tr>
+                <td colSpan={4}>{t('common:notFound')}</td>
+              </tr>
+            ) : (
+              results.map((result) => (
+                <tr
+                  key={`${result.__typename}-${'id' in result ? result.id : result.name}`}
+                >
+                  <td>
+                    <ResultIcon result={result} />
+                  </td>
+                  <td>
+                    <ResultName result={result} />
+                    {result.__typename === 'Character' && (
+                      <>
+                        <br />
+                        <GuildLink guild={result.guildMembership?.guild} />
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    <ResultInfo result={result} />
+                  </td>
+                  <td align="right">
+                    <span className="tag is-primary">
+                      {t(`pages:searchPage.types.${result.__typename}`, {
+                        defaultValue: result.__typename,
+                      })}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <QueryPagination
+        layout="footer"
+        pageInfo={connection.pageInfo}
+        perPage={perPage}
+        onPerPageChange={setPerPage}
+        refetch={refetch}
+      />
+    </>
+  );
+};
+
+export const Search = (): ReactElement => {
+  const { t } = useTranslation(['common', 'pages']);
+  const { query = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const scope = parseSearchScope(searchParams.get('scope'));
+
   return (
     <div className="container is-max-desktop mt-2">
       <nav className="breadcrumb" aria-label="breadcrumbs">
@@ -313,96 +405,11 @@ export const Search = (): ReactElement => {
           </li>
         </ul>
       </nav>
-      <SearchBox initialQuery={query} scope={playersOnly ? 'players' : 'all'} />
-      <p className="help has-text-right">
-        <Link
-          to={
-            playersOnly
-              ? `/search/${encodeURIComponent(query)}`
-              : `/search/${encodeURIComponent(query)}?scope=players`
-          }
-        >
-          {t(
-            playersOnly
-              ? 'pages:searchPage.searchAllContent'
-              : 'pages:searchPage.searchPlayersOnly',
-          )}
-        </Link>
-      </p>
-      {loading ? (
-        <progress className="progress" aria-label={t('common:loading')} />
-      ) : error ? (
-        <ErrorMessage name={error.name} message={error.message} />
-      ) : connection == null ? (
-        <ErrorMessage customText={t('common:notFound')} />
+      <SearchBox initialQuery={query} scope={scope} />
+      {scope === 'guilds' ? (
+        <GuildSearchResults query={query} />
       ) : (
-        <>
-          <p className="help search-result-count">
-            {t('pages:searchPage.matchCount', { count: connection.totalCount })}
-          </p>
-          <div className="table-container">
-            <table
-              className={clsx(
-                'table',
-                'is-striped',
-                'is-hoverable',
-                isMobile ? 'is-narrow' : 'is-fullwidth',
-              )}
-            >
-              <thead>
-                <tr>
-                  <th></th>
-                  <th>{t('pages:searchPage.name')}</th>
-                  <th>{t('pages:searchPage.info')}</th>
-                  <th align="right">{t('pages:searchPage.type')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.length === 0 ? (
-                  <tr>
-                    <td colSpan={4}>{t('common:notFound')}</td>
-                  </tr>
-                ) : (
-                  results.map((result) => (
-                    <tr
-                      key={`${result.__typename}-${'id' in result ? result.id : result.name}`}
-                    >
-                      <td>
-                        <ResultIcon result={result} />
-                      </td>
-                      <td>
-                        <ResultName result={result} />
-                        {result.__typename === 'Character' && (
-                          <>
-                            <br />
-                            <GuildLink guild={result.guildMembership?.guild} />
-                          </>
-                        )}
-                      </td>
-                      <td>
-                        <ResultInfo result={result} />
-                      </td>
-                      <td align="right">
-                        <span className="tag is-primary">
-                          {t(`pages:searchPage.types.${result.__typename}`, {
-                            defaultValue: result.__typename,
-                          })}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <QueryPagination
-            layout="footer"
-            pageInfo={connection.pageInfo}
-            perPage={perPage}
-            onPerPageChange={setPerPage}
-            refetch={refetch}
-          />
-        </>
+        <ContentSearchResults query={query} playersOnly={scope === 'players'} />
       )}
     </div>
   );

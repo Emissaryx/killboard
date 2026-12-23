@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import armourIndex from '../../../public/gear-preview/old-world-armour-index.v1.json';
 import { armourSetDisplayLabel } from './gearPreviewArmourSetLabel';
+import { compactSetName } from '@/components/item/EquipmentSets';
 
 describe('armour set display names across all careers', () => {
+  it.each([
+    ["Oathkeeper War Boyz' Kit", 'Oathkeeper'],
+    ["Oathkeeper High Mage's Robes", 'Oathkeeper'],
+    ["Courser's War Kit", "Courser's"],
+    ["Courser's War Boyz' Kit", "Courser's"],
+    ["King's Ransom War Kit", 'Sovereign'],
+    ['Main Sovereign', 'Sovereign'],
+    ["King's Bounty War Kit", 'Monarch'],
+    ['Off Sovereign', 'Monarch'],
+    ['Off Sovereign (Monarch)', 'Monarch'],
+  ])('normalizes release-one display name %s', (source, expected) => {
+    expect(armourSetDisplayLabel([source])).toBe(expected);
+    expect(compactSetName(source)).toBe(expected);
+  });
   it('normalizes every shared original-client set name consistently', () => {
     const names = [
       ...new Set(
@@ -43,6 +58,7 @@ describe('armour set display names across all careers', () => {
   });
 
   it.each([
+    ["Recruit's Guardian's Kit", "Recruit's"],
     ["Annihilator High Mage's Robes", 'Annihilator'],
     ["Warlord's Guardian Kit", 'Warlord'],
     ["Guardian's Kit of the Beastlord", 'Beastlord'],
