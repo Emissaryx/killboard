@@ -1,0 +1,1 @@
+import{n as e}from"./schema-types-DqLBzt85.js";var t=new Set([e.Archmage,e.BrightWizard,e.Engineer,e.IronBreaker,e.KnightOfTheBlazingSun,e.RunePriest,e.ShadowWarrior,e.Slayer,e.SwordMaster,e.WarriorPriest,e.WhiteLion,e.WitchHunter]),n=e=>t.has(e)?`order`:`destruction`;export{n as t};

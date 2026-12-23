@@ -1,0 +1,1 @@
+var e=[`all`,`players`,`guilds`],t=e=>e===`players`||e===`guilds`?e:`all`,n=(e,t)=>{let n=`/search/${encodeURIComponent(e)}`;return t===`all`?n:`${n}?scope=${t}`};export{t as n,n as r,e as t};

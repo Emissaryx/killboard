@@ -1,0 +1,1 @@
+import{m as e,v as t}from"./index-B81azBzR.js";var n=e(),r=({guild:e})=>e?.id==null||!e.name?null:(0,n.jsx)(t,{to:`/guild/${e.id}`,children:e.name});export{r as t};

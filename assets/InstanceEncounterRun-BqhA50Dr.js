@@ -1,0 +1,18 @@
+import{o as e,t}from"./useQuery-gND5fu1a.js";import{C as n,g as r,m as i,v as a}from"./index-B81azBzR.js";import{t as o}from"./format-CUUjSg3w.js";import{d as s,f as c}from"./utils-BlX5oDq_.js";import{t as l}from"./formatISO-q3jSDQ9N.js";import{t as u}from"./ErrorMessage-CUZZCirp.js";import{t as d}from"./WarhammerPanel-Bhv5t_jR.js";import{r as f,t as p}from"./InstanceRunScoreboard-Cpxdqb4X.js";import{t as m}from"./schema-types-DqLBzt85.js";var h=i(),g=e`
+  query GetInstanceEncounterRun($id: ID!) {
+    instanceEncounterRun(id: $id) {
+      id
+      start
+      end
+      scoreboardEntries {
+        ...InstanceEncounterRunScoreboardEntry
+      }
+      encounter {
+        id
+        name
+      }
+    }
+  }
+
+  ${p}
+`,_=e=>{let t={numTanks:0,numHealers:0,numDPS:0};for(let n of e)switch(n.archetype){case m.Tank:t.numTanks+=1;break;case m.Healer:t.numHealers+=1;break;case m.MeleeDps:case m.RangedDps:t.numDPS+=1}return t},v=()=>{let{instanceRunId:e,id:i}=n(),{t:p}=r([`common`,`pages`]),{data:m,error:v,loading:y}=t(g,{variables:{id:i}});if(y||!m?.instanceEncounterRun)return(0,h.jsx)(`progress`,{className:`progress`});if(v)return(0,h.jsx)(u,{name:v.name,message:v.message});let{instanceEncounterRun:b}=m,x=new Date(b.start),S=new Date(b.end),C=s({end:S,start:x}),w=c(C),T=b.scoreboardEntries.map(e=>e.itemRating),E=Math.min(...T),D=Math.max(...T),O=T.reduce((e,t)=>e+t)/T.length,{numTanks:k,numHealers:A,numDPS:j}=_(b.scoreboardEntries);return(0,h.jsxs)(`div`,{className:`container is-max-widescreen mt-2`,children:[(0,h.jsx)(`nav`,{className:`breadcrumb`,"aria-label":`breadcrumbs`,children:(0,h.jsxs)(`ul`,{children:[(0,h.jsx)(`li`,{children:(0,h.jsx)(a,{to:`/instances/`,children:p(`common:instances`)})}),(0,h.jsx)(`li`,{children:(0,h.jsx)(a,{to:`/instance-run/${e}`,children:p(`pages:instanceEncounterRun.instanceRunId`,{id:e})})}),(0,h.jsx)(`li`,{className:`is-active`,children:(0,h.jsx)(a,{to:`/instance-run/${e}/${i}`,children:p(`pages:instanceEncounterRun.title`,{id:i})})})]})}),(0,h.jsx)(d,{heading:b.encounter?.name,headingLevel:`h1`,className:`instance-encounter-run-overview mb-4`,children:(0,h.jsxs)(`div`,{className:`columns is-mobile is-multiline mb-0`,children:[(0,h.jsxs)(`div`,{className:`column is-4-desktop is-6-tablet is-12-mobile`,children:[(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.startTime`)}),` `,l(x,{representation:`date`}),` `,o(x,`HH:mm`)]}),(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.duration`)}),` `,w]})]}),(0,h.jsxs)(`div`,{className:`column is-4-desktop is-6-tablet is-12-mobile`,children:[(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.itemRatingMin`)}),` `,E]}),(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.itemRatingAverage`)}),` `,O.toFixed(0)]}),(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.itemRatingMax`)}),` `,D]})]}),(0,h.jsxs)(`div`,{className:`column is-4-desktop is-6-tablet is-12-mobile`,children:[(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.numTanks`)}),` `,k]}),(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.numHealers`)}),` `,A]}),(0,h.jsxs)(`p`,{children:[(0,h.jsx)(`strong`,{children:p(`pages:instanceEncounterRun.numDps`)}),` `,j]})]})]})}),(0,h.jsx)(d,{className:`instance-encounter-run-scoreboard`,children:(0,h.jsx)(f,{entries:b.scoreboardEntries})})]})};export{v as InstanceEncounterRun};

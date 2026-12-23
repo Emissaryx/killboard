@@ -1,0 +1,4 @@
+# Static asset headers for Cloudflare Pages.
+# Vite content-hashed assets can be cached without revalidation.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

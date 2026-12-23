@@ -1,0 +1,1 @@
+import{n as e}from"./utils-BlX5oDq_.js";import{m as t}from"./index-B81azBzR.js";var n=t(),r=({career:t})=>(0,n.jsx)(`p`,{className:`image is-32x32`,children:(0,n.jsx)(`img`,{src:e(t),alt:t})});export{r as t};

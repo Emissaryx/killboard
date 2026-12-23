@@ -1,0 +1,1 @@
+import{an as e,cn as t}from"./index-B81azBzR.js";var n=t(e(),1),r=()=>{let{innerWidth:e,innerHeight:t}=globalThis;return{height:t,width:e}},i=()=>{let[e,t]=(0,n.useState)(r());return(0,n.useEffect)(()=>{let e=()=>{t(r())};return window.addEventListener(`resize`,e),()=>window.removeEventListener(`resize`,e)},[]),e};export{i as t};

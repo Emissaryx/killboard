@@ -1,0 +1,1 @@
+import{m as e,v as t}from"./index-B81azBzR.js";import{i as n}from"./zoneList-qVdn0gp2.js";var r=e(),i=({id:e,name:i,children:a,className:o})=>{let s=a??i;return s==null||s===``?null:e==null||!n(e)?o?(0,r.jsx)(`span`,{className:o,children:s}):(0,r.jsx)(r.Fragment,{children:s}):(0,r.jsx)(t,{to:`/zone/${e}`,className:o,children:s})};export{i as t};

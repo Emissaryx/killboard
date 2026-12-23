@@ -1,0 +1,1 @@
+var e=e=>e?.find(e=>(e.spawns?.length??0)>0)??e?.[0];export{e as t};

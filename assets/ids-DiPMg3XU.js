@@ -1,0 +1,1 @@
+var e=e=>Number(e),t=e=>e==null?null:Number(e);export{t as n,e as t};

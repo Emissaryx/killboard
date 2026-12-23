@@ -1,0 +1,1 @@
+import{n as e}from"./ZoneLeafletMap-DrYwg2zD.js";import{t}from"./HeatmapLayer-DziGaNtr.js";import{m as n}from"./index-B81azBzR.js";var r=n(),i=({zoneId:n,points:i,size:a=640})=>(0,r.jsx)(`div`,{style:{maxWidth:`100%`,width:`${a}px`},children:(0,r.jsx)(e,{zoneId:n,label:`Zone kills heatmap`,children:(0,r.jsx)(t,{points:i})})});export{i as t};
